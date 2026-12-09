@@ -206,4 +206,7 @@
     <string name="fatbee_locked_title">升級方案後可用</string>
     <string name="fatbee_locked_upgrade">去看方案</string>
     <string name="fatbee_locked_hint">這條線路不在試用範圍裡，升級方案後就能用。</string>
+    <string name="fatbee_pick_line">線路選擇</string>
+    <string name="fatbee_pick_line_go">換線路 ›</string>
+    <string name="fatbee_pick_line_note">延遲（Ping）只代表回應快慢，不代表實際丟包和網速。我們的線路涵蓋多種頂級優化，點這裡挑一條用著滿意的吧。</string>
 </resources>

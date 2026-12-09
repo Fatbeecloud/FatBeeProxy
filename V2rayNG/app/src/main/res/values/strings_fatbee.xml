@@ -207,4 +207,7 @@
     <string name="fatbee_locked_title">Available after you upgrade</string>
     <string name="fatbee_locked_upgrade">See plans</string>
     <string name="fatbee_locked_hint">This server isn\'t in your trial. Upgrade your plan to use it.</string>
+    <string name="fatbee_pick_line">Choose a server</string>
+    <string name="fatbee_pick_line_go">Change ›</string>
+    <string name="fatbee_pick_line_note">Ping only shows latency, not packet loss or real speed. Our servers use different premium routes — tap here and pick the one that works best for you.</string>
 </resources>
