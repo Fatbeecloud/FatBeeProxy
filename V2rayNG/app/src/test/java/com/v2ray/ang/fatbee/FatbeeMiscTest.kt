@@ -77,12 +77,12 @@ class FatbeeMiscTest {
     fun relayOnlyMapsOurOwnHosts() {
         val hosts = setOf("panel.example.test", "example.test")
         assertEquals(listOf(203, 0, 113, 7), FatbeeRelay.relayFor("Panel.Example.Test", hosts, "203.0.113.7")!!.map { it.toInt() and 0xff })
-        assertEquals(null, FatbeeRelay.relayFor("challenges.cloudflare.com", hosts, "203.0.113.7"))
-        assertEquals(null, FatbeeRelay.relayFor("evil-panel.example.test.attacker.test", hosts, "203.0.113.7"))
+        assertEquals(true, FatbeeRelay.relayFor("challenges.cloudflare.com", hosts, "203.0.113.7") == null)
+        assertEquals(true, FatbeeRelay.relayFor("evil-panel.example.test.attacker.test", hosts, "203.0.113.7") == null)
         // 地址没配、写成域名、写错：都当作没有备用节点
         for (bad in listOf("", "relay.example.test", "203.0.113", "203.0.113.256", "1.2.3.4.5", "1.2.3.-4", " 1.2.3.x"))
-            assertEquals(bad, null, FatbeeRelay.parseIpv4(bad))
+            assertEquals(true, FatbeeRelay.parseIpv4(bad) == null)
         assertEquals("panel.example.test", FatbeeRelay.hostOf("https://PANEL.example.test/api/v1/x?y=1"))
-        assertEquals(null, FatbeeRelay.hostOf("not a url"))
+        assertEquals(true, FatbeeRelay.hostOf("not a url") == null)
     }
 }
