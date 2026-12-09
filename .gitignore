@@ -67,3 +67,6 @@ V2rayNG/app/google-services.json
 # Ignore OS-specific files
 Thumbs.db
 .DS_Store
+
+# Gradle 启动器（原作者自带的文件，云端编译要用；上面的 *.jar 规则不能把它排除掉）
+!V2rayNG/gradle/wrapper/gradle-wrapper.jar
