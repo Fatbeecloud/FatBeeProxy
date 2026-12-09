@@ -199,7 +199,9 @@
     <string name="fatbee_usage_expires">Until %1$s</string>
     <string name="fatbee_test_all">Test all</string>
     <string name="fatbee_no_service_title">Your plan has expired</string>
-    <string name="fatbee_no_service_text">You have no servers to use right now. Renew or buy a plan on our website. Come back to the app after paying and it picks up automatically.</string>
-    <string name="fatbee_no_service_ok">Go to website</string>
+    <string name="fatbee_no_service_text">Tap OK to renew or add data. It takes effect right after you pay.</string>
+    <string name="fatbee_no_service_ok">OK</string>
     <string name="fatbee_auto_picked">Picked the fastest server for you: %1$s</string>
+    <string name="fatbee_no_data_title">You\'ve used all your data</string>
+    <string name="fatbee_shop_done_tip">Your plan is active. Just in case, refresh the server list by hand in about 2 minutes.</string>
 </resources>

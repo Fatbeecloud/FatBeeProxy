@@ -198,7 +198,9 @@
     <string name="fatbee_usage_expires">到期 %1$s</string>
     <string name="fatbee_test_all">一键测速</string>
     <string name="fatbee_no_service_title">套餐已到期</string>
-    <string name="fatbee_no_service_text">你现在没有可用的线路。请到官网续费或购买套餐，付款后回到 App 会自动恢复。</string>
-    <string name="fatbee_no_service_ok">去官网续费</string>
+    <string name="fatbee_no_service_text">点“好的”去续费或加流量，付款后马上恢复。</string>
+    <string name="fatbee_no_service_ok">好的</string>
     <string name="fatbee_auto_picked">已自动选好最快的线路：%1$s</string>
+    <string name="fatbee_no_data_title">本月流量已用完</string>
+    <string name="fatbee_shop_done_tip">套餐已经到账。以防万一，请 2 分钟后到线路页手动刷新一次。</string>
 </resources>

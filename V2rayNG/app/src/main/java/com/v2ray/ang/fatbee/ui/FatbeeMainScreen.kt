@@ -182,8 +182,10 @@ internal fun FatbeeMainScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    // 套餐到期：进哪一页都弹“没有可用的服务”，点按钮去官网续费（免密登录到会员中心的购买页）
-    val expired = info?.expiredAt?.let { it <= System.currentTimeMillis() / 1000 } == true
+    // 套餐到期或流量用完：进哪一页都弹窗，点“好的”打开 App 里的购买页（购买页是另一个页面，那里不会弹）
+    val planExpired = info?.expiredAt?.let { it <= System.currentTimeMillis() / 1000 } == true
+    val dataUsedUp = info?.let { it.total > 0 && it.remaining <= 0 } == true
+    val expired = planExpired || dataUsedUp
     var noService by remember { mutableStateOf(false) }
     var wentToShop by remember { mutableStateOf(false) }
     LaunchedEffect(tab, expired) {
@@ -193,7 +195,7 @@ internal fun FatbeeMainScreen(
             noService = true
         }
     }
-    // 从官网回来：马上跟面板同步一次（付了款就恢复）；还没续费的话，这次回来不重复弹，换页再弹
+    // 从购买页回来：马上跟面板同步一次（付了款就恢复）；还没续费的话，这次回来不重复弹，换页再弹
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (wentToShop) {
             wentToShop = false
@@ -286,14 +288,14 @@ internal fun FatbeeMainScreen(
     if (noService && expired) {
         AlertDialog(
             onDismissRequest = {},
-            title = { Text(stringResource(R.string.fatbee_no_service_title), fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(if (planExpired) R.string.fatbee_no_service_title else R.string.fatbee_no_data_title), fontWeight = FontWeight.Bold) },
             text = { Text(stringResource(R.string.fatbee_no_service_text)) },
             confirmButton = {
                 Button(
                     onClick = {
                         noService = false
                         wentToShop = true
-                        FatbeeWeb.openMemberPage(context, scope, "plan")
+                        BuyActivity.open(context)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Honey, contentColor = Ink),
                 ) { Text(stringResource(R.string.fatbee_no_service_ok), fontWeight = FontWeight.Bold) }
