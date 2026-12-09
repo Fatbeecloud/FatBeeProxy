@@ -47,4 +47,19 @@ class FatbeeMiscTest {
         )
         assertThrows<XboardException> { XboardApi.parseQuickLoginUrl("""{"status":"fail","message":"未登录","data":null}""") }
     }
+
+    @Test
+    fun fastestServerIgnoresFailedAndUntested() {
+        assertEquals("b", com.v2ray.ang.fatbee.ui.pickFastest(listOf("a" to 420L, "b" to 190L, "c" to -1L, "d" to 0L)))
+        assertEquals(null, com.v2ray.ang.fatbee.ui.pickFastest(listOf("a" to -1L, "b" to 0L)))
+        assertEquals(null, com.v2ray.ang.fatbee.ui.pickFastest(emptyList()))
+    }
+
+    @Test
+    fun usageLeftFraction() {
+        assertEquals(0.5f, com.v2ray.ang.fatbee.ui.usageLeftFraction(50, 100))
+        assertEquals(0f, com.v2ray.ang.fatbee.ui.usageLeftFraction(150, 100))
+        assertEquals(1f, com.v2ray.ang.fatbee.ui.usageLeftFraction(0, 100))
+        assertEquals(0f, com.v2ray.ang.fatbee.ui.usageLeftFraction(10, 0))
+    }
 }

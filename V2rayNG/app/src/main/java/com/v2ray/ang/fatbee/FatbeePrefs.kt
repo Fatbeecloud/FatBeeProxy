@@ -22,6 +22,7 @@ object FatbeePrefs {
     private const val KEY_ADMIN = "admin_unlocked"
     private const val KEY_ORIGINAL_UI = "original_ui"
     private const val KEY_CONNECTED_AT = "connected_at"
+    private const val KEY_AUTO_PICK = "auto_pick_pending"
 
     /**
      * 管理员暗号的 SHA-256 指纹：编译时从 gradle 属性 fatbeeAdminCodeSha256 传入（正式版放在 GitHub Secrets），
@@ -66,6 +67,13 @@ object FatbeePrefs {
         get() = kv.decodeLong(KEY_CONNECTED_AT, 0L)
         set(value) {
             kv.encode(KEY_CONNECTED_AT, value)
+        }
+
+    /** 刚登录 / 刚注册，还没替会员自动选过最快的线路（选过一次就不再自动换） */
+    var autoPickPending: Boolean
+        get() = kv.decodeBool(KEY_AUTO_PICK, false)
+        set(value) {
+            kv.encode(KEY_AUTO_PICK, value)
         }
 
     /** 本次打开 App 是否已经跟面板同步过一次（同步会刷新节点列表，自动测速要等它完成） */

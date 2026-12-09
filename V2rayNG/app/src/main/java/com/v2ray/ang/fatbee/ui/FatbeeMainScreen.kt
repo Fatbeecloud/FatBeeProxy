@@ -21,6 +21,8 @@ import com.v2ray.ang.fatbee.XboardApi
 import com.v2ray.ang.fatbee.XboardException
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Button
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.viewinterop.AndroidView
 import com.v2ray.ang.BuildConfig
@@ -87,6 +89,12 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -171,6 +179,47 @@ internal fun FatbeeMainScreen(
         update?.let { v -> if (FatbeeNews.shouldPromptUpdate(v)) updateDialog = v }
     }
 
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    // 套餐到期：进哪一页都弹“没有可用的服务”，点按钮去官网续费（免密登录到会员中心的购买页）
+    val expired = info?.expiredAt?.let { it <= System.currentTimeMillis() / 1000 } == true
+    var noService by remember { mutableStateOf(false) }
+    var wentToShop by remember { mutableStateOf(false) }
+    LaunchedEffect(tab, expired) {
+        noService = false
+        if (expired) {
+            delay(700)
+            noService = true
+        }
+    }
+    // 从官网回来：马上跟面板同步一次（付了款就恢复）；还没续费的话，这次回来不重复弹，换页再弹
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (wentToShop) {
+            wentToShop = false
+            onRefresh()
+        }
+    }
+
+    // 第一次登录：自动测一遍，选延迟最低的线路（只做一次；老会员升级上来不动他选好的线路）
+    val syncDone by FatbeePrefs.syncDone.collectAsState()
+    val testingNow by rememberUpdatedState(uiState.isTesting)
+    val rowsNow by rememberUpdatedState(rows)
+    LaunchedEffect(syncDone, rows.isNotEmpty()) {
+        if (!syncDone || rows.isEmpty() || !FatbeePrefs.autoPickPending || uiState.isRunning || expired) return@LaunchedEffect
+        onAction(MainAction.TestRealAllServers)
+        withTimeoutOrNull(5_000) { snapshotFlow { testingNow }.first { it } } ?: return@LaunchedEffect
+        withTimeoutOrNull(90_000) { snapshotFlow { testingNow }.first { !it } }
+        delay(300)
+        // 一条都没测通（多半是网络问题）：先不算数，下次打开 App 再试
+        val best = pickFastest(rowsNow.map { it.guid to it.testDelayMillis }) ?: return@LaunchedEffect
+        FatbeePrefs.autoPickPending = false
+        if (!uiState.isRunning) {
+            onAction(MainAction.SelectServer(best))
+            rowsNow.firstOrNull { it.guid == best }?.let { context.toast(context.getString(R.string.fatbee_auto_picked, it.remarks)) }
+        }
+    }
+
     BackHandler(enabled = tab != FbTab.Home) { tab = FbTab.Home }
 
     Scaffold(
@@ -217,11 +266,12 @@ internal fun FatbeeMainScreen(
                 )
 
                 FbTab.Nodes -> NodesTab(
+                    info = info,
                     rows = rows,
                     selectedGuid = uiState.selectedGuid,
                     isTesting = uiState.isTesting,
                     onSelect = { guid -> onAction(MainAction.SelectServer(guid)) },
-                    onTest = { tcp -> onAction(if (tcp) MainAction.TestAllServers else MainAction.TestRealAllServers) },
+                    onTest = { onAction(MainAction.TestRealAllServers) },
                     onRefresh = onRefresh,
                 )
 
@@ -233,6 +283,23 @@ internal fun FatbeeMainScreen(
         }
     }
 
+    if (noService && expired) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(stringResource(R.string.fatbee_no_service_title), fontWeight = FontWeight.Bold) },
+            text = { Text(stringResource(R.string.fatbee_no_service_text)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        noService = false
+                        wentToShop = true
+                        FatbeeWeb.openMemberPage(context, scope, "plan")
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Honey, contentColor = Ink),
+                ) { Text(stringResource(R.string.fatbee_no_service_ok), fontWeight = FontWeight.Bold) }
+            },
+        )
+    }
     noticeDialog?.let { n -> NoticeDialog(n, onDismiss = { noticeDialog = null }) }
     if (noticeList) {
         NoticeListDialog(
@@ -737,17 +804,17 @@ private fun QuickButton(text: String, emoji: String, highlight: Boolean = false,
 
 @Composable
 private fun NodesTab(
+    info: SubscribeInfo?,
     rows: List<ServerRowUiModel>,
     selectedGuid: String?,
     isTesting: Boolean,
     onSelect: (String) -> Unit,
-    onTest: (tcp: Boolean) -> Unit,
+    onTest: () -> Unit,
     onRefresh: () -> Unit,
 ) {
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf("") }
-    var testMenu by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
 
     val categories = remember(rows) { rows.map { protocolCategory(it) }.distinct() }
@@ -775,20 +842,20 @@ private fun NodesTab(
                 IconButton(onClick = onRefresh) {
                     Icon(painterResource(R.drawable.ic_refresh_24dp), contentDescription = stringResource(R.string.fatbee_refresh))
                 }
-                Box {
-                    TextButton(onClick = { testMenu = true }, enabled = !isTesting) {
-                        Text(
-                            if (isTesting) stringResource(R.string.fatbee_testing) else stringResource(R.string.fatbee_test) + " ▾",
-                            color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold,
-                        )
-                    }
-                    DropdownMenu(expanded = testMenu, onDismissRequest = { testMenu = false }) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.fatbee_test_real)) }, onClick = { testMenu = false; onTest(false) })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.fatbee_test_tcp)) }, onClick = { testMenu = false; onTest(true) })
-                    }
+                // 一键测速：按一下测出所有线路的延迟（真实连一次，比 Ping 更准），测完按快慢排
+                Button(
+                    onClick = onTest,
+                    enabled = !isTesting,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Honey, contentColor = Ink),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(end = 8.dp),
+                ) {
+                    Text(stringResource(if (isTesting) R.string.fatbee_testing else R.string.fatbee_test_all), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
             }
         }
+        item { UsageStrip(info) }
         item {
             OutlinedTextField(
                 value = query,
@@ -867,6 +934,59 @@ private fun NodesTab(
         }
     }
 }
+
+/** 线路页顶上的流量条：套餐名、几天后重置、到期日、剩余百分比、剩余 / 总量 */
+@Composable
+private fun UsageStrip(info: SubscribeInfo?) {
+    info ?: return
+    Card(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                info.planName ?: stringResource(R.string.app_name),
+                fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Column(horizontalAlignment = Alignment.End) {
+                if (info.total > 0 && info.resetDay != null) Label(stringResource(R.string.fatbee_usage_reset_in, info.resetDay))
+                val exp = info.expiredAt
+                Label(
+                    if (exp == null) stringResource(R.string.fatbee_long_term)
+                    else stringResource(R.string.fatbee_usage_expires, Instant.ofEpochSecond(exp).atZone(ZoneId.systemDefault()).toLocalDate().toString())
+                )
+            }
+        }
+        if (info.total > 0) {
+            val left = usageLeftFraction(info.upload + info.download, info.total)
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    stringResource(R.string.fatbee_usage_left, String.format(Locale.ROOT, "%.1f", left * 100)),
+                    fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, modifier = Modifier.weight(1f),
+                )
+                Text(
+                    stringResource(R.string.fatbee_usage_amounts, gb(info.remaining), gb(info.total)),
+                    fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            LinearProgressIndicator(
+                progress = { left },
+                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(5.dp)),
+                color = if (left < 0.1f) Bad else Honey,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                drawStopIndicator = {},
+            )
+        }
+    }
+}
+
+/** 还剩几成流量（0 到 1） */
+internal fun usageLeftFraction(used: Long, total: Long): Float =
+    if (total <= 0) 0f else (1f - used.toFloat() / total).coerceIn(0f, 1f)
+
+/** 测速结果里延迟最低的那条（只算测通的，延迟 > 0）；一条都没通返回 null */
+internal fun pickFastest(delays: List<Pair<String, Long>>): String? =
+    delays.filter { it.second > 0 }.minByOrNull { it.second }?.first
 
 @Composable
 private fun NodeLine(
