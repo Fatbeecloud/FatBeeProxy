@@ -11,6 +11,7 @@
 package com.v2ray.ang.fatbee
 
 import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -78,14 +80,22 @@ class LoginActivity : BaseComponentActivity() {
         const val EXTRA_MESSAGE = "fatbee_message"
     }
 
+    /** 从注册页回来时（邮箱已注册、点了“去登录”）带回的邮箱，填进账号框 */
+    private val prefill = mutableStateOf<String?>(null)
+
+    private val registerLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        r.data?.getStringExtra(RegisterActivity.EXTRA_EMAIL)?.takeIf { it.isNotBlank() }?.let { prefill.value = it }
+    }
+
     @Composable
     override fun ScreenContent() {
         val notice = intent.getStringExtra(EXTRA_MESSAGE)
         LoginScreen(
             initialAccount = FatbeeSession.account,
             initialError = notice,
+            prefill = prefill.value,
             onLogin = ::doLogin,
-            onRegister = { FatbeeWeb.openUrl(this, FatbeeConfig.webUrl("register")) },
+            onRegister = { registerLauncher.launch(Intent(this, RegisterActivity::class.java)) },
             onForgot = { FatbeeWeb.openUrl(this, FatbeeConfig.webUrl("forgetpassword")) },
         )
     }
@@ -121,6 +131,7 @@ private fun inkTextButtonColors() = ButtonDefaults.textButtonColors(contentColor
 private fun LoginScreen(
     initialAccount: String,
     initialError: String?,
+    prefill: String?,
     onLogin: suspend (String, String) -> String?,
     onRegister: () -> Unit,
     onForgot: () -> Unit,
@@ -132,6 +143,13 @@ private fun LoginScreen(
     var busy by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
+    LaunchedEffect(prefill) {
+        if (!prefill.isNullOrBlank()) {
+            account = prefill
+            password = ""
+            error = null
+        }
+    }
 
     val submit: () -> Unit = {
         if (!busy) {
