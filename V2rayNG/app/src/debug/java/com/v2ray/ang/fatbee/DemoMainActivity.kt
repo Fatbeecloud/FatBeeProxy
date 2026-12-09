@@ -73,7 +73,7 @@ class DemoMainActivity : BaseComponentActivity() {
 
         FatbeeMainContent(
             uiState = ui, rows = rows, statusText = "未连接（演示）", info = info(scene), locked = locked,
-            startTab = 1,
+            startTab = intent.getIntExtra("tab", 1),
             onAction = { a ->
                 when (a) {
                     is MainAction.SelectServer -> ui = ui.copy(selectedGuid = a.guid)

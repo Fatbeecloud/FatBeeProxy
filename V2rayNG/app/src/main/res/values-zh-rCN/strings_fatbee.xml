@@ -206,4 +206,7 @@
     <string name="fatbee_locked_title">升级套餐后可用</string>
     <string name="fatbee_locked_upgrade">去看套餐</string>
     <string name="fatbee_locked_hint">这条线路不在试用范围里，升级套餐后就能用。</string>
+    <string name="fatbee_pick_line">线路选择</string>
+    <string name="fatbee_pick_line_go">换线路 ›</string>
+    <string name="fatbee_pick_line_note">延迟（Ping）只代表响应快慢，不代表实际丢包和网速。我们的线路涵盖多种顶级优化，点这里挑一条用着满意的吧。</string>
 </resources>

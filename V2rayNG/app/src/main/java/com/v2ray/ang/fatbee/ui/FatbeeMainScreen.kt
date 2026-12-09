@@ -428,8 +428,13 @@ private fun HomeTab(
 
         AccountWarning(info) { BuyActivity.open(context) }
 
-        // 当前节点
+        // 线路选择：点一下去“节点”页自己挑（站长 2026-12-09）
         Card(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).clickable(onClick = onOpenNodes)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.fatbee_pick_line), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.fatbee_pick_line_go), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8A6500))
+            }
+            Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -447,8 +452,9 @@ private fun HomeTab(
                         modifier = Modifier.clickable(enabled = isRunning, onClick = onTestCurrent).padding(8.dp),
                     )
                 }
-                Text("›", fontSize = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.fatbee_pick_line_note), fontSize = 12.5.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (isRunning && statusText.isNotBlank()) {
             Text(
