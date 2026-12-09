@@ -40,6 +40,7 @@ object FatbeeSync {
     fun login(typedAccount: String, password: String): Result {
         val login = XboardApi.login(AccountName.toLogin(typedAccount), password)
         FatbeeSession.saveLogin(login.authData, typedAccount)
+        FatbeePrefs.autoPickPending = true
         return sync()
     }
 
@@ -48,6 +49,7 @@ object FatbeeSync {
     fun register(email: String, password: String, emailCode: String, captchaToken: String? = null): Result {
         val login = XboardApi.register(email.trim(), password, emailCode.trim(), captchaToken)
         FatbeeSession.saveLogin(login.authData, email.trim())
+        FatbeePrefs.autoPickPending = true
         return sync()
     }
 

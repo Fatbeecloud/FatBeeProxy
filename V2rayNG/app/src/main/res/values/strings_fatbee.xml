@@ -191,4 +191,15 @@
     <string name="fatbee_shop_home">Back to home</string>
     <string name="fatbee_shop_paid_but">Paid but nothing changed after a few minutes? Contact support with the order number.</string>
     <string name="fatbee_shop_done">Payment received</string>
+
+    <!-- 线路页流量条、一键测速、到期弹窗、首次自动选线 -->
+    <string name="fatbee_usage_left">%1$s%% left</string>
+    <string name="fatbee_usage_amounts">%1$s left of %2$s</string>
+    <string name="fatbee_usage_reset_in">Data resets in %1$d days</string>
+    <string name="fatbee_usage_expires">Until %1$s</string>
+    <string name="fatbee_test_all">Test all</string>
+    <string name="fatbee_no_service_title">Your plan has expired</string>
+    <string name="fatbee_no_service_text">You have no servers to use right now. Renew or buy a plan on our website. Come back to the app after paying and it picks up automatically.</string>
+    <string name="fatbee_no_service_ok">Go to website</string>
+    <string name="fatbee_auto_picked">Picked the fastest server for you: %1$s</string>
 </resources>
