@@ -15,15 +15,16 @@ package com.v2ray.ang.fatbee
  * 打开方式：调试版 BuyActivity 带 extra fatbee_demo=true。
  */
 object DemoShop : ShopSource {
+    // 价格和线上面板一致（2026-12-09 站长批准的加币价，含年付）
     private val cny = mapOf(
-        1 to listOf(1388L, 3888L, 7288L), 2 to listOf(2688L, 7888L, 14888L), 4 to listOf(3888L, 10888L, 20888L),
-        5 to listOf(2888L, 7888L, 14888L), 3 to listOf(5288L, 14888L, 28888L), 6 to listOf(6888L, 19888L, 38888L),
+        1 to listOf(1388L, 3888L, 7288L, 13888L), 2 to listOf(2688L, 7888L, 14888L, 28888L), 4 to listOf(3888L, 10888L, 20888L, 39888L),
+        5 to listOf(2888L, 7888L, 14888L, 28800L), 3 to listOf(5288L, 14888L, 28888L, 52888L), 6 to listOf(6888L, 19888L, 38888L, 76888L),
     )
     private val cad = mapOf(
-        1 to listOf(399L, 999L, 1899L), 2 to listOf(699L, 1999L, 3799L), 4 to listOf(999L, 2799L, 5299L),
-        5 to listOf(799L, 1999L, 3799L), 3 to listOf(1299L, 3499L, 6799L), 6 to listOf(1799L, 4999L, 9799L),
+        1 to listOf(399L, 999L, 1899L, 3499L), 2 to listOf(699L, 1999L, 3799L, 7299L), 4 to listOf(999L, 2799L, 5299L, 9999L),
+        5 to listOf(799L, 1999L, 3799L, 7299L), 3 to listOf(1399L, 3799L, 7299L, 13299L), 6 to listOf(1799L, 4999L, 9799L, 19299L),
     )
-    private val keys = listOf("monthly", "quarterly", "half_yearly")
+    private val keys = listOf("monthly", "quarterly", "half_yearly", "yearly")
     private var checks = 0
 
     override fun summary() = ShopSummary(

@@ -94,17 +94,19 @@ fun CaptchaSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(12.dp))
-            Box(Modifier.fillMaxWidth().height(150.dp)) {
-                // attempt 变了就整个重建网页（点“重试”）
-                androidx.compose.runtime.key(attempt) {
-                    CaptchaWebView(
-                        onToken = { onResult(CaptchaResult.Token(it)) },
-                        onSkip = { onResult(CaptchaResult.NotNeeded) },
-                        onError = { failed = true },
-                    )
+            // 失败时不显示网页本身（比如面板还没上线时的 404 页），只留提示和按钮
+            if (!failed) {
+                Box(Modifier.fillMaxWidth().height(150.dp)) {
+                    // attempt 变了就整个重建网页（点“重试”）
+                    androidx.compose.runtime.key(attempt) {
+                        CaptchaWebView(
+                            onToken = { onResult(CaptchaResult.Token(it)) },
+                            onSkip = { onResult(CaptchaResult.NotNeeded) },
+                            onError = { failed = true },
+                        )
+                    }
                 }
-            }
-            if (failed) {
+            } else {
                 Text(
                     stringResource(R.string.fatbee_captcha_failed),
                     fontSize = 13.sp,
