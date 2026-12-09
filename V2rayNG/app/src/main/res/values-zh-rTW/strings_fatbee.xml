@@ -203,4 +203,7 @@
     <string name="fatbee_auto_picked">已自動選好最快的線路：%1$s</string>
     <string name="fatbee_no_data_title">本月流量已用完</string>
     <string name="fatbee_shop_done_tip">方案已經到帳。以防萬一，請 2 分鐘後到線路頁手動刷新一次。</string>
+    <string name="fatbee_locked_title">升級方案後可用</string>
+    <string name="fatbee_locked_upgrade">去看方案</string>
+    <string name="fatbee_locked_hint">這條線路不在試用範圍裡，升級方案後就能用。</string>
 </resources>
