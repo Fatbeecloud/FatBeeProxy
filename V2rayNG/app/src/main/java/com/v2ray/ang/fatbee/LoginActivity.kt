@@ -126,7 +126,6 @@ class LoginActivity : BaseComponentActivity() {
     }
 }
 
-@Composable
 /** “仅通官网备用节点”开关：登录、注册、购买打不开时用。安装包里没配备用机器就不显示 */
 @Composable
 internal fun RelaySwitch(modifier: Modifier = Modifier) {
@@ -155,6 +154,7 @@ internal fun RelaySwitch(modifier: Modifier = Modifier) {
     }
 }
 
+@Composable
 private fun inkTextButtonColors() = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
 
 @Composable
