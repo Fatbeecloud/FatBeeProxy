@@ -1164,6 +1164,15 @@ private fun MeTab(
         }
         Card(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
             MeLine(stringResource(R.string.fatbee_connection_mode), "$modeName ›") { dialog = "mode" }
+            if (com.v2ray.ang.fatbee.FatbeeRelay.available) {
+                val relayOn by com.v2ray.ang.fatbee.FatbeeRelay.enabled.collectAsState()
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                MeLine(
+                    stringResource(R.string.fatbee_relay_title),
+                    stringResource(if (relayOn) R.string.fatbee_relay_state_on else R.string.fatbee_relay_state_off),
+                    subtitle = stringResource(R.string.fatbee_relay_me_desc),
+                ) { com.v2ray.ang.fatbee.FatbeeRelay.setEnabled(!relayOn) }
+            }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             MeLine(stringResource(R.string.fatbee_per_app), "›", subtitle = stringResource(R.string.fatbee_per_app_desc)) { onOpen(FbScreen.PerAppProxy) }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

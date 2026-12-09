@@ -163,6 +163,10 @@ private fun CaptchaWebView(onToken: (String) -> Unit, onSkip: () -> Unit, onErro
                         return request.isForMainFrame && !(uri.scheme == "https" && uri.host == panelHost)
                     }
 
+                    // “仅通官网备用节点”打开时，面板自己的页面由 App 经备用机器代取（Cloudflare 的方块照常直连）
+                    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                        com.v2ray.ang.fatbee.FatbeeRelay.webResponse(request.url.toString(), request.method, request.requestHeaders)
+
                     override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {}
 
                     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {

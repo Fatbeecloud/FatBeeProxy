@@ -209,4 +209,10 @@
     <string name="fatbee_pick_line">線路選擇</string>
     <string name="fatbee_pick_line_go">換線路 ›</string>
     <string name="fatbee_pick_line_note">延遲（Ping）只代表回應快慢，不代表實際丟包和網速。我們的線路涵蓋多種頂級優化，點這裡挑一條用著滿意的吧。</string>
+    <string name="fatbee_relay_title">僅通官網備用節點</string>
+    <string name="fatbee_relay_off_desc">登入、註冊、購買打不開時，打開它再試。</string>
+    <string name="fatbee_relay_on_desc">已打開。它只能連官網和會員中心，不能用來上網。</string>
+    <string name="fatbee_relay_me_desc">購買、重新整理打不開時用，只能連官網和會員中心</string>
+    <string name="fatbee_relay_state_on">已打開</string>
+    <string name="fatbee_relay_state_off">未打開</string>
 </resources>

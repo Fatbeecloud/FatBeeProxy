@@ -110,6 +110,7 @@ object XboardApi {
 
     private val client by lazy {
         OkHttpClient.Builder()
+            .dns(FatbeeRelay.dns)   // “仅通官网备用节点”打开时，面板域名直接连备用机器
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .build()
