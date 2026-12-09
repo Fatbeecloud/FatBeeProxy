@@ -203,4 +203,7 @@
     <string name="fatbee_auto_picked">已自动选好最快的线路：%1$s</string>
     <string name="fatbee_no_data_title">本月流量已用完</string>
     <string name="fatbee_shop_done_tip">套餐已经到账。以防万一，请 2 分钟后到线路页手动刷新一次。</string>
+    <string name="fatbee_locked_title">升级套餐后可用</string>
+    <string name="fatbee_locked_upgrade">去看套餐</string>
+    <string name="fatbee_locked_hint">这条线路不在试用范围里，升级套餐后就能用。</string>
 </resources>

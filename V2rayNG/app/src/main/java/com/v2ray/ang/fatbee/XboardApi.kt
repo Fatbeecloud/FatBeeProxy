@@ -60,6 +60,9 @@ data class SubscribeInfo(
     val remaining: Long get() = (total - upload - download).coerceAtLeast(0)
 }
 
+/** 套餐外的一条线路：只有名字和协议类型，连不上，只用来显示 */
+data class LockedServer(val name: String, val type: String)
+
 /** 流量补充包：每份多少 GB、最多几份、人民币单价和外币单价（分） */
 data class AddonPack(
     val priceCents: Long?,
@@ -308,6 +311,33 @@ object XboardApi {
             .header("Authorization", authData)
             .build()
         return execute(request, ::parseNotices)
+    }
+
+    /** 套餐外的线路：只有名字和协议类型（显示成灰色、不能选）。旧面板没有这个接口，会抛异常 */
+    @Throws(IOException::class)
+    fun lockedServers(authData: String): List<LockedServer> {
+        val request = Request.Builder()
+            .url("${FatbeeConfig.PANEL_URL}/api/v1/user/server/locked")
+            .get()
+            .header("Accept", "application/json")
+            .header("Content-Language", language())
+            .header("Authorization", authData)
+            .build()
+        return execute(request, ::parseLockedServers)
+    }
+
+    internal fun parseLockedServers(text: String): List<LockedServer> {
+        val root = try {
+            JsonParser.parseString(text).asJsonObject
+        } catch (e: Exception) {
+            throw XboardException("Bad response")
+        }
+        val arr = root.get("data")?.takeIf { it.isJsonArray }?.asJsonArray ?: return emptyList()
+        return arr.mapNotNull { el ->
+            val o = el.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
+            val name = o.str("name")?.trim().orEmpty()
+            if (name.isEmpty()) null else LockedServer(name, o.str("type").orEmpty())
+        }
     }
 
     /** 面板后台“APP 设置”里的安卓版本号和下载地址；没填就返回 null */

@@ -99,6 +99,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -118,6 +119,7 @@ import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.fatbee.AccountName
 import com.v2ray.ang.fatbee.FatbeePrefs
+import com.v2ray.ang.fatbee.LockedServer
 import com.v2ray.ang.fatbee.FatbeeSession
 import com.v2ray.ang.fatbee.FatbeeWeb
 import com.v2ray.ang.fatbee.SubscribeInfo
@@ -204,6 +206,7 @@ internal fun FatbeeMainScreen(
     }
 
     // 第一次登录：自动测一遍，选延迟最低的线路（只做一次；老会员升级上来不动他选好的线路）
+    val locked by FatbeePrefs.lockedServers.collectAsState()
     val syncDone by FatbeePrefs.syncDone.collectAsState()
     val testingNow by rememberUpdatedState(uiState.isTesting)
     val rowsNow by rememberUpdatedState(rows)
@@ -268,6 +271,7 @@ internal fun FatbeeMainScreen(
                 )
 
                 FbTab.Nodes -> NodesTab(
+                    locked = locked,
                     info = info,
                     rows = rows,
                     selectedGuid = uiState.selectedGuid,
@@ -806,6 +810,7 @@ private fun QuickButton(text: String, emoji: String, highlight: Boolean = false,
 
 @Composable
 private fun NodesTab(
+    locked: List<LockedServer>,
     info: SubscribeInfo?,
     rows: List<ServerRowUiModel>,
     selectedGuid: String?,
@@ -926,6 +931,39 @@ private fun NodesTab(
                 }
             }
         }
+        // 试用会员：套餐外的线路也列出来，灰色、不能选，点一下提示升级
+        val lockedShown = lockedToShow(locked, rows.map { it.remarks }, query)
+        if (lockedShown.isNotEmpty() && filter.isEmpty()) {
+            item {
+                Row(Modifier.padding(start = 20.dp, end = 12.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.fatbee_locked_title), fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { BuyActivity.open(context) }) {
+                        Text(stringResource(R.string.fatbee_locked_upgrade), color = Color(0xFF8A6500), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                }
+            }
+            item {
+                Card(Modifier.padding(horizontal = 16.dp, vertical = 2.dp), padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+                    lockedShown.forEachIndexed { i, s ->
+                        if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable { context.toast(R.string.fatbee_locked_hint) }.padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("🔒", fontSize = 14.sp, modifier = Modifier.width(20.dp).alpha(0.55f))
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f).alpha(0.42f)) {
+                                Text(s.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (s.type.isNotBlank()) Text(s.type.uppercase(Locale.ROOT), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+        }
         item {
             Text(
                 stringResource(R.string.fatbee_nodes_footer),
@@ -980,6 +1018,14 @@ private fun UsageStrip(info: SubscribeInfo?) {
             )
         }
     }
+}
+
+/** 要显示的灰色线路：去掉和已有线路同名的（免得一条线路出现两次），再按搜索框过滤 */
+internal fun lockedToShow(locked: List<LockedServer>, ownNames: List<String>, query: String): List<LockedServer> {
+    val own = ownNames.map { it.trim() }.toSet()
+    val q = query.trim()
+    return locked.filter { it.name !in own }.distinctBy { it.name }
+        .filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) }
 }
 
 /** 还剩几成流量（0 到 1） */

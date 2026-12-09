@@ -62,4 +62,14 @@ class FatbeeMiscTest {
         assertEquals(1f, com.v2ray.ang.fatbee.ui.usageLeftFraction(0, 100))
         assertEquals(0f, com.v2ray.ang.fatbee.ui.usageLeftFraction(10, 0))
     }
+
+    @Test
+    fun lockedServersParseAndFilter() {
+        val list = XboardApi.parseLockedServers("""{"status":"success","data":[{"name":"Premium LA","type":"vless"},{"name":" ","type":"vless"},{"name":"Trial line","type":"vless"},{"name":"Premium LA","type":"vless"}]}""")
+        assertEquals(listOf("Premium LA", "Trial line", "Premium LA"), list.map { it.name })
+        val shown = com.v2ray.ang.fatbee.ui.lockedToShow(list, listOf("Trial line"), "")
+        assertEquals(listOf("Premium LA"), shown.map { it.name })
+        assertEquals(emptyList<String>(), com.v2ray.ang.fatbee.ui.lockedToShow(list, listOf("Trial line"), "tokyo").map { it.name })
+        assertEquals(emptyList<LockedServer>(), XboardApi.parseLockedServers("""{"data":null}"""))
+    }
 }

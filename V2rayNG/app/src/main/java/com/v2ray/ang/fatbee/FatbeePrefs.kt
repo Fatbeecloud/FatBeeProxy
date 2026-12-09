@@ -76,6 +76,9 @@ object FatbeePrefs {
             kv.encode(KEY_AUTO_PICK, value)
         }
 
+    /** 试用会员能看到、但不能选的线路（每次同步时更新；不是试用就是空的） */
+    val lockedServers = MutableStateFlow<List<LockedServer>>(emptyList())
+
     /** 本次打开 App 是否已经跟面板同步过一次（同步会刷新节点列表，自动测速要等它完成） */
     val syncDone = MutableStateFlow(false)
 }
