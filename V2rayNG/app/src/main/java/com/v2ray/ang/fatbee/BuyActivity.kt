@@ -947,7 +947,13 @@ private fun DoneStep(source: ShopSource, onHome: () -> Unit) {
             ).joinToString(" · ")
             if (line.isNotEmpty()) Text(line, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Spacer(Modifier.height(36.dp))
+        Spacer(Modifier.height(14.dp))
+        Text(
+            stringResource(R.string.fatbee_shop_done_tip),
+            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        Spacer(Modifier.height(28.dp))
         Button(
             onClick = onHome,
             shape = RoundedCornerShape(14.dp),

@@ -198,7 +198,9 @@
     <string name="fatbee_usage_expires">到期 %1$s</string>
     <string name="fatbee_test_all">一鍵測速</string>
     <string name="fatbee_no_service_title">方案已到期</string>
-    <string name="fatbee_no_service_text">你現在沒有可用的線路。請到官網續費或購買方案，付款後回到 App 會自動恢復。</string>
-    <string name="fatbee_no_service_ok">去官網續費</string>
+    <string name="fatbee_no_service_text">點「好的」去續費或加流量，付款後馬上恢復。</string>
+    <string name="fatbee_no_service_ok">好的</string>
     <string name="fatbee_auto_picked">已自動選好最快的線路：%1$s</string>
+    <string name="fatbee_no_data_title">本月流量已用完</string>
+    <string name="fatbee_shop_done_tip">方案已經到帳。以防萬一，請 2 分鐘後到線路頁手動刷新一次。</string>
 </resources>
