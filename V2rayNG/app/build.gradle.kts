@@ -14,8 +14,8 @@ android {
         applicationId = "com.fatbeecloud.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.0.0"
+        versionCode = 5
+        versionName = "1.1.0"
 
         // fatbee: 面板地址和账号后缀从 gradle.properties 读（编译时可用 -PfatbeePanelUrl=... 覆盖），代码里不写死
         buildConfigField("String", "FATBEE_PANEL_URL", "\"${project.findProperty("fatbeePanelUrl") ?: ""}\"")

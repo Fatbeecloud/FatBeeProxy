@@ -16,6 +16,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.webkit.WebView
+import com.v2ray.ang.fatbee.BuyActivity
 import com.v2ray.ang.fatbee.XboardApi
 import com.v2ray.ang.fatbee.XboardException
 import androidx.appcompat.app.AppCompatDelegate
@@ -332,7 +333,7 @@ private fun HomeTab(
             Text(sub, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
         }
 
-        AccountWarning(info) { FatbeeWeb.openMemberPage(context, scope, "plan") }
+        AccountWarning(info) { BuyActivity.open(context) }
 
         // 当前节点
         Card(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).clickable(onClick = onOpenNodes)) {
@@ -414,7 +415,7 @@ private fun HomeTab(
         // 快捷按钮
         Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             QuickButton(stringResource(R.string.fatbee_buy), "🛒", highlight = true, modifier = Modifier.weight(1f)) {
-                FatbeeWeb.openMemberPage(context, scope, "plan")
+                BuyActivity.open(context)
             }
             QuickButton(stringResource(R.string.fatbee_invite), "🎟️", modifier = Modifier.weight(1f)) {
                 showInvite = true
@@ -961,7 +962,7 @@ private fun MeTab(
             }
         }
         Card(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-            MeLine(stringResource(R.string.fatbee_buy), "↗") { FatbeeWeb.openMemberPage(context, scope, "plan") }
+            MeLine(stringResource(R.string.fatbee_buy), "›") { BuyActivity.open(context) }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             MeLine(stringResource(R.string.fatbee_my_orders), "↗") { FatbeeWeb.openMemberPage(context, scope, "order") }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

@@ -43,6 +43,14 @@ object FatbeeSync {
         return sync()
     }
 
+    /** 注册成功就直接登录，并马上同步一次节点（新会员面板会自动送试用）。失败抛 XboardException */
+    @Throws(IOException::class)
+    fun register(email: String, password: String, emailCode: String, captchaToken: String? = null): Result {
+        val login = XboardApi.register(email.trim(), password, emailCode.trim(), captchaToken)
+        FatbeeSession.saveLogin(login.authData, email.trim())
+        return sync()
+    }
+
     /** 用已保存的通行证同步：更新流量 / 到期信息，更新节点列表 */
     fun sync(): Result {
         val auth = FatbeeSession.authData ?: return Result.SessionExpired
