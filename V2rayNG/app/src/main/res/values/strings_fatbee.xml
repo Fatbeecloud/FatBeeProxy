@@ -210,10 +210,10 @@
     <string name="fatbee_pick_line">Choose a server</string>
     <string name="fatbee_pick_line_go">Change ›</string>
     <string name="fatbee_pick_line_note">Ping only shows latency, not packet loss or real speed. Our servers use different premium routes — tap here and pick the one that works best for you.</string>
-    <string name="fatbee_relay_title">Backup route (official site only)</string>
-    <string name="fatbee_relay_off_desc">Can\'t sign in, sign up or open the store? Turn this on.</string>
-    <string name="fatbee_relay_on_desc">On. It only reaches our website and member center — it is not for browsing.</string>
-    <string name="fatbee_relay_me_desc">For when the store or refresh won\'t load. Reaches our site only.</string>
+    <string name="fatbee_relay_title">Backup accelerator for our site</string>
+    <string name="fatbee_relay_off_desc">If our site won\'t load, turn on this site-only accelerator.</string>
+    <string name="fatbee_relay_on_desc">If our site won\'t load, turn on this site-only accelerator.</string>
+    <string name="fatbee_relay_me_desc">If our site won\'t load, turn on this site-only accelerator.</string>
     <string name="fatbee_relay_state_on">On</string>
     <string name="fatbee_relay_state_off">Off</string>
 </resources>
