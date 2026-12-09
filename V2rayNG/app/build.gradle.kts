@@ -21,6 +21,8 @@ android {
         buildConfigField("String", "FATBEE_PANEL_URL", "\"${project.findProperty("fatbeePanelUrl") ?: ""}\"")
         buildConfigField("String", "FATBEE_ACCOUNT_SUFFIX", "\"${project.findProperty("fatbeeAccountSuffix") ?: ""}\"")
         buildConfigField("String", "FATBEE_ADMIN_CODE_SHA256", "\"${project.findProperty("fatbeeAdminCodeSha256") ?: ""}\"")
+        // fatbee: “仅通官网备用节点”的机器地址（IPv4）。不写进仓库，编译时用 -PfatbeeRelay1=... 给；不给就没有这个功能
+        buildConfigField("String", "FATBEE_RELAY_1", "\"${project.findProperty("fatbeeRelay1") ?: ""}\"")
         buildConfigField("String", "FATBEE_WEBSITE_URL", "\"${project.findProperty("fatbeeWebsiteUrl") ?: ""}\"")
         buildConfigField("String", "FATBEE_SOURCE_URL", "\"${project.findProperty("fatbeeSourceUrl") ?: ""}\"")
 

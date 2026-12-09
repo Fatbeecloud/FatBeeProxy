@@ -101,13 +101,14 @@ jobs:
     - name: Build test APK
       env:
         FATBEE_ACCOUNT_SUFFIX: ${{ secrets.FATBEE_ACCOUNT_SUFFIX }}
+        FATBEE_RELAY_1: ${{ secrets.FATBEE_RELAY_1 }}   # “仅通官网备用节点”的机器地址；不设就没有这个功能
         FATBEE_ADMIN_CODE_SHA256: ${{ secrets.FATBEE_ADMIN_CODE_SHA256 }}
       run: |
         cd ${{ github.workspace }}/V2rayNG
         echo "sdk.dir=${ANDROID_HOME}" > local.properties
         chmod 755 gradlew
         ./gradlew assemblePlaystoreDebug -PABI_FILTERS="arm64-v8a;armeabi-v7a" \
-          -PfatbeeAccountSuffix="$FATBEE_ACCOUNT_SUFFIX" -PfatbeeAdminCodeSha256="$FATBEE_ADMIN_CODE_SHA256" \
+          -PfatbeeRelay1="$FATBEE_RELAY_1" -PfatbeeAccountSuffix="$FATBEE_ACCOUNT_SUFFIX" -PfatbeeAdminCodeSha256="$FATBEE_ADMIN_CODE_SHA256" \
           -Pandroid.injected.signing.store.file=$HOME/fatbee-test.keystore \
           -Pandroid.injected.signing.store.password=android \
           -Pandroid.injected.signing.key.alias=androiddebugkey \

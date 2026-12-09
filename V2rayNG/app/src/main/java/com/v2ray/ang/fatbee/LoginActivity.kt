@@ -41,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -61,6 +62,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.ui.base.BaseComponentActivity
@@ -125,6 +127,34 @@ class LoginActivity : BaseComponentActivity() {
 }
 
 @Composable
+/** “仅通官网备用节点”开关：登录、注册、购买打不开时用。安装包里没配备用机器就不显示 */
+@Composable
+internal fun RelaySwitch(modifier: Modifier = Modifier) {
+    if (!FatbeeRelay.available) return
+    val on by FatbeeRelay.enabled.collectAsState()
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = if (on) androidx.compose.ui.graphics.Color(0xFFFFF7D6) else MaterialTheme.colorScheme.surfaceContainerLow,
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (on) androidx.compose.ui.graphics.Color(0xFFF5B800) else MaterialTheme.colorScheme.outlineVariant),
+        onClick = { FatbeeRelay.setEnabled(!on) },
+    ) {
+        Row(Modifier.padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.fatbee_relay_title), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(
+                    stringResource(if (on) R.string.fatbee_relay_on_desc else R.string.fatbee_relay_off_desc),
+                    fontSize = 12.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            androidx.compose.material3.Switch(
+                checked = on, onCheckedChange = { FatbeeRelay.setEnabled(it) },
+                colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = androidx.compose.ui.graphics.Color(0xFFF5B800), checkedThumbColor = androidx.compose.ui.graphics.Color(0xFF14130F)),
+            )
+        }
+    }
+}
+
 private fun inkTextButtonColors() = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
 
 @Composable
@@ -293,6 +323,7 @@ private fun LoginScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp),
                 )
+                RelaySwitch(Modifier.padding(top = 20.dp))
             }
         }
     }
