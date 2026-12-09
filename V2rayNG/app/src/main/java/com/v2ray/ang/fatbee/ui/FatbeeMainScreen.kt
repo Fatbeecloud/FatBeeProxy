@@ -124,6 +124,7 @@ import com.v2ray.ang.fatbee.FatbeeSession
 import com.v2ray.ang.fatbee.FatbeeWeb
 import com.v2ray.ang.fatbee.SubscribeInfo
 import com.v2ray.ang.ui.main.MainAction
+import com.v2ray.ang.ui.main.MainUiState
 import com.v2ray.ang.ui.main.MainViewModel
 import com.v2ray.ang.ui.main.ServerRowUiModel
 import kotlinx.coroutines.delay
@@ -159,9 +160,29 @@ internal fun FatbeeMainScreen(
     val uiState by viewModel.uiState.collectAsState()
     val groupFlow = remember(uiState.selectedGroupId) { viewModel.serverGroupState(uiState.selectedGroupId) }
     val groupState by groupFlow.collectAsState()
-    val rows = groupState.rows
     val info by FatbeeSession.info.collectAsState()
-    var tab by rememberSaveable { mutableStateOf(FbTab.Home) }
+    val locked by FatbeePrefs.lockedServers.collectAsState()
+    FatbeeMainContent(
+        uiState = uiState, rows = groupState.rows, statusText = viewModel.formatStatus(uiState.status),
+        info = info, locked = locked, onAction = onAction, onRefresh = onRefresh, onOpen = onOpen, onLogout = onLogout,
+    )
+}
+
+/** 界面本体：数据都从参数进来（调试版的演示页也用它，喂的是假数据）。startTab：0 首页、1 线路、2 我的 */
+@Composable
+internal fun FatbeeMainContent(
+    uiState: MainUiState,
+    rows: List<ServerRowUiModel>,
+    statusText: String,
+    info: SubscribeInfo?,
+    locked: List<LockedServer>,
+    onAction: (MainAction) -> Unit,
+    onRefresh: () -> Unit,
+    onOpen: (FbScreen) -> Unit,
+    onLogout: () -> Unit,
+    startTab: Int = 0,
+) {
+    var tab by rememberSaveable { mutableStateOf(FbTab.entries.getOrElse(startTab) { FbTab.Home }) }
     val notices by FatbeeNews.notices.collectAsState()
     val seenId by FatbeeNews.seenId.collectAsState()
     val update by FatbeeNews.update.collectAsState()
@@ -206,7 +227,6 @@ internal fun FatbeeMainScreen(
     }
 
     // 第一次登录：自动测一遍，选延迟最低的线路（只做一次；老会员升级上来不动他选好的线路）
-    val locked by FatbeePrefs.lockedServers.collectAsState()
     val syncDone by FatbeePrefs.syncDone.collectAsState()
     val testingNow by rememberUpdatedState(uiState.isTesting)
     val rowsNow by rememberUpdatedState(rows)
@@ -255,7 +275,7 @@ internal fun FatbeeMainScreen(
             when (tab) {
                 FbTab.Home -> HomeTab(
                     isRunning = uiState.isRunning,
-                    statusText = viewModel.formatStatus(uiState.status),
+                    statusText = statusText,
                     current = rows.firstOrNull { it.guid == uiState.selectedGuid },
                     info = info,
                     onToggle = { onAction(MainAction.ToggleService) },

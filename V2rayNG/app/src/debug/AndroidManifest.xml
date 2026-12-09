@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- fatbee: 只在调试版里的演示页（假数据，截图给站长验收用）。正式版里没有 -->
+        <activity
+            android:name=".fatbee.DemoMainActivity"
+            android:exported="false" />
+    </application>
+</manifest>
