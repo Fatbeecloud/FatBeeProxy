@@ -94,8 +94,12 @@ class BuyActivity : BaseComponentActivity() {
         /** 调试版截图用：打开演示数据（正式版忽略） */
         const val EXTRA_DEMO = "fatbee_demo"
 
+        /** 调试版的演示页打开时设成 true：之后打开的购买页也用演示数据（正式版忽略） */
+        @Volatile
+        var demoNext = false
+
         fun open(context: Context) {
-            context.startActivity(Intent(context, BuyActivity::class.java))
+            context.startActivity(Intent(context, BuyActivity::class.java).putExtra(EXTRA_DEMO, BuildConfig.DEBUG && demoNext))
         }
     }
 
