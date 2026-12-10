@@ -66,7 +66,7 @@
     <string name="fatbee_language">語言</string>
     <string name="fatbee_lang_auto">跟隨系統</string>
     <string name="fatbee_advanced">進階設定</string>
-    <string name="fatbee_advanced_desc">原版 v2rayNG 設定</string>
+    <string name="fatbee_advanced_desc">更多連線和網路選項</string>
     <string name="fatbee_routing_rules">分流規則（管理員）</string>
     <string name="fatbee_about">關於</string>
     <string name="fatbee_version">版本 %1$s</string>
