@@ -67,7 +67,7 @@
     <string name="fatbee_language">Language</string>
     <string name="fatbee_lang_auto">System default</string>
     <string name="fatbee_advanced">Advanced settings</string>
-    <string name="fatbee_advanced_desc">Original v2rayNG settings</string>
+    <string name="fatbee_advanced_desc">More connection and network options</string>
     <string name="fatbee_routing_rules">Routing rules (admin)</string>
     <string name="fatbee_about">About</string>
     <string name="fatbee_version">Version %1$s</string>
