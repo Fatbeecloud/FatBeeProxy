@@ -54,6 +54,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -442,7 +443,11 @@ private fun ChooseStep(
     onWebShop: () -> Unit,
 ) {
     val available = ShopLogic.currencies(d.summary, d.cnyMethods)
-    val columns = ShopLogic.columns(d.plans, d.summary, currency, d.layout)
+    // 分档做成页面顶上的按钮（站长 12-11 定）：高端排最前，进页面先看到高端，会员可以点到标准
+    val columns = ShopLogic.tabs(ShopLogic.columns(d.plans, d.summary, currency, d.layout))
+    val tabbed = columns.size > 1
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val shown = if (tabbed) listOfNotNull(columns.getOrNull(tab) ?: columns.firstOrNull()) else columns
     val addon = ShopLogic.addonFor(d.account, currency, System.currentTimeMillis() / 1000)
     val currentPlan = d.account?.planId
 
@@ -450,6 +455,29 @@ private fun ChooseStep(
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         ) {
+            if (tabbed) {
+                Row(
+                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(14.dp)).padding(4.dp),
+                ) {
+                    columns.forEachIndexed { i, col ->
+                        val on = i == tab
+                        Box(
+                            Modifier.weight(1f)
+                                .background(if (on) Honey else Color.Transparent, RoundedCornerShape(11.dp))
+                                .clickable { tab = i }
+                                .padding(vertical = 11.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                tabName(col, columns, english), fontSize = 14.5.sp,
+                                fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium,
+                                color = if (on) Color(0xFF14130F) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            }
             if (available.size > 1) {
                 Row(
                     Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp)).padding(3.dp),
@@ -491,8 +519,9 @@ private fun ChooseStep(
                 }
             }
 
-            columns.forEach { col ->
-                col.tier?.let { t ->
+            shown.forEach { col ->
+                // 顶上已经有分档按钮时，不再重复写档名
+                if (!tabbed) col.tier?.let { t ->
                     Spacer(Modifier.height(14.dp))
                     Text(pickText(t.nameZh, t.nameEn, english), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
@@ -1050,6 +1079,18 @@ private fun periodName(key: String): String = stringResource(
         else -> R.string.fatbee_shop_addon_title
     }
 )
+
+/** 分档按钮上的字：正好“一档高端、一档标准”时用站长定的叫法，别的情况用后台填的档名 */
+@Composable
+private fun tabName(col: ShopLogic.Column, all: List<ShopLogic.Column>, english: Boolean): String {
+    val simple = all.size == 2 && all.count { it.tier?.dark == true } == 1
+    return when {
+        simple && col.tier?.dark == true -> stringResource(R.string.fatbee_shop_tab_premium)
+        simple -> stringResource(R.string.fatbee_shop_tab_standard)
+        col.tier != null -> pickText(col.tier.nameZh, col.tier.nameEn, english)
+        else -> stringResource(R.string.fatbee_shop_tab_other)
+    }
+}
 
 @Composable
 private fun currencyName(c: String): String = when (c) {
