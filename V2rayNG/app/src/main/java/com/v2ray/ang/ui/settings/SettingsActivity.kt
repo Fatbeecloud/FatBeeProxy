@@ -682,10 +682,7 @@ fun SettingsScreen(
                     selectedValue = mode,
                     onSelected = { mode = it }
                 )
-                SettingsMenuItem(
-                    title = stringResource(R.string.title_mode_help),
-                    onClick = onModeHelpClicked
-                )
+                // fatbee: 去掉“点此查看更多帮助”（它打开原版项目的网页，会员不该看到原版名字）
                 SettingsSwitchItem(
                     title = stringResource(R.string.title_root_mode_enabled),
                     summary = stringResource(R.string.summary_root_mode_enabled),
