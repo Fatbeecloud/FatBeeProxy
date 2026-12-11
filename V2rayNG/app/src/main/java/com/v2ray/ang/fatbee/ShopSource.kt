@@ -26,8 +26,6 @@ interface ShopSource {
     fun order(q: Quote, clientToken: String, pack: String? = null, units: Int = 1): PlacedOrder
     fun paymentMethods(): List<PayMethod>
     fun checkout(tradeNo: String, methodId: Int): PayStep
-    fun paypalStart(tradeNo: String): PayStep
-    fun stripeStart(tradeNo: String): PayStep
     fun check(tradeNo: String): Int?
     fun orders(): List<ShopOrder>
     fun cancel(tradeNo: String)
@@ -55,8 +53,6 @@ object RealShop : ShopSource {
     override fun order(q: Quote, clientToken: String, pack: String?, units: Int) = FatbeeShop.order(q, clientToken, pack, units)
     override fun paymentMethods() = FatbeeShop.paymentMethods()
     override fun checkout(tradeNo: String, methodId: Int) = FatbeeShop.checkout(tradeNo, methodId)
-    override fun paypalStart(tradeNo: String) = FatbeeShop.paypalStart(tradeNo)
-    override fun stripeStart(tradeNo: String) = FatbeeShop.stripeStart(tradeNo)
     override fun check(tradeNo: String) = FatbeeShop.check(tradeNo)
     override fun orders() = FatbeeShop.orders()
     override fun cancel(tradeNo: String) = FatbeeShop.cancel(tradeNo)
@@ -67,39 +63,35 @@ object RealShop : ShopSource {
     }
 }
 
-/** 一种付款方式（人民币：面板的付款方式；外币：PayPal / Stripe） */
+/**
+ * 付款方式。App 只收易支付（支付宝 / 微信走易支付），什么语言都一样（站长 2026-12-10 定，和 iPhone 版一样）；
+ * PayPal、Stripe 和外币只在网页上用。
+ */
 sealed interface PayOption {
     data class Classic(val method: PayMethod) : PayOption
-    data object PayPal : PayOption
-    data object Stripe : PayOption
 }
 
 /** 购买页的纯计算（不碰网络，方便单元测试） */
 object ShopLogic {
 
-    /** 能显示的币种：后台开了、有套餐定了价、而且有能用的付款方式（App 不用余额付） */
+    /** 面板的付款方式里只留易支付的（payment 里带 epay，不分大小写） */
+    fun epayOnly(methods: List<PayMethod>): List<PayMethod> = methods.filter { it.payment.contains("epay", ignoreCase = true) }
+
+    /** 能显示的币种：只有人民币，而且后台开了、有套餐定了价、有易支付可用（App 不用余额付） */
     fun currencies(s: ShopSummary, cnyMethods: List<PayMethod>): List<String> {
-        val order = listOf("CNY", "USD", "CAD", "EUR", "GBP", "JPY")
-        return order.filter { c ->
-            c in s.currencies && s.prices.values.any { (it[c]?.values?.any { v -> v > 0 }) == true } && options(s, c, cnyMethods).isNotEmpty()
-        }
+        val ok = "CNY" in s.currencies && s.prices.values.any { (it["CNY"]?.values?.any { v -> v > 0 }) == true } && epayOnly(cnyMethods).isNotEmpty()
+        return if (ok) listOf("CNY") else emptyList()
     }
 
-    /** 默认币种：英文界面先用外币，中文界面先用人民币 */
-    fun defaultCurrency(available: List<String>, english: Boolean): String? =
-        if (english) available.firstOrNull { it != "CNY" } ?: available.firstOrNull()
-        else available.firstOrNull { it == "CNY" } ?: available.firstOrNull()
+    /** 默认币种：只有一种，什么语言都一样 */
+    fun defaultCurrency(available: List<String>, english: Boolean): String? = available.firstOrNull()
 
-    /** 这个币种能用的付款方式（顺序：人民币原有方式、Stripe；外币 PayPal、Stripe） */
-    fun options(s: ShopSummary, currency: String, cnyMethods: List<PayMethod>): List<PayOption> = buildList {
-        if (currency == "CNY") addAll(cnyMethods.map { PayOption.Classic(it) })
-        if (currency != "CNY" && s.paypal) add(PayOption.PayPal)
-        if (currency in s.stripeCurrencies) add(PayOption.Stripe)
-    }
+    /** 这个币种能用的付款方式：人民币的易支付；别的币种在 App 里不能付 */
+    fun options(s: ShopSummary, currency: String, cnyMethods: List<PayMethod>): List<PayOption> =
+        if (currency == "CNY") epayOnly(cnyMethods).map { PayOption.Classic(it) } else emptyList()
 
-    /** 人民币流量补充包走原版下单，只能用面板原有的付款方式 */
-    fun addonOptions(s: ShopSummary, currency: String, cnyMethods: List<PayMethod>): List<PayOption> =
-        if (currency == "CNY") cnyMethods.map { PayOption.Classic(it) } else options(s, currency, cnyMethods).filter { it !is PayOption.Classic }
+    /** 流量补充包可选的付款方式和套餐一样 */
+    fun addonOptions(s: ShopSummary, currency: String, cnyMethods: List<PayMethod>): List<PayOption> = options(s, currency, cnyMethods)
 
     data class Column(val tier: BuyLayout.Tier?, val plans: List<ShopPlan>)
 
