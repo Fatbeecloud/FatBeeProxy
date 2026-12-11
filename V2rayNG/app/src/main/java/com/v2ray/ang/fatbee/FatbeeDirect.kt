@@ -96,7 +96,9 @@ object DirectSites {
      * 所以 IP 一定要按 Xray 的口径严格校验，带端口的要先把端口去掉。
      */
     fun normalize(input: String): String? {
+        // 中文输入法下打出来的全角句号、冒号、斜杠，当成半角的
         var s = input.trim().lowercase()
+            .replace('。', '.').replace('．', '.').replace('：', ':').replace('／', '/')
         s.indexOf("://").takeIf { it >= 0 }?.let { s = s.substring(it + 3) }
         if (isIp(s)) return s
         // 路径、问号、井号后面的都不要。但 "1.2.3.4/033" 这种是网段写错了，不能悄悄当成 1.2.3.4 收下

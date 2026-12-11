@@ -87,6 +87,9 @@ class FatbeeDirectTest {
         assertEquals("2001:db8::/32", DirectSites.normalize("2001:db8::/32"))
         assertEquals("::ffff:1.2.3.4", DirectSites.normalize("::ffff:1.2.3.4"))
         assertEquals("::1", DirectSites.normalize("::1"))
+        // 中文输入法打出来的全角标点
+        assertEquals("www.example.com", DirectSites.normalize("https：／／www。example。com／a"))
+        assertEquals("fb.cc", DirectSites.normalize("fb。cc：443"))
         assertEquals("1.2.3.4", DirectSites.normalize("http://1.2.3.4/"))
         assertEquals("example.com", DirectSites.normalize("example.com/123"))
         assertEquals("1:2:3:4:5:6:7:8", DirectSites.normalize("1:2:3:4:5:6:7:8"))
