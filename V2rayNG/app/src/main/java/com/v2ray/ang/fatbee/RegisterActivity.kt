@@ -211,7 +211,7 @@ private fun RegisterScreen(
                 when {
                     config == null -> error = msgNetwork
                     !config.captcha -> sendCode(null)
-                    config.captchaType != "turnstile" -> error = msgUnsupported
+                    !config.captchaInApp -> error = msgUnsupported
                     else -> captchaFor = "code"
                 }
             }

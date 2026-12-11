@@ -60,6 +60,10 @@ class FatbeeSignupTest {
         val g = XboardApi.parseGuestConfig("""{"status":"success","data":{"is_captcha":1,"captcha_type":"turnstile","is_email_verify":1,"tos_url":"https://x.example/tos"}}""")
         assertTrue(g.captcha)
         assertEquals("turnstile", g.captchaType)
+        assertTrue(g.captchaInApp)
+        // 面板 12-11 换成自建无感验证（pow）：App 的小窗也过得了；reCAPTCHA 过不了
+        assertTrue(g.copy(captchaType = "pow").captchaInApp)
+        assertFalse(g.copy(captchaType = "recaptcha").captchaInApp)
         assertTrue(g.emailVerify)
         assertEquals(15, g.codeMinutes)
         assertEquals("https://x.example/tos", g.tosUrl)

@@ -97,7 +97,14 @@ data class GuestConfig(
     val codeMinutes: Int,
     val inviteForce: Boolean,
     val tosUrl: String?,
-)
+) {
+    /**
+     * App 的人机验证小窗（面板的 /fatbee/app-captcha 页面）过得了的验证方式：
+     * turnstile（Cloudflare 方块）和 pow（面板 2026-12-11 加的自建无感验证，页面自己在后台算，不出方块）。
+     * 两种都是页面把结果当 token 交回 App，App 照旧放在 turnstile_token 里。别的方式（reCAPTCHA）App 过不了，只能去网页注册。
+     */
+    val captchaInApp: Boolean get() = captchaType == "turnstile" || captchaType == "pow"
+}
 
 /** 面板后台填的安卓版本号和下载地址 */
 data class AppVersion(val version: String, val downloadUrl: String)
