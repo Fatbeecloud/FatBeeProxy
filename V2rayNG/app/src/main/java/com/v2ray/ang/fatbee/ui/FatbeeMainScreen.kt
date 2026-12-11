@@ -992,35 +992,23 @@ private fun NodesTab(
                 }
             }
         }
-        // 试用会员：套餐外的线路也列出来，灰色、不能选，点一下提示升级
-        val lockedShown = lockedToShow(locked, rows.map { it.remarks }, query)
-        if (lockedShown.isNotEmpty() && filter.isEmpty()) {
+        // 试用会员：不再一条条列出锁住的线路（站长 12-11 定），只放一张卡片说升级后线路和流量更多，点了去购买页
+        if (lockedToShow(locked, rows.map { it.remarks }, "").isNotEmpty() && filter.isEmpty()) {
             item {
-                Row(Modifier.padding(start = 20.dp, end = 12.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.fatbee_locked_title), fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = { BuyActivity.open(context) }) {
-                        Text(stringResource(R.string.fatbee_locked_upgrade), color = Color(0xFF8A6500), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                }
-            }
-            item {
-                Card(Modifier.padding(horizontal = 16.dp, vertical = 2.dp), padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-                    lockedShown.forEachIndexed { i, s ->
-                        if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Row(
-                            modifier = Modifier.fillMaxWidth().clickable { context.toast(R.string.fatbee_locked_hint) }.padding(vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("🔒", fontSize = 14.sp, modifier = Modifier.width(20.dp).alpha(0.55f))
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f).alpha(0.42f)) {
-                                Text(s.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (s.type.isNotBlank()) Text(s.type.uppercase(Locale.ROOT), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                            }
-                        }
+                Surface(
+                    color = Color(0xFFFFF4CC), shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                        .clip(RoundedCornerShape(16.dp)).clickable { BuyActivity.open(context) },
+                ) {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("👑", fontSize = 20.sp)
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            stringResource(R.string.fatbee_locked_upsell), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                            color = Color(0xFF3D2E00), modifier = Modifier.weight(1f),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.fatbee_locked_upgrade) + " ›", color = Color(0xFF8A6500), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
             }
@@ -1157,6 +1145,7 @@ private fun MeTab(
     var support by remember { mutableStateOf(false) }
     val admin by FatbeePrefs.adminUnlocked.collectAsState()
     val mode by FatbeeMode.mode.collectAsState()
+    val directSites by com.v2ray.ang.fatbee.DirectSites.sites.collectAsState()
     val account = AccountName.display(info?.email?.takeIf { it.isNotBlank() } ?: FatbeeSession.account)
     var dialog by remember { mutableStateOf<String?>(null) }
 
@@ -1273,6 +1262,24 @@ private fun MeTab(
                 Triple(FatbeeMode.Mode.GLOBAL, stringResource(R.string.fatbee_mode_global), stringResource(R.string.fatbee_mode_global_desc)),
             ),
             selected = mode,
+            footer = {
+                // 不走 VPN 的网站：会员自己加的直连名单，两种模式都有效
+                HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                Row(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        .clickable { dialog = null; com.v2ray.ang.fatbee.DirectSitesActivity.open(context) }.padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.fatbee_direct_title), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Text(stringResource(R.string.fatbee_direct_row_desc), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text(
+                        (if (directSites.isEmpty()) "" else directSites.size.toString() + " ") + "›",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp,
+                    )
+                }
+            },
             onDismiss = { dialog = null },
             onPick = { picked ->
                 dialog = null
@@ -1319,6 +1326,7 @@ private fun <T> ChoiceDialog(
     selected: T?,
     onDismiss: () -> Unit,
     onPick: (T) -> Unit,
+    footer: (@Composable () -> Unit)? = null,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1342,6 +1350,7 @@ private fun <T> ChoiceDialog(
                         }
                     }
                 }
+                footer?.invoke()
             }
         },
         confirmButton = {

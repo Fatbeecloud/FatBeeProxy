@@ -204,9 +204,7 @@
     <string name="fatbee_auto_picked">Picked the fastest server for you: %1$s</string>
     <string name="fatbee_no_data_title">You\'ve used all your data</string>
     <string name="fatbee_shop_done_tip">Your plan is active. Just in case, refresh the server list by hand in about 2 minutes.</string>
-    <string name="fatbee_locked_title">Available after you upgrade</string>
     <string name="fatbee_locked_upgrade">See plans</string>
-    <string name="fatbee_locked_hint">This server isn\'t in your trial. Upgrade your plan to use it.</string>
     <string name="fatbee_pick_line">Choose a server</string>
     <string name="fatbee_pick_line_go">Change ›</string>
     <string name="fatbee_pick_line_note">Ping only shows latency, not packet loss or real speed. Our servers use different premium routes — tap here and pick the one that works best for you.</string>
@@ -248,4 +246,15 @@
     <string name="fatbee_shop_tab_other">Other plans</string>
     <string name="fatbee_tab_buy">Buy</string>
     <string name="fatbee_shop_pay_fail_hint">If paying by Alipay or WeChat fails after you scan the code, cancel this order and place a new one. If it still fails, please pay on our website.</string>
+    <!-- 试用会员的升级卡片；不走 VPN 的网站（和 iPhone 版同一套文字） -->
+    <string name="fatbee_locked_upsell">Upgrade to a premium plan for more lines and more data</string>
+    <string name="fatbee_direct_title">Sites that skip the VPN</string>
+    <string name="fatbee_direct_row_desc">Add sites to connect directly, in either mode.</string>
+    <string name="fatbee_direct_hint">Site, e.g. example.com</string>
+    <string name="fatbee_direct_add">Add</string>
+    <string name="fatbee_direct_delete">Delete</string>
+    <string name="fatbee_direct_note">These sites connect directly, not through the VPN. example.com also covers www.example.com and other subdomains. IPs work too. The list stays on this phone; changes apply right away if you are connected.</string>
+    <string name="fatbee_direct_empty">No sites added yet.</string>
+    <string name="fatbee_direct_bad">That doesn\'t look like a site. Enter something like example.com or an IP.</string>
+    <string name="fatbee_direct_full">You can add up to %1$d sites.</string>
 </resources>

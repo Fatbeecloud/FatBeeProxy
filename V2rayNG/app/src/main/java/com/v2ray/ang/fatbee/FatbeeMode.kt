@@ -39,6 +39,7 @@ object FatbeeMode {
     /** 后台线程调用。isRunning 为 true 时切换后自动重连，让新规则马上生效 */
     fun apply(context: Context, newMode: Mode, isRunning: Boolean) {
         SettingsManager.resetRoutingRulesetsFromPresets(context, newMode.routing)
+        DirectSites.syncRulesets()   // 重置规则会把“不走 VPN 的网站”那两条冲掉，补回去
         kv.encode(KEY_MODE, newMode.name)
         _mode.value = newMode
         if (isRunning) LauncherManager.restartService(context)

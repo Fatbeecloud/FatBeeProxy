@@ -203,9 +203,7 @@
     <string name="fatbee_auto_picked">已自动选好最快的线路：%1$s</string>
     <string name="fatbee_no_data_title">本月流量已用完</string>
     <string name="fatbee_shop_done_tip">套餐已经到账。以防万一，请 2 分钟后到线路页手动刷新一次。</string>
-    <string name="fatbee_locked_title">升级套餐后可用</string>
     <string name="fatbee_locked_upgrade">去看套餐</string>
-    <string name="fatbee_locked_hint">这条线路不在试用范围里，升级套餐后就能用。</string>
     <string name="fatbee_pick_line">线路选择</string>
     <string name="fatbee_pick_line_go">换线路 ›</string>
     <string name="fatbee_pick_line_note">延迟（Ping）只代表响应快慢，不代表实际丢包和网速。我们的线路涵盖多种顶级优化，点这里挑一条用着满意的吧。</string>
@@ -247,4 +245,15 @@
     <string name="fatbee_shop_tab_other">其他套餐</string>
     <string name="fatbee_tab_buy">购买/续费</string>
     <string name="fatbee_shop_pay_fail_hint">如果支付宝或微信扫码后付款失败，请取消这笔订单重新下单；如果还是失败，请到官网付款。</string>
+    <!-- 试用会员的升级卡片；不走 VPN 的网站（和 iPhone 版同一套文字） -->
+    <string name="fatbee_locked_upsell">升级高级会员，将有更多线路和流量</string>
+    <string name="fatbee_direct_title">不走 VPN 的网站</string>
+    <string name="fatbee_direct_row_desc">自己添加要直接连的网站，两种模式都有效。</string>
+    <string name="fatbee_direct_hint">网址，例如 example.com</string>
+    <string name="fatbee_direct_add">添加</string>
+    <string name="fatbee_direct_delete">删除</string>
+    <string name="fatbee_direct_note">这里的网站不走 VPN，直接连接；填 example.com，它下面的 www.example.com 等也一起直连。也可以填 IP。名单只存在这台手机上，正在连接时改动会自动重连生效。</string>
+    <string name="fatbee_direct_empty">还没有添加网站。</string>
+    <string name="fatbee_direct_bad">看不懂这个网址，请填像 example.com 这样的网址或 IP。</string>
+    <string name="fatbee_direct_full">最多添加 %1$d 个网站。</string>
 </resources>

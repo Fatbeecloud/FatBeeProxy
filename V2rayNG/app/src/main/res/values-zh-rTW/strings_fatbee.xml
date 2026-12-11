@@ -203,9 +203,7 @@
     <string name="fatbee_auto_picked">已自動選好最快的線路：%1$s</string>
     <string name="fatbee_no_data_title">本月流量已用完</string>
     <string name="fatbee_shop_done_tip">方案已經到帳。以防萬一，請 2 分鐘後到線路頁手動刷新一次。</string>
-    <string name="fatbee_locked_title">升級方案後可用</string>
     <string name="fatbee_locked_upgrade">去看方案</string>
-    <string name="fatbee_locked_hint">這條線路不在試用範圍裡，升級方案後就能用。</string>
     <string name="fatbee_pick_line">線路選擇</string>
     <string name="fatbee_pick_line_go">換線路 ›</string>
     <string name="fatbee_pick_line_note">延遲（Ping）只代表回應快慢，不代表實際丟包和網速。我們的線路涵蓋多種頂級優化，點這裡挑一條用著滿意的吧。</string>
@@ -247,4 +245,15 @@
     <string name="fatbee_shop_tab_other">其他方案</string>
     <string name="fatbee_tab_buy">購買/續費</string>
     <string name="fatbee_shop_pay_fail_hint">如果支付寶或微信掃碼後付款失敗，請取消這筆訂單重新下單；如果還是失敗，請到官網付款。</string>
+    <!-- 试用会员的升级卡片；不走 VPN 的网站（和 iPhone 版同一套文字） -->
+    <string name="fatbee_locked_upsell">升級高級會員，將有更多線路和流量</string>
+    <string name="fatbee_direct_title">不走 VPN 的網站</string>
+    <string name="fatbee_direct_row_desc">自己加入要直接連的網站，兩種模式都有效。</string>
+    <string name="fatbee_direct_hint">網址，例如 example.com</string>
+    <string name="fatbee_direct_add">加入</string>
+    <string name="fatbee_direct_delete">刪除</string>
+    <string name="fatbee_direct_note">這裡的網站不走 VPN，直接連線；填 example.com，它下面的 www.example.com 等也一起直連。也可以填 IP。名單只存在這台手機上，連線中修改會自動重連生效。</string>
+    <string name="fatbee_direct_empty">還沒有加入網站。</string>
+    <string name="fatbee_direct_bad">看不懂這個網址，請填像 example.com 這樣的網址或 IP。</string>
+    <string name="fatbee_direct_full">最多加入 %1$d 個網站。</string>
 </resources>
