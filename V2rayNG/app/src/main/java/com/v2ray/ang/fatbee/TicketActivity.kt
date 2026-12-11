@@ -8,8 +8,6 @@
  */
 package com.v2ray.ang.fatbee
 
-package com.v2ray.ang.fatbee
-
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
@@ -150,7 +148,7 @@ private fun TicketScreen(source: TicketSource, startPage: String?, onBack: () ->
         return (e as? XboardException)?.message ?: msgNetwork
     }
 
-    val goBack = {
+    val goBack: () -> Unit = {
         if (page == TicketPage.List) onBack() else {
             page = TicketPage.List
             current = null
