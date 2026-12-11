@@ -18,11 +18,18 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
-import java.util.Locale
 import java.util.concurrent.TimeUnit
 
-/** 面板返回的错误。httpCode 403 = 没登录或登录已过期。 */
-class XboardException(message: String, val httpCode: Int = 0) : IOException(message) {
+/**
+ * 面板返回的错误。httpCode 403 = 没登录或登录已过期。
+ * code 是钱包接口给的错误代码（例如 order.price_changed）；body 是面板返回的原文（要从里面再取东西时用）。
+ */
+class XboardException(
+    message: String,
+    val httpCode: Int = 0,
+    val code: String? = null,
+    val body: String? = null,
+) : IOException(message) {
     val isUnauthorized: Boolean get() = httpCode == 403
 }
 
@@ -43,8 +50,31 @@ data class SubscribeInfo(
     val resetDay: Int?,
     /** 订阅凭证（检查更新接口用）。旧版本存下的信息里没有这个字段 */
     val token: String? = null,
+    /** 当前套餐编号（买流量补充包时用）。1.0 存下的信息里没有 */
+    val planId: Int? = null,
+    /** 当前套餐的流量补充包（面板 getSubscribe 的 packs.addon）；不卖就是 null */
+    val addon: AddonPack? = null,
+    /** 是不是试用套餐（试用不能买补充包） */
+    val trial: Boolean = false,
 ) {
     val remaining: Long get() = (total - upload - download).coerceAtLeast(0)
+}
+
+/** 套餐外的一条线路：只有名字和协议类型，连不上，只用来显示 */
+data class LockedServer(val name: String, val type: String)
+
+/** 流量补充包：每份多少 GB、最多几份、人民币单价和外币单价（分） */
+data class AddonPack(
+    val priceCents: Long?,
+    val unitGb: Int,
+    val maxUnits: Int,
+    val allowCoupon: Boolean,
+    val allowBalance: Boolean,
+    val foreignCents: Map<String, Long>,
+) {
+    /** 这个币种的单价（分）；没定价返回 null */
+    fun unitCents(currency: String): Long? =
+        if (currency == "CNY") priceCents?.takeIf { it > 0 } else foreignCents[currency]?.takeIf { it > 0 }
 }
 
 /** 面板公告。content 是 Markdown（App 里转成纯文字显示） */
@@ -59,24 +89,41 @@ data class Notice(
     val isPopup: Boolean get() = tags.any { it.trim() == "弹窗" }
 }
 
+/** 注册页要知道的面板设置（/api/v1/guest/comm/config） */
+data class GuestConfig(
+    val captcha: Boolean,
+    val captchaType: String,
+    val emailVerify: Boolean,
+    val codeMinutes: Int,
+    val inviteForce: Boolean,
+    val tosUrl: String?,
+) {
+    /**
+     * App 的人机验证小窗（面板的 /fatbee/app-captcha 页面）过得了的验证方式：
+     * turnstile（Cloudflare 方块）和 pow（面板 2026-12-11 加的自建无感验证，页面自己在后台算，不出方块）。
+     * 两种都是页面把结果当 token 交回 App，App 照旧放在 turnstile_token 里。别的方式（reCAPTCHA）App 过不了，只能去网页注册。
+     */
+    val captchaInApp: Boolean get() = captchaType == "turnstile" || captchaType == "pow"
+}
+
 /** 面板后台填的安卓版本号和下载地址 */
 data class AppVersion(val version: String, val downloadUrl: String)
 
 /**
- * Xboard 原版用户接口（登录、订阅信息、公告、邀请码、检查更新）。
+ * Xboard 原版用户接口（登录、注册、订阅信息、公告、邀请码、检查更新）。
  * 都是阻塞调用，必须在后台线程里用。
  */
 object XboardApi {
 
     private val client by lazy {
         OkHttpClient.Builder()
+            .dns(FatbeeRelay.dns)   // “仅通官网备用节点”打开时，面板域名直接连备用机器
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .build()
     }
 
-    private fun language(): String =
-        if (Locale.getDefault().language.equals("zh", ignoreCase = true)) "zh-CN" else "en-US"
+    internal fun language(): String = FatbeeLang.current().header
 
     @Throws(IOException::class)
     fun login(email: String, password: String): LoginResult {
@@ -87,6 +134,81 @@ object XboardApi {
         val request = Request.Builder()
             .url("${FatbeeConfig.PANEL_URL}/api/v1/passport/auth/login")
             .post(body)
+            .header("Accept", "application/json")
+            .header("Content-Language", language())
+            .build()
+        return execute(request, ::parseLogin)
+    }
+
+    /**
+     * 自建无感验证：跟面板要一道题，当场算出答案，返回可以直接放进 turnstile_token 的字符串。
+     * 面板没选这种验证方式时接口回 404（抛 XboardException）。在后台线程调用。
+     */
+    @Throws(IOException::class)
+    fun powToken(): String {
+        val request = Request.Builder()
+            .url("${FatbeeConfig.PANEL_URL}/api/v1/guest/comm/powChallenge")
+            .get()
+            .header("Accept", "application/json")
+            .header("Cache-Control", "no-store")
+            .build()
+        val challenge = execute(request, ::parsePowChallenge)
+        val number = PowCaptcha.solve(challenge) ?: throw XboardException("Bad response")
+        return PowCaptcha.token(challenge, number)
+    }
+
+    internal fun parsePowChallenge(text: String): PowCaptcha.Challenge {
+        val data = dataObject(text)
+        return PowCaptcha.Challenge(
+            algorithm = data.str("algorithm").orEmpty(),
+            challenge = data.str("challenge").orEmpty(),
+            salt = data.str("salt").orEmpty(),
+            maxNumber = runCatching { data.get("maxnumber").asInt }.getOrDefault(-1),
+            signature = data.str("signature").orEmpty(),
+        )
+    }
+
+    /** 注册页设置：要不要人机验证、要不要邮箱验证码、验证码几分钟有效 */
+    @Throws(IOException::class)
+    fun guestConfig(): GuestConfig {
+        val request = Request.Builder()
+            .url("${FatbeeConfig.PANEL_URL}/api/v1/guest/comm/config")
+            .get()
+            .header("Accept", "application/json")
+            .header("Content-Language", language())
+            .build()
+        return execute(request, ::parseGuestConfig)
+    }
+
+    /**
+     * 发注册验证码。password 一起带上：面板寄出的信里会多一个“完成注册”按钮（点了在网页上注册好）。
+     * captchaToken 是人机验证小页面交回来的结果。
+     */
+    @Throws(IOException::class)
+    fun sendEmailVerify(email: String, password: String?, captchaToken: String?) {
+        val body = FormBody.Builder().add("email", email)
+        if (!password.isNullOrEmpty()) body.add("password", password)
+        if (!captchaToken.isNullOrEmpty()) body.add("turnstile_token", captchaToken)
+        val request = Request.Builder()
+            .url("${FatbeeConfig.PANEL_URL}/api/v1/passport/comm/sendEmailVerify")
+            .post(body.build())
+            .header("Accept", "application/json")
+            .header("Content-Language", language())
+            .build()
+        execute(request) { }
+    }
+
+    /** 注册。成功直接拿到登录凭证（跟登录一样），新会员面板会自动送试用 */
+    @Throws(IOException::class)
+    fun register(email: String, password: String, emailCode: String, captchaToken: String? = null): LoginResult {
+        val body = FormBody.Builder()
+            .add("email", email)
+            .add("password", password)
+            .add("email_code", emailCode)
+        if (!captchaToken.isNullOrEmpty()) body.add("turnstile_token", captchaToken)
+        val request = Request.Builder()
+            .url("${FatbeeConfig.PANEL_URL}/api/v1/passport/auth/register")
+            .post(body.build())
             .header("Accept", "application/json")
             .header("Content-Language", language())
             .build()
@@ -121,14 +243,21 @@ object XboardApi {
         return execute(request) { rewriteQuickLoginUrl(parseQuickLoginUrl(it), FatbeeConfig.PANEL_URL) }
     }
 
-    private fun <T> execute(request: Request, parse: (String) -> T): T {
+    internal fun <T> execute(request: Request, parse: (String) -> T): T {
         client.newCall(request).execute().use { response ->
             val text = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                throw XboardException(parseErrorMessage(text) ?: "HTTP ${response.code}", response.code)
+                throw XboardException(parseErrorMessage(text) ?: "HTTP ${response.code}", response.code, parseErrorCode(text), text)
             }
             return parse(text)
         }
+    }
+
+    /** 钱包接口失败时的错误代码（{"status":"fail","code":"order.pending",...}）；原版接口没有 */
+    internal fun parseErrorCode(text: String): String? = try {
+        JsonParser.parseString(text).asJsonObject.get("code")?.takeIf { it.isJsonPrimitive }?.asString?.takeIf { it.isNotBlank() }
+    } catch (_: Exception) {
+        null
     }
 
     // ---------- 解析（单独拿出来，方便单元测试） ----------
@@ -143,11 +272,55 @@ object XboardApi {
         )
     }
 
+    internal fun parseAddon(o: JsonObject): AddonPack? {
+        val unitGb = o.long("unit_gb")?.toInt() ?: return null
+        val foreign = o.get("foreign_cents")?.takeIf { it.isJsonObject }?.asJsonObject?.entrySet()
+            ?.mapNotNull { (k, v) -> v.takeIf { it.isJsonPrimitive }?.let { runCatching { k to it.asLong }.getOrNull() } }
+            ?.toMap().orEmpty()
+        fun flag(key: String, default: Boolean) = o.get(key)?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asBoolean }.getOrNull() } ?: default
+        return AddonPack(
+            priceCents = o.long("price_cents"),
+            unitGb = unitGb,
+            maxUnits = (o.long("max_units")?.toInt() ?: 1).coerceAtLeast(1),
+            allowCoupon = flag("allow_coupon", true),
+            allowBalance = flag("allow_balance", true),
+            foreignCents = foreign,
+        )
+    }
+
+    internal fun parseGuestConfig(text: String): GuestConfig {
+        val data = dataObject(text)
+        fun flag(key: String) = data.get(key)?.takeIf { it.isJsonPrimitive }?.let { p ->
+            runCatching { p.asInt != 0 }.getOrNull() ?: runCatching { p.asBoolean }.getOrDefault(false)
+        } ?: false
+        return GuestConfig(
+            captcha = flag("is_captcha"),
+            captchaType = data.str("captcha_type").orEmpty(),
+            emailVerify = flag("is_email_verify"),
+            codeMinutes = data.long("signup_code_minutes")?.toInt()?.takeIf { it > 0 } ?: 15,
+            inviteForce = flag("is_invite_force"),
+            tosUrl = data.str("tos_url")?.trim()?.takeIf { it.startsWith("https://") || it.startsWith("http://") },
+        )
+    }
+
+    /** 面板说“请先完成人机验证”（中、繁、英三种说法） */
+    internal fun isCaptchaNeeded(message: String?): Boolean = message?.trim() in setOf(
+        "Please complete the human verification first.", "请先完成人机验证", "請先完成人機驗證",
+    )
+
+    /** 面板说“邮箱已存在”（中、繁、英三种说法，含真实邮箱注册的别名提示） */
+    internal fun isEmailTaken(message: String?): Boolean {
+        val m = message?.trim().orEmpty()
+        return m in setOf("Email already exists", "邮箱已在系统中存在", "郵箱已在系統中存在") ||
+            m.startsWith("This email is already registered")
+    }
+
     internal fun parseSubscribe(text: String): SubscribeInfo {
         val data = dataObject(text)
         val url = data.str("subscribe_url")
         if (url.isNullOrBlank()) throw XboardException("No subscription")
         val plan = data.get("plan")?.takeIf { it.isJsonObject }?.asJsonObject
+        val packs = data.get("packs")?.takeIf { it.isJsonObject }?.asJsonObject
         return SubscribeInfo(
             subscribeUrl = url,
             email = data.str("email").orEmpty(),
@@ -158,6 +331,9 @@ object XboardApi {
             expiredAt = data.long("expired_at")?.takeIf { it > 0 },
             resetDay = data.long("reset_day")?.toInt(),
             token = data.str("token"),
+            planId = data.long("plan_id")?.toInt()?.takeIf { it > 0 },
+            addon = packs?.get("addon")?.takeIf { it.isJsonObject }?.asJsonObject?.let(::parseAddon),
+            trial = packs?.get("trial")?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asBoolean }.getOrNull() } ?: false,
         )
     }
 
@@ -171,6 +347,33 @@ object XboardApi {
             .header("Authorization", authData)
             .build()
         return execute(request, ::parseNotices)
+    }
+
+    /** 套餐外的线路：只有名字和协议类型（显示成灰色、不能选）。旧面板没有这个接口，会抛异常 */
+    @Throws(IOException::class)
+    fun lockedServers(authData: String): List<LockedServer> {
+        val request = Request.Builder()
+            .url("${FatbeeConfig.PANEL_URL}/api/v1/user/server/locked")
+            .get()
+            .header("Accept", "application/json")
+            .header("Content-Language", language())
+            .header("Authorization", authData)
+            .build()
+        return execute(request, ::parseLockedServers)
+    }
+
+    internal fun parseLockedServers(text: String): List<LockedServer> {
+        val root = try {
+            JsonParser.parseString(text).asJsonObject
+        } catch (e: Exception) {
+            throw XboardException("Bad response")
+        }
+        val arr = root.get("data")?.takeIf { it.isJsonArray }?.asJsonArray ?: return emptyList()
+        return arr.mapNotNull { el ->
+            val o = el.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
+            val name = o.str("name")?.trim().orEmpty()
+            if (name.isEmpty()) null else LockedServer(name, o.str("type").orEmpty())
+        }
     }
 
     /** 面板后台“APP 设置”里的安卓版本号和下载地址；没填就返回 null */
@@ -301,7 +504,7 @@ object XboardApi {
         null
     }
 
-    private fun dataObject(text: String): JsonObject {
+    internal fun dataObject(text: String): JsonObject {
         val root = try {
             JsonParser.parseString(text).asJsonObject
         } catch (e: Exception) {
@@ -311,9 +514,9 @@ object XboardApi {
             ?: throw XboardException(root.str("message") ?: "Bad response")
     }
 
-    private fun JsonObject.str(key: String): String? =
+    internal fun JsonObject.str(key: String): String? =
         get(key)?.takeIf(JsonElement::isJsonPrimitive)?.asString
 
-    private fun JsonObject.long(key: String): Long? =
+    internal fun JsonObject.long(key: String): Long? =
         get(key)?.takeIf(JsonElement::isJsonPrimitive)?.let { runCatching { it.asLong }.getOrNull() }
 }

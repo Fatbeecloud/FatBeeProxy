@@ -215,6 +215,20 @@
             android:name=".fatbee.LoginActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <!-- fatbee: 原生注册页（1.1） -->
+        <activity
+            android:name=".fatbee.RegisterActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".fatbee.BuyActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <!-- fatbee: 我的工单（App 里问客服） -->
+        <activity
+            android:name=".fatbee.TicketActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.TranslatorsActivity"
             android:exported="false" />

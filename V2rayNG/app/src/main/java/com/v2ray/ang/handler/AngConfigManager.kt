@@ -502,7 +502,9 @@ object AngConfigManager {
                 )
             }
 
-            var configText = try {
+            // fatbee: “仅通官网备用节点”打开时，订阅先从备用机器拿；没打开或拿不到，照原来的办法
+            var configText = com.v2ray.ang.fatbee.FatbeeRelay.fetchSubscription(url, userAgent, captureUsageInfo)
+            if (configText.isEmpty()) configText = try {
                 val httpPort = SettingsManager.getHttpPort()
                 HttpUtil.getUrlContentWithUserAgent(
                     UrlContentRequest(

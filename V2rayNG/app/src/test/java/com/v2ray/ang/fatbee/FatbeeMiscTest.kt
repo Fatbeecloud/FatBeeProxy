@@ -47,4 +47,42 @@ class FatbeeMiscTest {
         )
         assertThrows<XboardException> { XboardApi.parseQuickLoginUrl("""{"status":"fail","message":"未登录","data":null}""") }
     }
+
+    @Test
+    fun fastestServerIgnoresFailedAndUntested() {
+        assertEquals("b", com.v2ray.ang.fatbee.ui.pickFastest(listOf("a" to 420L, "b" to 190L, "c" to -1L, "d" to 0L)))
+        assertEquals(null, com.v2ray.ang.fatbee.ui.pickFastest(listOf("a" to -1L, "b" to 0L)))
+        assertEquals(null, com.v2ray.ang.fatbee.ui.pickFastest(emptyList()))
+    }
+
+    @Test
+    fun usageLeftFraction() {
+        assertEquals(0.5f, com.v2ray.ang.fatbee.ui.usageLeftFraction(50, 100))
+        assertEquals(0f, com.v2ray.ang.fatbee.ui.usageLeftFraction(150, 100))
+        assertEquals(1f, com.v2ray.ang.fatbee.ui.usageLeftFraction(0, 100))
+        assertEquals(0f, com.v2ray.ang.fatbee.ui.usageLeftFraction(10, 0))
+    }
+
+    @Test
+    fun lockedServersParseAndFilter() {
+        val list = XboardApi.parseLockedServers("""{"status":"success","data":[{"name":"Premium LA","type":"vless"},{"name":" ","type":"vless"},{"name":"Trial line","type":"vless"},{"name":"Premium LA","type":"vless"}]}""")
+        assertEquals(listOf("Premium LA", "Trial line", "Premium LA"), list.map { it.name })
+        val shown = com.v2ray.ang.fatbee.ui.lockedToShow(list, listOf("Trial line"), "")
+        assertEquals(listOf("Premium LA"), shown.map { it.name })
+        assertEquals(emptyList<String>(), com.v2ray.ang.fatbee.ui.lockedToShow(list, listOf("Trial line"), "tokyo").map { it.name })
+        assertEquals(emptyList<LockedServer>(), XboardApi.parseLockedServers("""{"data":null}"""))
+    }
+
+    @Test
+    fun relayOnlyMapsOurOwnHosts() {
+        val hosts = setOf("panel.example.test", "example.test")
+        assertEquals(listOf(203, 0, 113, 7), FatbeeRelay.relayFor("Panel.Example.Test", hosts, "203.0.113.7")!!.map { it.toInt() and 0xff })
+        assertEquals(true, FatbeeRelay.relayFor("challenges.cloudflare.com", hosts, "203.0.113.7") == null)
+        assertEquals(true, FatbeeRelay.relayFor("evil-panel.example.test.attacker.test", hosts, "203.0.113.7") == null)
+        // 地址没配、写成域名、写错：都当作没有备用节点
+        for (bad in listOf("", "relay.example.test", "203.0.113", "203.0.113.256", "1.2.3.4.5", "1.2.3.-4", " 1.2.3.x"))
+            assertEquals(true, FatbeeRelay.parseIpv4(bad) == null)
+        assertEquals("panel.example.test", FatbeeRelay.hostOf("https://PANEL.example.test/api/v1/x?y=1"))
+        assertEquals(true, FatbeeRelay.hostOf("not a url") == null)
+    }
 }

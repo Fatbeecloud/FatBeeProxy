@@ -100,11 +100,12 @@ jobs:
       env:
         PW: ${{ secrets.FATBEE_RELEASE_KEYSTORE_PASSWORD }}
         FATBEE_ACCOUNT_SUFFIX: ${{ secrets.FATBEE_ACCOUNT_SUFFIX }}
+        FATBEE_RELAY_1: ${{ secrets.FATBEE_RELAY_1 }}   # “仅通官网备用节点”的机器地址；不设就没有这个功能
         FATBEE_ADMIN_CODE_SHA256: ${{ secrets.FATBEE_ADMIN_CODE_SHA256 }}
       run: |
         cd ${{ github.workspace }}/V2rayNG
         ./gradlew assemblePlaystoreRelease \
-          -PfatbeeAccountSuffix="$FATBEE_ACCOUNT_SUFFIX" -PfatbeeAdminCodeSha256="$FATBEE_ADMIN_CODE_SHA256" \
+          -PfatbeeRelay1="$FATBEE_RELAY_1" -PfatbeeAccountSuffix="$FATBEE_ACCOUNT_SUFFIX" -PfatbeeAdminCodeSha256="$FATBEE_ADMIN_CODE_SHA256" \
           -Pandroid.injected.signing.store.file="$RUNNER_TEMP/fatbee-release.jks" \
           -Pandroid.injected.signing.store.password="$PW" \
           -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \

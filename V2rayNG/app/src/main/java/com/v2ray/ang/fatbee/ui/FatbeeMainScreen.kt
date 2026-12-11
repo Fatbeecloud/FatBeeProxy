@@ -16,10 +16,13 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.webkit.WebView
+import com.v2ray.ang.fatbee.BuyActivity
 import com.v2ray.ang.fatbee.XboardApi
 import com.v2ray.ang.fatbee.XboardException
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Button
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.viewinterop.AndroidView
 import com.v2ray.ang.BuildConfig
@@ -51,6 +54,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -86,10 +90,18 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -109,10 +121,12 @@ import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.fatbee.AccountName
 import com.v2ray.ang.fatbee.FatbeePrefs
+import com.v2ray.ang.fatbee.LockedServer
 import com.v2ray.ang.fatbee.FatbeeSession
 import com.v2ray.ang.fatbee.FatbeeWeb
 import com.v2ray.ang.fatbee.SubscribeInfo
 import com.v2ray.ang.ui.main.MainAction
+import com.v2ray.ang.ui.main.MainUiState
 import com.v2ray.ang.ui.main.MainViewModel
 import com.v2ray.ang.ui.main.ServerRowUiModel
 import kotlinx.coroutines.delay
@@ -148,12 +162,43 @@ internal fun FatbeeMainScreen(
     val uiState by viewModel.uiState.collectAsState()
     val groupFlow = remember(uiState.selectedGroupId) { viewModel.serverGroupState(uiState.selectedGroupId) }
     val groupState by groupFlow.collectAsState()
-    val rows = groupState.rows
     val info by FatbeeSession.info.collectAsState()
-    var tab by rememberSaveable { mutableStateOf(FbTab.Home) }
+    val locked by FatbeePrefs.lockedServers.collectAsState()
+    // 客服有没有回复工单：打开时、回到前台时查一次，开着的时候每 2 分钟查一次（不靠邮件）
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.v2ray.ang.fatbee.FatbeeTickets.check() }
+                delay(120_000)
+            }
+        }
+    }
+    FatbeeMainContent(
+        uiState = uiState, rows = groupState.rows, statusText = viewModel.formatStatus(uiState.status),
+        info = info, locked = locked, onAction = onAction, onRefresh = onRefresh, onOpen = onOpen, onLogout = onLogout,
+    )
+}
+
+/** 界面本体：数据都从参数进来（调试版的演示页也用它，喂的是假数据）。startTab：0 首页、1 线路、2 我的 */
+@Composable
+internal fun FatbeeMainContent(
+    uiState: MainUiState,
+    rows: List<ServerRowUiModel>,
+    statusText: String,
+    info: SubscribeInfo?,
+    locked: List<LockedServer>,
+    onAction: (MainAction) -> Unit,
+    onRefresh: () -> Unit,
+    onOpen: (FbScreen) -> Unit,
+    onLogout: () -> Unit,
+    startTab: Int = 0,
+) {
+    var tab by rememberSaveable { mutableStateOf(FbTab.entries.getOrElse(startTab) { FbTab.Home }) }
     val notices by FatbeeNews.notices.collectAsState()
     val seenId by FatbeeNews.seenId.collectAsState()
     val update by FatbeeNews.update.collectAsState()
+    val unreadTickets by com.v2ray.ang.fatbee.FatbeeTickets.unread.collectAsState()
     var noticeDialog by remember { mutableStateOf<Notice?>(null) }
     var noticeList by remember { mutableStateOf(false) }
     var updateDialog by remember { mutableStateOf<AppVersion?>(null) }
@@ -170,6 +215,49 @@ internal fun FatbeeMainScreen(
         update?.let { v -> if (FatbeeNews.shouldPromptUpdate(v)) updateDialog = v }
     }
 
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    // 套餐到期或流量用完：进哪一页都弹窗，点“好的”打开 App 里的购买页（购买页是另一个页面，那里不会弹）
+    val planExpired = info?.expiredAt?.let { it <= System.currentTimeMillis() / 1000 } == true
+    val dataUsedUp = info?.let { it.total > 0 && it.remaining <= 0 } == true
+    val expired = planExpired || dataUsedUp
+    var noService by remember { mutableStateOf(false) }
+    var wentToShop by remember { mutableStateOf(false) }
+    LaunchedEffect(tab, expired) {
+        noService = false
+        if (expired) {
+            delay(700)
+            noService = true
+        }
+    }
+    // 从购买页回来：马上跟面板同步一次（付了款就恢复）；还没续费的话，这次回来不重复弹，换页再弹
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (wentToShop) {
+            wentToShop = false
+            onRefresh()
+        }
+    }
+
+    // 第一次登录：自动测一遍，选延迟最低的线路（只做一次；老会员升级上来不动他选好的线路）
+    val syncDone by FatbeePrefs.syncDone.collectAsState()
+    val testingNow by rememberUpdatedState(uiState.isTesting)
+    val rowsNow by rememberUpdatedState(rows)
+    LaunchedEffect(syncDone, rows.isNotEmpty()) {
+        if (!syncDone || rows.isEmpty() || !FatbeePrefs.autoPickPending || uiState.isRunning || expired) return@LaunchedEffect
+        onAction(MainAction.TestRealAllServers)
+        withTimeoutOrNull(5_000) { snapshotFlow { testingNow }.first { it } } ?: return@LaunchedEffect
+        withTimeoutOrNull(90_000) { snapshotFlow { testingNow }.first { !it } }
+        delay(300)
+        // 一条都没测通（多半是网络问题）：先不算数，下次打开 App 再试
+        val best = pickFastest(rowsNow.map { it.guid to it.testDelayMillis }) ?: return@LaunchedEffect
+        FatbeePrefs.autoPickPending = false
+        if (!uiState.isRunning) {
+            onAction(MainAction.SelectServer(best))
+            rowsNow.firstOrNull { it.guid == best }?.let { context.toast(context.getString(R.string.fatbee_auto_picked, it.remarks)) }
+        }
+    }
+
     BackHandler(enabled = tab != FbTab.Home) { tab = FbTab.Home }
 
     Scaffold(
@@ -181,10 +269,31 @@ internal fun FatbeeMainScreen(
                     Triple(FbTab.Nodes, R.drawable.ic_fb_nodes, R.string.fatbee_tab_nodes),
                     Triple(FbTab.Me, R.drawable.ic_fb_me, R.string.fatbee_tab_me),
                 ).forEach { (t, icon, label) ->
+                    // “节点”和“我的”中间多一个“购买/续费”（站长 12-11 定）：点了直接打开购买页，不换当前页
+                    if (t == FbTab.Me) {
+                        NavigationBarItem(
+                            selected = false,
+                            onClick = {
+                                wentToShop = true
+                                BuyActivity.open(context)
+                            },
+                            icon = { Icon(painterResource(R.drawable.ic_fb_shop), contentDescription = null) },
+                            label = { Text(stringResource(R.string.fatbee_tab_buy)) },
+                        )
+                    }
                     NavigationBarItem(
                         selected = tab == t,
                         onClick = { tab = t },
-                        icon = { Icon(painterResource(icon), contentDescription = null) },
+                        icon = {
+                            // 客服回复了工单：“我的”上面出红色数字
+                            if (t == FbTab.Me && unreadTickets.isNotEmpty()) {
+                                androidx.compose.material3.BadgedBox(badge = {
+                                    androidx.compose.material3.Badge(containerColor = Bad, contentColor = Color.White) { Text(unreadTickets.size.toString()) }
+                                }) { Icon(painterResource(icon), contentDescription = null) }
+                            } else {
+                                Icon(painterResource(icon), contentDescription = null)
+                            }
+                        },
                         label = { Text(stringResource(label)) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = Ink,
@@ -200,7 +309,7 @@ internal fun FatbeeMainScreen(
             when (tab) {
                 FbTab.Home -> HomeTab(
                     isRunning = uiState.isRunning,
-                    statusText = viewModel.formatStatus(uiState.status),
+                    statusText = statusText,
                     current = rows.firstOrNull { it.guid == uiState.selectedGuid },
                     info = info,
                     onToggle = { onAction(MainAction.ToggleService) },
@@ -216,22 +325,41 @@ internal fun FatbeeMainScreen(
                 )
 
                 FbTab.Nodes -> NodesTab(
+                    locked = locked,
+                    info = info,
                     rows = rows,
                     selectedGuid = uiState.selectedGuid,
                     isTesting = uiState.isTesting,
                     onSelect = { guid -> onAction(MainAction.SelectServer(guid)) },
-                    onTest = { tcp -> onAction(if (tcp) MainAction.TestAllServers else MainAction.TestRealAllServers) },
+                    onTest = { onAction(MainAction.TestRealAllServers) },
                     onRefresh = onRefresh,
                 )
 
                 FbTab.Me -> MeTab(
-                    info = info, isRunning = uiState.isRunning, update = update,
+                    info = info, isRunning = uiState.isRunning, update = update, unreadTickets = unreadTickets.isNotEmpty(),
                     onUpdate = { updateDialog = it }, onOpen = onOpen, onLogout = onLogout,
                 )
             }
         }
     }
 
+    if (noService && expired) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(stringResource(if (planExpired) R.string.fatbee_no_service_title else R.string.fatbee_no_data_title), fontWeight = FontWeight.Bold) },
+            text = { Text(stringResource(R.string.fatbee_no_service_text)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        noService = false
+                        wentToShop = true
+                        BuyActivity.open(context)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Honey, contentColor = Ink),
+                ) { Text(stringResource(R.string.fatbee_no_service_ok), fontWeight = FontWeight.Bold) }
+            },
+        )
+    }
     noticeDialog?.let { n -> NoticeDialog(n, onDismiss = { noticeDialog = null }) }
     if (noticeList) {
         NoticeListDialog(
@@ -332,10 +460,15 @@ private fun HomeTab(
             Text(sub, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
         }
 
-        AccountWarning(info) { FatbeeWeb.openMemberPage(context, scope, "plan") }
+        AccountWarning(info) { BuyActivity.open(context) }
 
-        // 当前节点
+        // 线路选择：点一下去“节点”页自己挑（站长 2026-12-09）
         Card(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).clickable(onClick = onOpenNodes)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.fatbee_pick_line), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.fatbee_pick_line_go), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8A6500))
+            }
+            Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -353,8 +486,9 @@ private fun HomeTab(
                         modifier = Modifier.clickable(enabled = isRunning, onClick = onTestCurrent).padding(8.dp),
                     )
                 }
-                Text("›", fontSize = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.fatbee_pick_line_note), fontSize = 12.5.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (isRunning && statusText.isNotBlank()) {
             Text(
@@ -414,13 +548,10 @@ private fun HomeTab(
         // 快捷按钮
         Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             QuickButton(stringResource(R.string.fatbee_buy), "🛒", highlight = true, modifier = Modifier.weight(1f)) {
-                FatbeeWeb.openMemberPage(context, scope, "plan")
+                BuyActivity.open(context)
             }
             QuickButton(stringResource(R.string.fatbee_invite), "🎟️", modifier = Modifier.weight(1f)) {
                 showInvite = true
-            }
-            QuickButton(stringResource(R.string.fatbee_support), "💬", modifier = Modifier.weight(1f)) {
-                FatbeeWeb.openMemberPage(context, scope, "ticket")
             }
         }
 
@@ -736,17 +867,18 @@ private fun QuickButton(text: String, emoji: String, highlight: Boolean = false,
 
 @Composable
 private fun NodesTab(
+    locked: List<LockedServer>,
+    info: SubscribeInfo?,
     rows: List<ServerRowUiModel>,
     selectedGuid: String?,
     isTesting: Boolean,
     onSelect: (String) -> Unit,
-    onTest: (tcp: Boolean) -> Unit,
+    onTest: () -> Unit,
     onRefresh: () -> Unit,
 ) {
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf("") }
-    var testMenu by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
 
     val categories = remember(rows) { rows.map { protocolCategory(it) }.distinct() }
@@ -774,20 +906,20 @@ private fun NodesTab(
                 IconButton(onClick = onRefresh) {
                     Icon(painterResource(R.drawable.ic_refresh_24dp), contentDescription = stringResource(R.string.fatbee_refresh))
                 }
-                Box {
-                    TextButton(onClick = { testMenu = true }, enabled = !isTesting) {
-                        Text(
-                            if (isTesting) stringResource(R.string.fatbee_testing) else stringResource(R.string.fatbee_test) + " ▾",
-                            color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold,
-                        )
-                    }
-                    DropdownMenu(expanded = testMenu, onDismissRequest = { testMenu = false }) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.fatbee_test_real)) }, onClick = { testMenu = false; onTest(false) })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.fatbee_test_tcp)) }, onClick = { testMenu = false; onTest(true) })
-                    }
+                // 一键测速：按一下测出所有线路的延迟（真实连一次，比 Ping 更准），测完按快慢排
+                Button(
+                    onClick = onTest,
+                    enabled = !isTesting,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Honey, contentColor = Ink),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(end = 8.dp),
+                ) {
+                    Text(stringResource(if (isTesting) R.string.fatbee_testing else R.string.fatbee_test_all), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
             }
         }
+        item { UsageStrip(info) }
         item {
             OutlinedTextField(
                 value = query,
@@ -856,6 +988,39 @@ private fun NodesTab(
                 }
             }
         }
+        // 试用会员：套餐外的线路也列出来，灰色、不能选，点一下提示升级
+        val lockedShown = lockedToShow(locked, rows.map { it.remarks }, query)
+        if (lockedShown.isNotEmpty() && filter.isEmpty()) {
+            item {
+                Row(Modifier.padding(start = 20.dp, end = 12.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.fatbee_locked_title), fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { BuyActivity.open(context) }) {
+                        Text(stringResource(R.string.fatbee_locked_upgrade), color = Color(0xFF8A6500), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                }
+            }
+            item {
+                Card(Modifier.padding(horizontal = 16.dp, vertical = 2.dp), padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+                    lockedShown.forEachIndexed { i, s ->
+                        if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable { context.toast(R.string.fatbee_locked_hint) }.padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("🔒", fontSize = 14.sp, modifier = Modifier.width(20.dp).alpha(0.55f))
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f).alpha(0.42f)) {
+                                Text(s.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (s.type.isNotBlank()) Text(s.type.uppercase(Locale.ROOT), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+        }
         item {
             Text(
                 stringResource(R.string.fatbee_nodes_footer),
@@ -866,6 +1031,67 @@ private fun NodesTab(
         }
     }
 }
+
+/** 线路页顶上的流量条：套餐名、几天后重置、到期日、剩余百分比、剩余 / 总量 */
+@Composable
+private fun UsageStrip(info: SubscribeInfo?) {
+    info ?: return
+    Card(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                info.planName ?: stringResource(R.string.app_name),
+                fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Column(horizontalAlignment = Alignment.End) {
+                if (info.total > 0 && info.resetDay != null) Label(stringResource(R.string.fatbee_usage_reset_in, info.resetDay))
+                val exp = info.expiredAt
+                Label(
+                    if (exp == null) stringResource(R.string.fatbee_long_term)
+                    else stringResource(R.string.fatbee_usage_expires, Instant.ofEpochSecond(exp).atZone(ZoneId.systemDefault()).toLocalDate().toString())
+                )
+            }
+        }
+        if (info.total > 0) {
+            val left = usageLeftFraction(info.upload + info.download, info.total)
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    stringResource(R.string.fatbee_usage_left, String.format(Locale.ROOT, "%.1f", left * 100)),
+                    fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, modifier = Modifier.weight(1f),
+                )
+                Text(
+                    stringResource(R.string.fatbee_usage_amounts, gb(info.remaining), gb(info.total)),
+                    fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            LinearProgressIndicator(
+                progress = { left },
+                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(5.dp)),
+                color = if (left < 0.1f) Bad else Honey,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                drawStopIndicator = {},
+            )
+        }
+    }
+}
+
+/** 要显示的灰色线路：去掉和已有线路同名的（免得一条线路出现两次），再按搜索框过滤 */
+internal fun lockedToShow(locked: List<LockedServer>, ownNames: List<String>, query: String): List<LockedServer> {
+    val own = ownNames.map { it.trim() }.toSet()
+    val q = query.trim()
+    return locked.filter { it.name !in own }.distinctBy { it.name }
+        .filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) }
+}
+
+/** 还剩几成流量（0 到 1） */
+internal fun usageLeftFraction(used: Long, total: Long): Float =
+    if (total <= 0) 0f else (1f - used.toFloat() / total).coerceIn(0f, 1f)
+
+/** 测速结果里延迟最低的那条（只算测通的，延迟 > 0）；一条都没通返回 null */
+internal fun pickFastest(delays: List<Pair<String, Long>>): String? =
+    delays.filter { it.second > 0 }.minByOrNull { it.second }?.first
 
 @Composable
 private fun NodeLine(
@@ -917,12 +1143,14 @@ private fun MeTab(
     info: SubscribeInfo?,
     isRunning: Boolean,
     update: AppVersion?,
+    unreadTickets: Boolean,
     onUpdate: (AppVersion) -> Unit,
     onOpen: (FbScreen) -> Unit,
     onLogout: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var support by remember { mutableStateOf(false) }
     val admin by FatbeePrefs.adminUnlocked.collectAsState()
     val mode by FatbeeMode.mode.collectAsState()
     val account = AccountName.display(info?.email?.takeIf { it.isNotBlank() } ?: FatbeeSession.account)
@@ -961,14 +1189,30 @@ private fun MeTab(
             }
         }
         Card(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-            MeLine(stringResource(R.string.fatbee_buy), "↗") { FatbeeWeb.openMemberPage(context, scope, "plan") }
+            MeLine(stringResource(R.string.fatbee_buy), "›") { BuyActivity.open(context) }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             MeLine(stringResource(R.string.fatbee_my_orders), "↗") { FatbeeWeb.openMemberPage(context, scope, "order") }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             MeLine(stringResource(R.string.fatbee_recovery_code), "↗") { FatbeeWeb.openPanelPath(context, "/fatbee/recovery") }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            // 联系客服只放在“我的”（站长 12-10 定）；客服回复了工单就出红点和红字
+            MeLine(
+                stringResource(R.string.fatbee_support_title), "›",
+                subtitle = if (unreadTickets) stringResource(R.string.fatbee_ticket_unread) else null,
+                dot = unreadTickets,
+            ) { support = true }
         }
         Card(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
             MeLine(stringResource(R.string.fatbee_connection_mode), "$modeName ›") { dialog = "mode" }
+            if (com.v2ray.ang.fatbee.FatbeeRelay.available) {
+                val relayOn by com.v2ray.ang.fatbee.FatbeeRelay.enabled.collectAsState()
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                MeLine(
+                    stringResource(R.string.fatbee_relay_title),
+                    stringResource(if (relayOn) R.string.fatbee_relay_state_on else R.string.fatbee_relay_state_off),
+                    subtitle = stringResource(R.string.fatbee_relay_me_desc),
+                ) { com.v2ray.ang.fatbee.FatbeeRelay.setEnabled(!relayOn) }
+            }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             MeLine(stringResource(R.string.fatbee_per_app), "›", subtitle = stringResource(R.string.fatbee_per_app_desc)) { onOpen(FbScreen.PerAppProxy) }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -989,6 +1233,20 @@ private fun MeTab(
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             MeLine(stringResource(R.string.fatbee_about), stringResource(R.string.fatbee_version, BuildConfig.VERSION_NAME) + " ›") { dialog = "about" }
+        }
+        if (support) {
+            SupportSheet(
+                unread = unreadTickets,
+                onAsk = {
+                    support = false
+                    com.v2ray.ang.fatbee.TicketActivity.open(context)
+                },
+                onEmail = {
+                    support = false
+                    emailSupport(context, account)
+                },
+                onDismiss = { support = false },
+            )
         }
         Surface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).clickable(onClick = onLogout),
@@ -1141,14 +1399,21 @@ private fun AboutDialog(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun MeLine(title: String, trailing: String, subtitle: String? = null, onClick: () -> Unit) {
+private fun MeLine(title: String, trailing: String, subtitle: String? = null, dot: Boolean = false, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-            if (subtitle != null) Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                if (dot) {
+                    Spacer(Modifier.width(6.dp))
+                    Box(Modifier.size(9.dp).clip(CircleShape).background(Bad))
+                }
+            }
+            // 有红点时这行小字也用红色（“客服回复了你的工单”）
+            if (subtitle != null) Text(subtitle, fontSize = 12.sp, color = if (dot) Bad else MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(trailing, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
     }
@@ -1217,3 +1482,72 @@ private fun formatDuration(ms: Long): String {
 }
 
 private fun Color.luminanceLow(): Boolean = (red * 0.299f + green * 0.587f + blue * 0.114f) < 0.5f
+
+// ============================== 联系客服 ==============================
+
+/** 客服邮箱（会员自己点了才会看到、才会用） */
+private const val SUPPORT_EMAIL = "support@fatbeecloud.com"
+
+/** 打开邮件 App：主题写 App 名，正文带上账号和版本号。手机没设置邮件时，复制邮箱地址并提示 */
+private fun emailSupport(context: android.content.Context, account: String) {
+    val subject = "FatBeeProxy Android"
+    val body = "\n\n—\n$account\nFatBeeProxy Android ${BuildConfig.VERSION_NAME}"
+    val uri = android.net.Uri.parse("mailto:$SUPPORT_EMAIL?subject=" + android.net.Uri.encode(subject) + "&body=" + android.net.Uri.encode(body))
+    try {
+        context.startActivity(android.content.Intent(android.content.Intent.ACTION_SENDTO, uri))
+    } catch (e: Exception) {
+        runCatching {
+            val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("email", SUPPORT_EMAIL))
+        }
+        context.toast(context.getString(R.string.fatbee_support_no_mail), long = true)
+    }
+}
+
+/** “联系客服”从底部弹出的小面板：两张卡片，每张带一行小字 */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun SupportSheet(unread: Boolean, onAsk: () -> Unit, onEmail: () -> Unit, onDismiss: () -> Unit) {
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 20.dp)) {
+            Text(
+                stringResource(R.string.fatbee_support_title), fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            SupportChoice("💬", stringResource(R.string.fatbee_support_ticket), stringResource(R.string.fatbee_support_ticket_sub), unread, onAsk)
+            Spacer(Modifier.height(10.dp))
+            SupportChoice("✉️", stringResource(R.string.fatbee_support_email, SUPPORT_EMAIL), stringResource(R.string.fatbee_support_hint), false, onEmail)
+        }
+    }
+}
+
+@Composable
+private fun SupportChoice(emoji: String, title: String, sub: String, dot: Boolean, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(emoji, fontSize = 22.sp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    if (dot) {
+                        Spacer(Modifier.width(6.dp))
+                        Box(Modifier.size(9.dp).clip(CircleShape).background(Bad))
+                    }
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(sub, fontSize = 12.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (dot) Text(stringResource(R.string.fatbee_ticket_unread), fontSize = 12.sp, color = Bad, fontWeight = FontWeight.Bold)
+            }
+            Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 18.sp)
+        }
+    }
+}

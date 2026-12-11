@@ -40,6 +40,16 @@ object FatbeeSync {
     fun login(typedAccount: String, password: String): Result {
         val login = XboardApi.login(AccountName.toLogin(typedAccount), password)
         FatbeeSession.saveLogin(login.authData, typedAccount)
+        FatbeePrefs.autoPickPending = true
+        return sync()
+    }
+
+    /** 注册成功就直接登录，并马上同步一次节点（新会员面板会自动送试用）。失败抛 XboardException */
+    @Throws(IOException::class)
+    fun register(email: String, password: String, emailCode: String, captchaToken: String? = null): Result {
+        val login = XboardApi.register(email.trim(), password, emailCode.trim(), captchaToken)
+        FatbeeSession.saveLogin(login.authData, email.trim())
+        FatbeePrefs.autoPickPending = true
         return sync()
     }
 
@@ -67,6 +77,10 @@ object FatbeeSync {
                 .onFailure { LogUtil.e(AppConfig.TAG, "FatBee: version check failed", it) }
         }
 
+        // 试用会员：再拿一份“套餐外的线路”（只有名字），线路页显示成灰色。拿不到就不显示
+        FatbeePrefs.lockedServers.value =
+            if (info.trial) runCatching { XboardApi.lockedServers(auth) }.getOrDefault(emptyList()) else emptyList()
+
         val subId = upsertSubscription(info.subscribeUrl)
         val item = MmkvManager.decodeSubscription(subId) ?: return Result.Failed(null)
         // 套餐过期 / 流量用完时面板不给节点，这里会是 0 个，旧节点保留不动
@@ -85,6 +99,8 @@ object FatbeeSync {
             MmkvManager.removeSubscription(subId)
         }
         FatbeeSession.clear()
+        FatbeePrefs.lockedServers.value = emptyList()
+        FatbeeTickets.clear()
     }
 
     /** App 自己管理的那一条订阅：没有就新建，有就更新链接（面板重置订阅后链接会变） */

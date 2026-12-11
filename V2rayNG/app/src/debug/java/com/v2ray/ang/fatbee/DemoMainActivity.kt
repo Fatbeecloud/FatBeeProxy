@@ -1,0 +1,95 @@
+package com.v2ray.ang.fatbee
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.enums.EConfigType
+import com.v2ray.ang.extension.toast
+import com.v2ray.ang.fatbee.ui.FatbeeMainContent
+import com.v2ray.ang.ui.base.BaseComponentActivity
+import com.v2ray.ang.ui.main.MainAction
+import com.v2ray.ang.ui.main.MainUiState
+import com.v2ray.ang.ui.main.ServerRowUiModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * 只在调试版里：用假数据把主界面画出来，截图给站长验收（主界面要登录才能进，规定不能自动登录）。
+ * 不连面板、不连任何线路。打开方式（adb）：
+ *   am start -n com.fatbeecloud.app.debug/com.v2ray.ang.fatbee.DemoMainActivity --es scene <场景>
+ * 场景：normal 正常 / low 流量不到一成 / testing 测速中 / tested 测完 / expired 到期 / nodata 流量用完 / trial 试用 / autopick 首次自动选线路
+ */
+class DemoMainActivity : BaseComponentActivity() {
+
+    private val gib = 1073741824L
+
+    private fun row(i: Int, name: String, delay: Long = 0L): ServerRowUiModel {
+        val p = ProfileItem(configType = EConfigType.VLESS, remarks = name, server = "demo.invalid", serverPort = "443").apply { security = "reality" }
+        return ServerRowUiModel("demo-$i", p, name, "", "VLESS", delay, "")
+    }
+
+    private val names = listOf("🇭🇰 香港 01 · 演示", "🇭🇰 香港 02 · 演示", "🇯🇵 东京 01 · 演示", "🇸🇬 新加坡 01 · 演示", "🇺🇸 洛杉矶 01 · 演示", "🇺🇸 圣何塞 02 · 演示")
+    private val delays = listOf(86L, 132L, 61L, 148L, 203L, -1L)
+
+    private fun info(scene: String): SubscribeInfo {
+        val now = System.currentTimeMillis() / 1000
+        val total = (if (scene == "trial") 10 else 100) * gib
+        val used = when (scene) {
+            "low" -> (total * 0.93).toLong()
+            "nodata" -> total
+            "trial" -> 2 * gib
+            else -> (total * 0.38).toLong()
+        }
+        return SubscribeInfo(
+            subscribeUrl = "", email = "demo@example.com",
+            planName = if (scene == "trial") "试用套餐（演示）" else "标准 100G（演示）",
+            upload = used / 10, download = used - used / 10, total = total,
+            expiredAt = if (scene == "expired") now - 86400 else now + 19 * 86400L,
+            resetDay = 12, trial = scene == "trial",
+        )
+    }
+
+    @Composable
+    override fun ScreenContent() {
+        val scene = intent.getStringExtra("scene") ?: "normal"
+        val scope = rememberCoroutineScope()
+        val shown = if (scene == "trial") names.take(2) else names
+        var rows by remember { mutableStateOf(shown.mapIndexed { i, n -> row(i, n, if (scene == "tested") delays[i] else 0L) }) }
+        var ui by remember { mutableStateOf(MainUiState(selectedGuid = if (scene == "autopick") null else "demo-0", isTesting = scene == "testing")) }
+        remember {
+            BuyActivity.demoNext = true
+            TicketActivity.demoNext = true
+            // --ez unread true：摆出“客服回复了工单”的红点
+            FatbeeTickets.demoUnread(if (intent.getBooleanExtra("unread", false)) setOf(101L) else emptySet())
+            FatbeePrefs.autoPickPending = scene == "autopick"
+            FatbeePrefs.syncDone.value = scene == "autopick"
+            true
+        }
+        val locked = if (scene == "trial") listOf(
+            LockedServer("🇯🇵 东京 01 · 演示", "vless"), LockedServer("🇸🇬 新加坡 01 · 演示", "vless"),
+            LockedServer("🇺🇸 洛杉矶 01 · 演示", "vless"), LockedServer("🇺🇸 圣何塞 02 · 演示", "hysteria2"),
+        ) else emptyList()
+
+        FatbeeMainContent(
+            uiState = ui, rows = rows, statusText = "未连接（演示）", info = info(scene), locked = locked,
+            startTab = intent.getIntExtra("tab", 1),
+            onAction = { a ->
+                when (a) {
+                    is MainAction.SelectServer -> ui = ui.copy(selectedGuid = a.guid)
+                    MainAction.TestRealAllServers -> scope.launch {
+                        ui = ui.copy(isTesting = true)
+                        delay(2500)
+                        rows = rows.mapIndexed { i, r -> r.copy(testDelayMillis = delays[i]) }
+                        ui = ui.copy(isTesting = false)
+                    }
+                    else -> toast("演示页：这个按钮不起作用")
+                }
+            },
+            onRefresh = {}, onOpen = {}, onLogout = {},
+        )
+    }
+}
