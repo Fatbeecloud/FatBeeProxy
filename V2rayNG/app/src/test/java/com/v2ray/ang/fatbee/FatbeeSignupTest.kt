@@ -72,4 +72,22 @@ class FatbeeSignupTest {
         assertEquals("order.pending", XboardApi.parseErrorCode("""{"status":"fail","message":"x","code":"order.pending"}"""))
         assertNull(XboardApi.parseErrorCode("not json"))
     }
+
+    @Test
+    fun powCaptchaSolvesAndPacksLikeTheWebPage() {
+        // 题：sha256("abc.1234567890" + 4321)
+        val salt = "abc.1234567890"
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest((salt + 4321).toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        val c = XboardApi.parsePowChallenge(
+            """{"status":"success","data":{"algorithm":"SHA-256","challenge":"$hash","salt":"$salt","maxnumber":50000,"signature":"sig"}}"""
+        )
+        assertEquals(50000, c.maxNumber)
+        assertEquals(4321, PowCaptcha.solve(c))
+        // 答案超出范围、算法不认识：算不出来
+        assertEquals(null, PowCaptcha.solve(c.copy(maxNumber = 100)))
+        assertEquals(null, PowCaptcha.solve(c.copy(algorithm = "MD5")))
+        val json = String(java.util.Base64.getDecoder().decode(PowCaptcha.token(c, 4321)))
+        assertEquals("""{"algorithm":"SHA-256","challenge":"$hash","number":4321,"salt":"$salt","signature":"sig"}""", json)
+    }
 }
