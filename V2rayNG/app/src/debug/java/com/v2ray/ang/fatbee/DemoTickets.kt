@@ -8,8 +8,6 @@
  */
 package com.v2ray.ang.fatbee
 
-package com.v2ray.ang.fatbee
-
 /**
  * 只在调试版里：工单页的演示数据，用来截图给站长验收，不连面板、不提交真工单。
  * 打开方式：调试版 TicketActivity 带 extra fatbee_demo=true（fatbee_ticket_page = new / 工单编号 可以直接打开某一页）。

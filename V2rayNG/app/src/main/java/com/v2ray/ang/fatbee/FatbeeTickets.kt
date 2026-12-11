@@ -8,8 +8,6 @@
  */
 package com.v2ray.ang.fatbee
 
-package com.v2ray.ang.fatbee
-
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.tencent.mmkv.MMKV

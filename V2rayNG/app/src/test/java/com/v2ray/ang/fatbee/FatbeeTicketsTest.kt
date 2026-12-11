@@ -8,8 +8,6 @@
  */
 package com.v2ray.ang.fatbee
 
-package com.v2ray.ang.fatbee
-
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
