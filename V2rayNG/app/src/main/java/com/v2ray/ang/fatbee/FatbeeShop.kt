@@ -145,7 +145,7 @@ data class PlacedOrder(
     val foreignGateway: Boolean,
 )
 
-/** 人民币付款方式（/user/order/getPaymentMethod） */
+/** 人民币付款方式（/user/order/getPaymentMethod；App 里只留易支付的） */
 data class PayMethod(val id: Int, val name: String, val payment: String, val feeFixed: Long, val feePercent: Double) {
     fun fee(cents: Long): Long = Math.round(cents * feePercent / 100.0 + feeFixed)
 }
@@ -250,9 +250,9 @@ object FatbeeShop {
 
     @Throws(IOException::class)
     fun paymentMethods(): List<PayMethod> =
-        XboardApi.execute(get("/api/v1/user/order/getPaymentMethod", mapOf("currency" to "CNY")), ::parseMethods)
+        ShopLogic.epayOnly(XboardApi.execute(get("/api/v1/user/order/getPaymentMethod", mapOf("currency" to "CNY")), ::parseMethods))
 
-    /** 人民币订单付款：返回要打开的网址（面板自己的页面会补上面板地址） */
+    /** 人民币订单付款（易支付）：返回要打开的网址（面板自己的页面会补上面板地址） */
     @Throws(IOException::class)
     fun checkout(tradeNo: String, methodId: Int): PayStep {
         val body = JsonObject().apply {
@@ -261,14 +261,6 @@ object FatbeeShop {
         }
         return XboardApi.execute(post("/api/v1/user/order/checkout", body)) { parseCheckout(it, FatbeeConfig.PANEL_URL) }
     }
-
-    @Throws(IOException::class)
-    fun paypalStart(tradeNo: String): PayStep =
-        XboardApi.execute(post("/api/v1/fatbee/wallet/paypal/start", JsonObject().apply { addProperty("trade_no", tradeNo) })) { parseStart(it, PAYPAL_URL) }
-
-    @Throws(IOException::class)
-    fun stripeStart(tradeNo: String): PayStep =
-        XboardApi.execute(post("/api/v1/user/order/stripe/start", JsonObject().apply { addProperty("trade_no", tradeNo) })) { parseStart(it, STRIPE_URL) }
 
     /** 查订单状态。外币订单付清之前面板订单表里还没有它，会回“订单不存在”：这时返回 null（当作还在等） */
     @Throws(IOException::class)
@@ -316,9 +308,6 @@ object FatbeeShop {
         XboardApi.execute(get("/api/v1/user/order/detail", mapOf("trade_no" to tradeNo))) { XboardApi.dataObject(it).long("total_amount") ?: 0L }
 
     // ---------- 解析（单独拿出来，方便单元测试） ----------
-
-    private const val PAYPAL_URL = "^https://www\\.(sandbox\\.)?paypal\\.com/.*"
-    private const val STRIPE_URL = "^https://checkout\\.stripe\\.com/.*"
 
     private fun root(text: String): JsonObject = try {
         JsonParser.parseString(text).asJsonObject
@@ -485,15 +474,6 @@ object FatbeeShop {
             }
             else -> throw XboardException("Bad response")
         }
-    }
-
-    /** PayPal / Stripe 开始付款：{data:{url, paid}}；网址必须是它们自己的付款页 */
-    internal fun parseStart(text: String, allowed: String): PayStep {
-        val d = XboardApi.dataObject(text)
-        if (d.bool("paid")) return PayStep.Paid
-        val url = d.str("url")?.trim().orEmpty()
-        if (!Regex(allowed).matches(url)) throw XboardException("Bad payment link")
-        return PayStep.OpenUrl(url)
     }
 
     internal fun parseOrders(text: String): List<ShopOrder> {

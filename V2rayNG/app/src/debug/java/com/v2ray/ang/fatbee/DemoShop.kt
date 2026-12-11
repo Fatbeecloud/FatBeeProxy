@@ -87,8 +87,6 @@ object DemoShop : ShopSource {
 
     override fun paymentMethods() = listOf(PayMethod(1, "支付宝", "EPay", 0, 0.0), PayMethod(2, "微信", "EPay", 0, 2.0))
     override fun checkout(tradeNo: String, methodId: Int): PayStep { checks = 0; return PayStep.OpenUrl("demo") }
-    override fun paypalStart(tradeNo: String): PayStep { checks = 0; return PayStep.OpenUrl("demo") }
-    override fun stripeStart(tradeNo: String): PayStep { checks = 0; return PayStep.OpenUrl("demo") }
 
     /** 前 6 次（约 18 秒）待付款，之后算付好了，方便截到“等待”和“成功”两页 */
     override fun check(tradeNo: String): Int = if (++checks > 6) OrderStatus.COMPLETED else OrderStatus.PENDING
