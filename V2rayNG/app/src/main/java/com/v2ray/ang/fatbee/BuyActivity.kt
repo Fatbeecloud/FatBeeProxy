@@ -99,7 +99,15 @@ class BuyActivity : BaseComponentActivity() {
         @Volatile
         var demoNext = false
 
+        /** 进过购买页：回主界面时要跟面板同步一次、重读线路（买完线路会整批换新） */
+        @Volatile
+        private var visited = false
+
+        /** 主界面回到前台时问一次：刚才是不是去过购买页（问完就清掉） */
+        fun takeVisited(): Boolean = visited.also { visited = false }
+
         fun open(context: Context) {
+            visited = true
             context.startActivity(Intent(context, BuyActivity::class.java).putExtra(EXTRA_DEMO, BuildConfig.DEBUG && demoNext))
         }
     }
@@ -168,16 +176,29 @@ private fun BuyScreen(
     var reload by remember { mutableIntStateOf(0) }
     var currency by remember { mutableStateOf<String?>(null) }
     var pick by remember { mutableStateOf<Pick?>(null) }
-    var step by remember { mutableStateOf<Step>(Step.Choose) }
+    // 等付款时页面被系统重建（付款时 App 被系统回收、切深色等）：回来接着等这一笔，不退回套餐列表
+    var savedTrade by rememberSaveable { mutableStateOf<String?>(null) }
+    var savedUrl by rememberSaveable { mutableStateOf<String?>(null) }
+    var savedDone by rememberSaveable { mutableStateOf(false) }
+    var step by remember {
+        mutableStateOf<Step>(savedTrade?.let { if (savedDone) Step.Done(it) else Step.Waiting(it, savedUrl) } ?: Step.Choose)
+    }
     var promo by remember { mutableStateOf("") }
     var quote by remember { mutableStateOf<Quote?>(null) }
     var quoting by remember { mutableStateOf(false) }
     var option by remember { mutableStateOf<PayOption?>(null) }
     var paying by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var notice by remember { mutableStateOf<String?>(null) }
+    var notice by rememberSaveable { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<ShopOrder?>(null) }
     var clientToken by remember { mutableStateOf(FatbeeShop.newClientToken()) }
+
+    fun show(s: Step) {
+        step = s
+        savedTrade = (s as? Step.Waiting)?.tradeNo ?: (s as? Step.Done)?.tradeNo
+        savedUrl = (s as? Step.Waiting)?.url
+        savedDone = s is Step.Done
+    }
 
     fun errorText(e: Throwable): String {
         if (e is XboardException && e.isUnauthorized) {
@@ -207,11 +228,14 @@ private fun BuyScreen(
     val cur = currency
 
     // 选中的东西变了：重新算价（流量补充包人民币没有算价接口，直接按单价 × 份数显示）
-    fun requote(newPromo: String = promo) {
+    fun requote(newPromo: String = promo, keepError: Boolean = false) {
         val p = pick ?: return
         val c = cur ?: return
+        // 重新算价 = 选的套餐、周期或促销码可能变了：换一个下单凭证。
+        // 不换的话，上一次下单如果是“超时但面板其实已经下好”，这一次会被面板当成重复点击，拿回旧的那一笔去付款
+        clientToken = FatbeeShop.newClientToken()
         quoting = true
-        error = null
+        if (!keepError) error = null
         scope.launch {
             try {
                 val q = withContext(Dispatchers.IO) {
@@ -228,7 +252,7 @@ private fun BuyScreen(
                 if (e.code?.startsWith("promo.") == true && newPromo.isNotEmpty()) {
                     promo = ""
                     error = errorText(e)
-                    requote("")
+                    requote("", keepError = true)
                     return@launch
                 }
                 error = errorText(e)
@@ -246,13 +270,14 @@ private fun BuyScreen(
     fun go(stepResult: PayStep, tradeNo: String) {
         when (stepResult) {
             is PayStep.OpenUrl -> {
+                // 先记下在等哪一笔，再跳去付款页
+                show(Step.Waiting(tradeNo, stepResult.url))
                 onOpenUrl(stepResult.url)
-                step = Step.Waiting(tradeNo, stepResult.url)
             }
-            PayStep.Paid -> step = Step.Done(tradeNo)
+            PayStep.Paid -> show(Step.Done(tradeNo))
             is PayStep.QrCode -> {
                 notice = "qr"
-                step = Step.Waiting(tradeNo, null)
+                show(Step.Waiting(tradeNo, null))
             }
         }
     }
@@ -260,8 +285,9 @@ private fun BuyScreen(
     fun payExisting(order: ShopOrder, opt: PayOption?) {
         // 以前留下的未付款订单：人民币的用易支付在 App 里接着付；
         // 不是人民币的（比如以前在网页下的外币单）或没有易支付可用时，打开网页“我的订单”让会员自己处理
-        val methodId = (opt as? PayOption.Classic)?.method?.id
-            ?: order.paymentId?.takeIf { id -> d?.cnyMethods?.any { it.id == id } == true }
+        // 订单已经定了付款方式的，面板只让用那一个；换方式要取消重下
+        val methodId = order.paymentId?.takeIf { id -> d?.cnyMethods?.any { it.id == id } == true }
+            ?: (opt as? PayOption.Classic)?.method?.id
             ?: d?.cnyMethods?.firstOrNull()?.id
         if (order.currency != "CNY" || methodId == null) {
             onOpenWebOrders(scope)
@@ -323,7 +349,14 @@ private fun BuyScreen(
                         val waiting = orders.filter { it.status == OrderStatus.PENDING }.maxByOrNull { it.createdAt }
                         if (waiting != null) pending = waiting else error = errorText(e)
                     }
-                    else -> error = if (e.message == "unavailable") "unavailable" else errorText(e)
+                    else -> {
+                        val waiting = if (p is Pick.Addon && c == "CNY") {
+                            runCatching { withContext(Dispatchers.IO) { source.orders() } }.getOrDefault(emptyList())
+                                .filter { it.status == OrderStatus.PENDING }.maxByOrNull { it.createdAt }
+                        } else null
+                        if (waiting != null) pending = waiting
+                        else error = if (e.message == "unavailable") "unavailable" else errorText(e)
+                    }
                 }
             } catch (e: IOException) {
                 error = errorText(e)
@@ -386,9 +419,9 @@ private fun BuyScreen(
                     is Step.Waiting -> WaitingStep(
                         source = source, tradeNo = s.tradeNo, qr = notice == "qr",
                         onReopen = s.url?.let { u -> { onOpenUrl(u) } },
-                        onPaid = { step = Step.Done(s.tradeNo) },
+                        onPaid = { show(Step.Done(s.tradeNo)) },
                         onWebOrders = { onOpenWebOrders(scope) },
-                        onCancelled = { step = Step.Choose; error = null; notice = null },
+                        onCancelled = { show(Step.Choose); error = null; notice = null },
                         onHome = onBack,
                     )
                     is Step.Done -> DoneStep(source = source, onHome = onBack)

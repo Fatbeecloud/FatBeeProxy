@@ -232,7 +232,10 @@ private fun ListPage(source: TicketSource, reload: Int, fail: (Throwable) -> Str
         try {
             val got = withContext(Dispatchers.IO) { source.list() }
             list = got
-            if (source === PanelTickets) FatbeeTickets.update(got)
+            if (source === PanelTickets) {
+                FatbeeTickets.update(got)
+                withContext(Dispatchers.IO) { FatbeeTickets.settle(source, got) }
+            }
         } catch (e: IOException) {
             error = fail(e)
         }

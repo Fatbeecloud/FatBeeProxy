@@ -42,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -126,8 +127,9 @@ private fun RegisterScreen(
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var info by rememberSaveable { mutableStateOf<String?>(null) }
     var emailTaken by rememberSaveable { mutableStateOf(false) }
-    var sending by rememberSaveable { mutableStateOf(false) }
-    var busy by rememberSaveable { mutableStateOf(false) }
+    // 这两个不跨页面重建保存：重建时请求已经被取消，存下来按钮会一直是灰的
+    var sending by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
     var cooldown by rememberSaveable { mutableIntStateOf(0) }
     var codeMinutes by rememberSaveable { mutableIntStateOf(15) }
     var tosUrl by rememberSaveable { mutableStateOf<String?>(null) }
@@ -183,15 +185,20 @@ private fun RegisterScreen(
         busy = true
         scope.launch {
             try {
-                val result = withContext(Dispatchers.IO) { FatbeeSync.register(email, password, code, token) }
-                onRegistered(result)
-            } catch (e: XboardException) {
-                // 面板还是要人机验证（例如还没换成新版面板）：弹小窗，过了再注册一次
-                if (token == null && XboardApi.isCaptchaNeeded(e.message)) {
-                    // 先试不弹窗的自建无感验证；面板用的不是这种（或算不出来）才弹小窗
+                val result = try {
+                    withContext(Dispatchers.IO) { FatbeeSync.register(email, password, code, token) }
+                } catch (e: XboardException) {
+                    // 面板还是要人机验证：先试不弹窗的自建无感验证，过了在这里接着注册（“注册中”一直亮着，不会被连点）；
+                    // 面板用的不是这种（或算不出来）才弹小窗
+                    if (token != null || !XboardApi.isCaptchaNeeded(e.message)) throw e
                     val silent = runCatching { withContext(Dispatchers.IO) { XboardApi.powToken() } }.getOrNull()
-                    if (silent != null) register(silent) else captchaFor = "register"
-                } else handleError(e)
+                    if (silent == null) {
+                        captchaFor = "register"
+                        return@launch
+                    }
+                    withContext(Dispatchers.IO) { FatbeeSync.register(email, password, code, silent) }
+                }
+                onRegistered(result)
             } catch (e: IOException) {
                 handleError(e)
             } finally {

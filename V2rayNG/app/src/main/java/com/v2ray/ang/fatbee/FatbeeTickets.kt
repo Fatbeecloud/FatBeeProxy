@@ -145,6 +145,27 @@ object FatbeeTickets {
         if (!FatbeeSession.isLoggedIn()) return
         val list = runCatching { source.list() }.getOrNull() ?: return
         update(list)
+        settle(source, list)
+    }
+
+    /**
+     * 已结束的工单再核一遍（阻塞，后台线程用）：工单结束（会员自己点结束，或面板在客服回复 24 小时后自动结束）
+     * 也会让“更新时间”变新，看起来像有新回复。会员以前打开看过的这种工单，去看一眼最后一句客服的话：
+     * 不比上次看的时候新，就不亮红点，并把这次的时间记成已看。
+     */
+    fun settle(source: TicketSource, list: List<Ticket>) {
+        val seen = TicketLogic.decode(kv.decodeString(KEY_SEEN).orEmpty())
+        val doubtful = TicketLogic.doubtful(list, seen).take(5)
+        if (doubtful.isEmpty()) return
+        var settled = seen
+        for (t in doubtful) {
+            val detail = runCatching { source.detail(t.id) }.getOrNull() ?: continue
+            if (TicketLogic.onlyClosed(detail, seen[t.id] ?: 0L)) settled = settled + (t.id to t.updatedAt)
+        }
+        if (settled != seen) {
+            save(settled)
+            _unread.value = TicketLogic.unread(list, settled)
+        }
     }
 
     /** 拿到工单列表后更新红点 */
@@ -184,6 +205,16 @@ object TicketLogic {
 
     fun unread(list: List<Ticket>, seen: Map<Long, Long>): Set<Long> =
         list.filter { it.replied && it.updatedAt > (seen[it.id] ?: 0L) }.map { it.id }.toSet()
+
+    /** 已结束、看着像未读、而且会员以前打开看过的工单：要看详情才知道是真有新回复，还是只是“结束”让时间变新了 */
+    fun doubtful(list: List<Ticket>, seen: Map<Long, Long>): List<Ticket> {
+        val unread = unread(list, seen)
+        return list.filter { it.closed && it.id in unread && seen.containsKey(it.id) }
+    }
+
+    /** 详情里最后一句客服的话不比上次看的时候新 = 没有新回复，只是工单结束了 */
+    fun onlyClosed(detail: Ticket, seenAt: Long): Boolean =
+        (detail.messages.lastOrNull { !it.mine }?.createdAt ?: 0L) <= seenAt
 
     fun encode(seen: Map<Long, Long>): String = seen.entries.joinToString(",") { "${it.key}:${it.value}" }
 

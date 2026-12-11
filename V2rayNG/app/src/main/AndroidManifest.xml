@@ -223,11 +223,13 @@
         <activity
             android:name=".fatbee.BuyActivity"
             android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
             android:windowSoftInputMode="adjustResize" />
         <!-- fatbee: 我的工单（App 里问客服） -->
         <activity
             android:name=".fatbee.TicketActivity"
             android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.TranslatorsActivity"

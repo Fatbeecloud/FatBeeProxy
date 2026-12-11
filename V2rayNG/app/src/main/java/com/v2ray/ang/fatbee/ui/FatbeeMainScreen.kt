@@ -233,7 +233,9 @@ internal fun FatbeeMainContent(
     }
     // 从购买页回来：马上跟面板同步一次（付了款就恢复）；还没续费的话，这次回来不重复弹，换页再弹
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        if (wentToShop) {
+        // 购买页有好几个入口（首页按钮、到期提醒、“我的”…），都算
+        val visited = BuyActivity.takeVisited()
+        if (wentToShop || visited) {
             wentToShop = false
             onRefresh()
         }
@@ -243,6 +245,7 @@ internal fun FatbeeMainContent(
     val syncDone by FatbeePrefs.syncDone.collectAsState()
     val testingNow by rememberUpdatedState(uiState.isTesting)
     val rowsNow by rememberUpdatedState(rows)
+    val runningNow by rememberUpdatedState(uiState.isRunning)
     LaunchedEffect(syncDone, rows.isNotEmpty()) {
         if (!syncDone || rows.isEmpty() || !FatbeePrefs.autoPickPending || uiState.isRunning || expired) return@LaunchedEffect
         onAction(MainAction.TestRealAllServers)
@@ -252,7 +255,8 @@ internal fun FatbeeMainContent(
         // 一条都没测通（多半是网络问题）：先不算数，下次打开 App 再试
         val best = pickFastest(rowsNow.map { it.guid to it.testDelayMillis }) ?: return@LaunchedEffect
         FatbeePrefs.autoPickPending = false
-        if (!uiState.isRunning) {
+        // 测速这段时间里会员自己点了连接：不替他换线路（换线路会让连接断一下）
+        if (!runningNow) {
             onAction(MainAction.SelectServer(best))
             rowsNow.firstOrNull { it.guid == best }?.let { context.toast(context.getString(R.string.fatbee_auto_picked, it.remarks)) }
         }

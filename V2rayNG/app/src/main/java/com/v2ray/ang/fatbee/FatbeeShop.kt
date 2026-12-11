@@ -298,7 +298,12 @@ object FatbeeShop {
             if (coupon.isNotBlank()) addProperty("coupon_code", coupon.trim())
         }
         return XboardApi.execute(post("/api/v1/user/order/save", body)) { text ->
-            JsonParser.parseString(text).asJsonObject.str("data")?.takeIf { it.isNotBlank() } ?: throw XboardException("Bad response")
+            val trade = try {
+                JsonParser.parseString(text).asJsonObject.str("data")
+            } catch (e: Exception) {
+                null
+            }
+            trade?.takeIf { it.isNotBlank() } ?: throw XboardException("Bad response")
         }
     }
 

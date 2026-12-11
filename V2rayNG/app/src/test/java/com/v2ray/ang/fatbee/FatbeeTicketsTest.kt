@@ -92,4 +92,22 @@ class FatbeeTicketsTest {
         assertFalse(TicketLogic.hasOpen(listOf(t(1, 1, 1, 1))))
         assertFalse(TicketLogic.hasOpen(emptyList()))
     }
+
+    @Test
+    fun closingATicketIsNotANewReply() {
+        // 工单 1：客服在 100 回复，会员在 100 看过；后来工单结束，更新时间变成 200（状态仍是“已回复”）
+        val closed = Ticket(1, "s", 1, 1, 10, 200)
+        val seen = mapOf(1L to 100L)
+        // 光看列表像未读，所以要去看详情
+        assertEquals(listOf(closed), TicketLogic.doubtful(listOf(closed), seen))
+        // 详情里最后一句客服的话是 100：只是结束了，不算新回复
+        val same = closed.copy(messages = listOf(TicketMessage(1, true, "q", 90), TicketMessage(2, false, "a", 100)))
+        assertTrue(TicketLogic.onlyClosed(same, 100))
+        // 客服在 150 又回了一句再结束：是真的新回复
+        val more = closed.copy(messages = same.messages + TicketMessage(3, false, "b", 150))
+        assertFalse(TicketLogic.onlyClosed(more, 100))
+        // 没打开看过的、还开着的工单：不用核，直接算未读
+        assertEquals(emptyList<Ticket>(), TicketLogic.doubtful(listOf(closed), emptyMap()))
+        assertEquals(emptyList<Ticket>(), TicketLogic.doubtful(listOf(Ticket(2, "s", 0, 1, 10, 200)), mapOf(2L to 100L)))
+    }
 }
