@@ -215,4 +215,30 @@
     <string name="fatbee_relay_me_desc">如官网连接不上请开启官网专用加速器访问</string>
     <string name="fatbee_relay_state_on">已打开</string>
     <string name="fatbee_relay_state_off">未打开</string>
+    <!-- 联系客服、我的工单（和 iPhone 版一样） -->
+    <string name="fatbee_support_title">联系客服</string>
+    <string name="fatbee_support_ticket">询问客服</string>
+    <string name="fatbee_support_ticket_sub">客服将会在24小时内回复</string>
+    <string name="fatbee_support_email">发邮件到 %1$s</string>
+    <string name="fatbee_support_hint">请用您注册时的邮箱发信，或发信时填上您注册邮箱，方便我们查到您的账号。</string>
+    <string name="fatbee_support_no_mail">这台手机没有设置邮件，邮箱地址已复制，请在你常用的邮箱里发信。</string>
+    <string name="fatbee_ticket_title">我的工单</string>
+    <string name="fatbee_ticket_new">提交新工单</string>
+    <string name="fatbee_ticket_email_note">客服的回复会显示在这里，有新回复时“我的”页面会出现红点，不用查邮件。如果同时发到你的注册邮箱，本站回复邮件不会出现任何敏感词汇，请放心查收。</string>
+    <string name="fatbee_ticket_one_open">你有一张还没结束的工单，处理完才能提新的；有补充请直接在里面回复。</string>
+    <string name="fatbee_ticket_history">以前的工单</string>
+    <string name="fatbee_ticket_none">还没有工单。</string>
+    <string name="fatbee_ticket_subject">标题，例如：日本线路晚上慢</string>
+    <string name="fatbee_ticket_message_hint">把问题写清楚：用的哪条线路、什么时间、出现了什么情况。</string>
+    <string name="fatbee_ticket_submit">提交工单</string>
+    <string name="fatbee_ticket_sent">工单已提交，客服回复后“我的”会出现红点。</string>
+    <string name="fatbee_ticket_waiting">等待回复</string>
+    <string name="fatbee_ticket_unread">客服回复了你的工单</string>
+    <string name="fatbee_ticket_replied">已回复</string>
+    <string name="fatbee_ticket_closed">已结束</string>
+    <string name="fatbee_ticket_me">我</string>
+    <string name="fatbee_ticket_support">客服</string>
+    <string name="fatbee_ticket_reply_hint">补充说明…</string>
+    <string name="fatbee_ticket_close">结束工单</string>
+    <string name="fatbee_ticket_close_confirm">问题解决了吗？结束后不能再回复。</string>
 </resources>
