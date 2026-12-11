@@ -216,4 +216,30 @@
     <string name="fatbee_relay_me_desc">If our site won\'t load, turn on this site-only accelerator.</string>
     <string name="fatbee_relay_state_on">On</string>
     <string name="fatbee_relay_state_off">Off</string>
+    <!-- 联系客服、我的工单（和 iPhone 版一样） -->
+    <string name="fatbee_support_title">Contact support</string>
+    <string name="fatbee_support_ticket">Ask support</string>
+    <string name="fatbee_support_ticket_sub">Support will reply within 24 hours</string>
+    <string name="fatbee_support_email">Email %1$s</string>
+    <string name="fatbee_support_hint">Please write from the email you signed up with, or include your sign-up email in the message, so we can find your account.</string>
+    <string name="fatbee_support_no_mail">Mail isn\'t set up on this phone. The address is copied; send from your usual email app.</string>
+    <string name="fatbee_ticket_title">My tickets</string>
+    <string name="fatbee_ticket_new">New ticket</string>
+    <string name="fatbee_ticket_email_note">Replies show up here, and a red dot appears on Me when there is a new one, so you don\'t need to check email. If we also email your sign-up address, our emails never contain sensitive words.</string>
+    <string name="fatbee_ticket_one_open">You have an open ticket. Add anything new as a reply there; you can open another once it\'s closed.</string>
+    <string name="fatbee_ticket_history">Past tickets</string>
+    <string name="fatbee_ticket_none">No tickets yet.</string>
+    <string name="fatbee_ticket_subject">Subject, e.g. Japan line slow at night</string>
+    <string name="fatbee_ticket_message_hint">Describe the problem: which line, when, and what happened.</string>
+    <string name="fatbee_ticket_submit">Submit</string>
+    <string name="fatbee_ticket_sent">Ticket sent. A red dot appears on Me when support replies.</string>
+    <string name="fatbee_ticket_waiting">Waiting</string>
+    <string name="fatbee_ticket_unread">Support replied to your ticket</string>
+    <string name="fatbee_ticket_replied">Replied</string>
+    <string name="fatbee_ticket_closed">Closed</string>
+    <string name="fatbee_ticket_me">Me</string>
+    <string name="fatbee_ticket_support">Support</string>
+    <string name="fatbee_ticket_reply_hint">Add a reply…</string>
+    <string name="fatbee_ticket_close">Close ticket</string>
+    <string name="fatbee_ticket_close_confirm">Problem solved? You can\'t reply after closing.</string>
 </resources>
