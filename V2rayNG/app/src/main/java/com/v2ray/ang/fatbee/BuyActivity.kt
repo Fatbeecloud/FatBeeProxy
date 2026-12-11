@@ -86,7 +86,7 @@ private val Good = Color(0xFF16A34A)
 
 /**
  * 原生购买页（1.1，站长 12-09 定的范围）：套餐和周期、余额（只显示）、折扣码、流量补充包、跳转付款、回到 App 查到账。
- * 不做余额抵扣、预充值（这些在网页上用）。付钱那一步跳到支付宝 / 微信（易支付页）、PayPal、Stripe 自己的页面。
+ * 不做余额抵扣、预充值（这些在网页上用）。付钱那一步跳到支付宝 / 微信（易支付页）。App 只收易支付、只用人民币（站长 12-10 定，和 iPhone 版一样）。
  */
 class BuyActivity : BaseComponentActivity() {
 
@@ -257,17 +257,19 @@ private fun BuyScreen(
     }
 
     fun payExisting(order: ShopOrder, opt: PayOption?) {
+        // 以前留下的未付款订单：人民币的用易支付在 App 里接着付；
+        // 不是人民币的（比如以前在网页下的外币单）或没有易支付可用时，打开网页“我的订单”让会员自己处理
+        val methodId = (opt as? PayOption.Classic)?.method?.id
+            ?: order.paymentId?.takeIf { id -> d?.cnyMethods?.any { it.id == id } == true }
+            ?: d?.cnyMethods?.firstOrNull()?.id
+        if (order.currency != "CNY" || methodId == null) {
+            onOpenWebOrders(scope)
+            return
+        }
         paying = true
         scope.launch {
             try {
-                val r = withContext(Dispatchers.IO) {
-                    when {
-                        order.currency == "CNY" && (opt is PayOption.Classic || order.paymentId != null) ->
-                            source.checkout(order.tradeNo, order.paymentId ?: (opt as PayOption.Classic).method.id)
-                        opt is PayOption.Stripe -> source.stripeStart(order.tradeNo)
-                        else -> source.paypalStart(order.tradeNo)
-                    }
-                }
+                val r = withContext(Dispatchers.IO) { source.checkout(order.tradeNo, methodId) }
                 go(r, order.tradeNo)
             } catch (e: IOException) {
                 error = errorText(e)
@@ -299,8 +301,6 @@ private fun BuyScreen(
                         val next: PayStep? = when {
                             placed.paid -> PayStep.Paid
                             placed.status == OrderStatus.CANCELLED -> null
-                            opt is PayOption.Stripe -> source.stripeStart(placed.tradeNo)
-                            opt is PayOption.PayPal && placed.foreignGateway -> source.paypalStart(placed.tradeNo)
                             opt is PayOption.Classic && placed.checkout -> source.checkout(placed.tradeNo, opt.method.id)
                             else -> throw XboardException("unavailable")
                         }
@@ -1062,8 +1062,6 @@ private fun currencyName(c: String): String = when (c) {
 @Composable
 private fun methodLabel(o: PayOption?, english: Boolean): String = when (o) {
     is PayOption.Classic -> o.method.name
-    PayOption.PayPal -> "PayPal"
-    PayOption.Stripe -> stringResource(R.string.fatbee_shop_card)
     null -> "—"
 }
 

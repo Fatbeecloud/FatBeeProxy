@@ -52,23 +52,37 @@ class FatbeeShopTest {
     }
 
     @Test
-    fun currenciesNeedPricesAndAPaymentMethod() {
+    fun onlyCnyWhateverTheLanguage() {
         val s = summary()
-        assertEquals(listOf("CNY", "CAD"), ShopLogic.currencies(s, listOf(alipay)))
-        // 没有人民币付款方式时，人民币不显示（App 不用余额付）
-        assertEquals(listOf("CAD"), ShopLogic.currencies(s, emptyList()))
-        assertEquals("CAD", ShopLogic.defaultCurrency(listOf("CNY", "CAD"), english = true))
-        assertEquals("CNY", ShopLogic.defaultCurrency(listOf("CNY", "CAD"), english = false))
+        // 面板开了加币，App 也只显示人民币
+        assertEquals(listOf("CNY"), ShopLogic.currencies(s, listOf(alipay)))
+        // 没有易支付可用时，App 里什么都不能买（不用余额付，也不走别的通道）
+        assertEquals(emptyList<String>(), ShopLogic.currencies(s, emptyList()))
         assertEquals("CNY", ShopLogic.defaultCurrency(listOf("CNY"), english = true))
+        assertEquals("CNY", ShopLogic.defaultCurrency(listOf("CNY"), english = false))
         assertNull(ShopLogic.defaultCurrency(emptyList(), english = false))
+    }
+
+    @Test
+    fun onlyEpayMethodsAreKept() {
+        val epay1 = PayMethod(1, "支付宝", "EPay", 0, 0.0)
+        val epay2 = PayMethod(2, "微信支付", "epay", 0, 2.0)
+        val transfer = PayMethod(3, "支付宝转账", "FatbeeTransfer", 0, 0.0)
+        val stripe = PayMethod(4, "Card", "StripeCheckout", 0, 0.0)
+        assertEquals(listOf(epay1, epay2), ShopLogic.epayOnly(listOf(epay1, transfer, epay2, stripe)))
+        val s = summary()
+        assertEquals(listOf(PayOption.Classic(epay1), PayOption.Classic(epay2)), ShopLogic.options(s, "CNY", listOf(epay1, transfer, epay2, stripe)))
+        // 只有非易支付的方式：等于没有
+        assertEquals(emptyList<String>(), ShopLogic.currencies(s, listOf(transfer, stripe)))
     }
 
     @Test
     fun paymentOptionsPerCurrency() {
         val s = summary()
         assertEquals(listOf(PayOption.Classic(alipay), PayOption.Classic(wechat)), ShopLogic.options(s, "CNY", listOf(alipay, wechat)))
-        assertEquals(listOf(PayOption.PayPal, PayOption.Stripe), ShopLogic.options(s, "CAD", listOf(alipay)))
-        assertEquals(listOf(PayOption.PayPal, PayOption.Stripe), ShopLogic.addonOptions(s, "CAD", listOf(alipay)))
+        // 外币在 App 里没有付款方式（PayPal、Stripe 只在网页上用）
+        assertEquals(emptyList<PayOption>(), ShopLogic.options(s, "CAD", listOf(alipay)))
+        assertEquals(emptyList<PayOption>(), ShopLogic.addonOptions(s, "CAD", listOf(alipay)))
         assertEquals(listOf(PayOption.Classic(alipay)), ShopLogic.addonOptions(s, "CNY", listOf(alipay)))
         assertEquals(28L, wechat.fee(1388))
         assertEquals(0L, alipay.fee(1388))
@@ -161,15 +175,6 @@ class FatbeeShopTest {
         assertThrows<XboardException> { FatbeeShop.parseCheckout("""{"type":1,"data":"//evil.example/x"}""", panel) }
         assertThrows<XboardException> { FatbeeShop.parseCheckout("""{"type":1,"data":"javascript:alert(1)"}""", panel) }
         assertThrows<XboardException> { FatbeeShop.parseCheckout("""{"message":"支付方式不可用"}""", panel) }
-    }
-
-    @Test
-    fun startLinkMustMatchProvider() {
-        val paypal = "^https://(www\\.)?(sandbox\\.)?paypal\\.com/.*$"
-        assertEquals(PayStep.Paid, FatbeeShop.parseStart("""{"data":{"paid":true}}""", paypal))
-        assertEquals(PayStep.OpenUrl("https://www.paypal.com/checkoutnow?token=1"),
-            FatbeeShop.parseStart("""{"data":{"url":"https://www.paypal.com/checkoutnow?token=1"}}""", paypal))
-        assertThrows<XboardException> { FatbeeShop.parseStart("""{"data":{"url":"https://paypal.com.evil.example/"}}""", paypal) }
     }
 
     @Test
