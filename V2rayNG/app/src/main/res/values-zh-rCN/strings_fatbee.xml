@@ -241,4 +241,8 @@
     <string name="fatbee_ticket_reply_hint">补充说明…</string>
     <string name="fatbee_ticket_close">结束工单</string>
     <string name="fatbee_ticket_close_confirm">问题解决了吗？结束后不能再回复。</string>
+    <!-- 购买页顶上的分档按钮 -->
+    <string name="fatbee_shop_tab_premium">高端线路VIP</string>
+    <string name="fatbee_shop_tab_standard">标准线路VIP</string>
+    <string name="fatbee_shop_tab_other">其他套餐</string>
 </resources>

@@ -115,6 +115,9 @@ object ShopLogic {
         return if (rest.isEmpty()) cols else cols + Column(null, rest)
     }
 
+    /** 购买页顶上的分档按钮：高端的（后台“购买页”里标成深色的那一档）排最前，进页面默认就是它；其余顺序不变 */
+    fun tabs(columns: List<Column>): List<Column> = columns.sortedByDescending { it.tier?.dark == true }
+
     /** 补充包能不能买：有当前套餐、不是试用、套餐没过期、这个币种定了价 */
     fun addonFor(info: SubscribeInfo?, currency: String, nowSec: Long): AddonPack? {
         val a = info?.addon ?: return null

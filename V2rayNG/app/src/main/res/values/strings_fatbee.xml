@@ -242,4 +242,8 @@
     <string name="fatbee_ticket_reply_hint">Add a reply…</string>
     <string name="fatbee_ticket_close">Close ticket</string>
     <string name="fatbee_ticket_close_confirm">Problem solved? You can\'t reply after closing.</string>
+    <!-- 购买页顶上的分档按钮 -->
+    <string name="fatbee_shop_tab_premium">Premium VIP</string>
+    <string name="fatbee_shop_tab_standard">Standard VIP</string>
+    <string name="fatbee_shop_tab_other">Other plans</string>
 </resources>

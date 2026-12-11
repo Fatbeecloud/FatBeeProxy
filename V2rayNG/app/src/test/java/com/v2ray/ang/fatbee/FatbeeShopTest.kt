@@ -209,4 +209,16 @@ class FatbeeShopTest {
         assertTrue(a.length >= 16)
         assertFalse(a == FatbeeShop.newClientToken())
     }
+
+    @Test
+    fun premiumTabComesFirst() {
+        val std = ShopLogic.Column(BuyLayout.Tier("标准系列", "Standard", listOf(1), false), emptyList())
+        val pre = ShopLogic.Column(BuyLayout.Tier("至尊专线", "Premium", listOf(2), true), emptyList())
+        val rest = ShopLogic.Column(null, emptyList())
+        // 高端排最前（进购买页先看到它），其余顺序不变
+        assertEquals(listOf(pre, std, rest), ShopLogic.tabs(listOf(std, pre, rest)))
+        assertEquals(listOf(pre, std), ShopLogic.tabs(listOf(pre, std)))
+        // 没有标成高端的档：原样
+        assertEquals(listOf(std, rest), ShopLogic.tabs(listOf(std, rest)))
+    }
 }
