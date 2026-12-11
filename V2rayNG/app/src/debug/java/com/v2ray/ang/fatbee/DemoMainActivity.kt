@@ -62,6 +62,9 @@ class DemoMainActivity : BaseComponentActivity() {
         var ui by remember { mutableStateOf(MainUiState(selectedGuid = if (scene == "autopick") null else "demo-0", isTesting = scene == "testing")) }
         remember {
             BuyActivity.demoNext = true
+            TicketActivity.demoNext = true
+            // --ez unread true：摆出“客服回复了工单”的红点
+            FatbeeTickets.demoUnread(if (intent.getBooleanExtra("unread", false)) setOf(101L) else emptySet())
             FatbeePrefs.autoPickPending = scene == "autopick"
             FatbeePrefs.syncDone.value = scene == "autopick"
             true
