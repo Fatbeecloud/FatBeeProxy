@@ -76,4 +76,32 @@ class FatbeeDirectTest {
         assertEquals(1, DirectSites.rulesets(listOf("1.2.3.4")).size)
         assertTrue(DirectSites.rulesets(emptyList()).isEmpty())
     }
+
+    @Test
+    fun portsAndLooseIpsNeverReachXray() {
+        // 带端口的：去掉端口再收（原样写进 Xray 的 ip 规则，Xray 会拒绝整份配置，VPN 连不上）
+        assertEquals("fb.cc", DirectSites.normalize("fb.cc:443"))
+        assertEquals("1.2.3.4", DirectSites.normalize("1.2.3.4:80"))
+        assertEquals("2001:db8::1", DirectSites.normalize("[2001:db8::1]:443"))
+        assertEquals("2001:db8::1", DirectSites.normalize("https://[2001:DB8::1]/x"))
+        assertEquals("2001:db8::/32", DirectSites.normalize("2001:db8::/32"))
+        assertEquals("::ffff:1.2.3.4", DirectSites.normalize("::ffff:1.2.3.4"))
+        assertEquals("::1", DirectSites.normalize("::1"))
+        assertEquals("1.2.3.4", DirectSites.normalize("http://1.2.3.4/"))
+        assertEquals("example.com", DirectSites.normalize("example.com/123"))
+        assertEquals("1:2:3:4:5:6:7:8", DirectSites.normalize("1:2:3:4:5:6:7:8"))
+        // 看着像 IP 其实不是的：不收
+        for (bad in listOf(
+            "cafe:80", "ab:cd", "+1.2.3.4", "01.2.3.4", "999.1.1.1", "中文.com", "1.2.3", "1.2.3.4.5",
+            ":::", "1::2::3", "1:2:3:4:5:6:7", "1:2:3:4:5:6:7:8:9", "1:2:3:4:5:6:7:8::", "12345::1", "::1.2.3.04",
+            "1.2.3.4/033", "10.0.0.0/33", "fb.cc:", "fb.cc:https", "2001:db8::/129", "[2001:db8::1", "[fb.cc]:443", "fe80::1%eth0",
+        )) {
+            assertNull(DirectSites.normalize(bad), bad)
+        }
+        // 放过去的每一条，要么是严格的 IP，要么是普通域名
+        for (ok in listOf("fb.cc:443", "1.2.3.4:80", "[2001:db8::1]:443", "10.0.0.0/8", "www.example.com")) {
+            val v = DirectSites.normalize(ok)!!
+            assertTrue(DirectSites.isIp(v) || v.all { it in 'a'..'z' || it in '0'..'9' || it == '-' || it == '.' }, v)
+        }
+    }
 }

@@ -89,18 +89,42 @@ object DirectSites {
 
     /**
      * 整理会员填的内容（规则和 iPhone 版 DirectSites.normalize 一样）：
-     * "https://www.Example.com/a?b" → "www.example.com"；"1.2.3.4"、"10.0.0.0/8"、IPv6 原样；看不懂 → null。
+     * "https://www.Example.com/a?b" → "www.example.com"；"fb.cc:443" → "fb.cc"；"1.2.3.4:80" → "1.2.3.4"；
+     * "[2001:db8::1]:443" → "2001:db8::1"；"1.2.3.4"、"10.0.0.0/8"、IPv6 原样；看不懂 → null。
+     *
+     * 这里放过去的每一条都会原样写进 Xray 的分流规则；Xray 只要有一条看不懂就拒绝整份配置（VPN 连不上），
+     * 所以 IP 一定要按 Xray 的口径严格校验，带端口的要先把端口去掉。
      */
     fun normalize(input: String): String? {
         var s = input.trim().lowercase()
         s.indexOf("://").takeIf { it >= 0 }?.let { s = s.substring(it + 3) }
         if (isIp(s)) return s
+        // 路径、问号、井号后面的都不要。但 "1.2.3.4/033" 这种是网段写错了，不能悄悄当成 1.2.3.4 收下
+        val rest = s.dropWhile { it != '/' && it != '?' && it != '#' }
+        val badPrefix = rest.length > 1 && rest[0] == '/' && rest.drop(1).all { it in '0'..'9' }
         s = s.takeWhile { it != '/' && it != '?' && it != '#' }
         s.lastIndexOf('@').takeIf { it >= 0 }?.let { s = s.substring(it + 1) }
-        s.lastIndexOf(':').takeIf { it >= 0 }?.let { s = s.substring(0, it) }
+        if (s.startsWith("[")) {
+            // [IPv6]:端口 → 取方括号里面的
+            val end = s.indexOf(']')
+            if (end < 0) return null
+            s = s.substring(1, end)
+            return if (isIpv6(s) && !badPrefix) s else null
+        }
+        when (s.count { it == ':' }) {
+            0 -> Unit
+            1 -> {
+                // 域名:端口、IPv4:端口 → 去掉端口；冒号后面不是端口号的不收
+                val port = s.substringAfter(':')
+                if (port.isEmpty() || port.length > 5 || port.any { it !in '0'..'9' }) return null
+                s = s.substringBefore(':')
+            }
+            // 不带方括号的多个冒号只能是 IPv6 本身；不是就不收（不去猜哪个冒号后面是端口）
+            else -> return if (isIpv6(s) && !badPrefix) s else null
+        }
         while (s.startsWith("*.") || s.startsWith(".")) s = s.substring(if (s.startsWith("*.")) 2 else 1)
         while (s.endsWith(".")) s = s.dropLast(1)
-        if (isIp(s)) return s
+        if (isIp(s)) return if (badPrefix) null else s
         val labels = s.split('.')
         fun letter(c: Char) = c in 'a'..'z'
         val ok = labels.size >= 2 && s.length <= 253 &&
@@ -112,16 +136,58 @@ object DirectSites {
         return if (ok) s else null
     }
 
+    /** 是不是 Xray 认得的 IP 或网段（IPv4 / IPv6，可以带 /前缀长度） */
     fun isIp(s: String): Boolean {
         val parts = s.split('/', limit = 2)
         val host = parts[0]
-        if (host.isEmpty()) return false
+        val v6 = isIpv6(host)
+        if (!v6 && !isIpv4(host)) return false
         if (parts.size == 2) {
-            val n = parts[1].toIntOrNull() ?: return false
-            if (parts[1].any { it !in '0'..'9' } || n < 0 || n > (if (':' in host) 128 else 32)) return false
+            val p = parts[1]
+            // 前缀长度：纯数字、不带前导 0，IPv4 最多 32、IPv6 最多 128
+            if (p.isEmpty() || p.length > 3 || p.any { it !in '0'..'9' } || (p.length > 1 && p[0] == '0')) return false
+            if (p.toInt() > (if (v6) 128 else 32)) return false
         }
-        val v4 = host.split('.')
-        if (v4.size == 4 && v4.all { p -> p.length in 1..3 && p.all { it in '0'..'9' } && p.toInt() in 0..255 }) return true
-        return ':' in host && host.length >= 2 && host.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' || it == ':' || it == '.' }
+        return true
+    }
+
+    /** 严格的 IPv4：4 段，每段纯数字、不带前导 0、不超过 255（01.2.3.4 这种 Xray 不认） */
+    internal fun isIpv4(s: String): Boolean {
+        val parts = s.split('.')
+        return parts.size == 4 && parts.all { p ->
+            p.length in 1..3 && p.all { it in '0'..'9' } && (p.length == 1 || p[0] != '0') && p.toInt() <= 255
+        }
+    }
+
+    /**
+     * 严格的 IPv6：每组 1–4 个十六进制字符；最多出现一次 "::"（至少顶替一组）；
+     * 最后可以是一个 IPv4（算两组）；没有 "::" 时正好 8 组。不收 %网卡名。
+     */
+    internal fun isIpv6(s: String): Boolean {
+        if (':' !in s || s.any { !(it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' || it == ':' || it == '.') }) return false
+        val gap = s.indexOf("::")
+        if (gap >= 0 && s.indexOf("::", gap + 1) >= 0) return false
+        fun groups(part: String, mayEndWithV4: Boolean): Int? {
+            if (part.isEmpty()) return 0
+            val gs = part.split(':')
+            var n = 0
+            gs.forEachIndexed { i, g ->
+                if ('.' in g) {
+                    if (!mayEndWithV4 || i != gs.lastIndex || !isIpv4(g)) return null
+                    n += 2
+                } else {
+                    if (g.length !in 1..4) return null
+                    n += 1
+                }
+            }
+            return n
+        }
+        return if (gap >= 0) {
+            val head = groups(s.substring(0, gap), false) ?: return false
+            val tail = groups(s.substring(gap + 2), true) ?: return false
+            head + tail <= 7
+        } else {
+            groups(s, true) == 8
+        }
     }
 }
