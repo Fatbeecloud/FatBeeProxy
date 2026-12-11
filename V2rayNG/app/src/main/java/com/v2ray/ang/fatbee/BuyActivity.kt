@@ -801,6 +801,9 @@ private fun ConfirmStep(
             }
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.fatbee_shop_pay_note), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // 扫码后付不了怎么办（站长 12-11 定）
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.fatbee_shop_pay_fail_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             if (!error.isNullOrBlank()) {
                 Spacer(Modifier.height(10.dp))
@@ -917,6 +920,8 @@ private fun WaitingStep(
                 fontSize = 13.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.fatbee_shop_pay_fail_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.fatbee_shop_trade_no, tradeNo), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(28.dp))

@@ -246,4 +246,5 @@
     <string name="fatbee_shop_tab_standard">标准线路VIP</string>
     <string name="fatbee_shop_tab_other">其他套餐</string>
     <string name="fatbee_tab_buy">购买/续费</string>
+    <string name="fatbee_shop_pay_fail_hint">如果支付宝或微信扫码后付款失败，请取消这笔订单重新下单；如果还是失败，请到官网付款。</string>
 </resources>

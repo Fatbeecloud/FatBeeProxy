@@ -246,4 +246,5 @@
     <string name="fatbee_shop_tab_standard">標準線路VIP</string>
     <string name="fatbee_shop_tab_other">其他方案</string>
     <string name="fatbee_tab_buy">購買/續費</string>
+    <string name="fatbee_shop_pay_fail_hint">如果支付寶或微信掃碼後付款失敗，請取消這筆訂單重新下單；如果還是失敗，請到官網付款。</string>
 </resources>

@@ -247,4 +247,5 @@
     <string name="fatbee_shop_tab_standard">Standard VIP</string>
     <string name="fatbee_shop_tab_other">Other plans</string>
     <string name="fatbee_tab_buy">Buy</string>
+    <string name="fatbee_shop_pay_fail_hint">If paying by Alipay or WeChat fails after you scan the code, cancel this order and place a new one. If it still fails, please pay on our website.</string>
 </resources>
