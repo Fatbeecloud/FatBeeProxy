@@ -246,4 +246,5 @@
     <string name="fatbee_shop_tab_premium">Premium VIP</string>
     <string name="fatbee_shop_tab_standard">Standard VIP</string>
     <string name="fatbee_shop_tab_other">Other plans</string>
+    <string name="fatbee_tab_buy">Buy</string>
 </resources>

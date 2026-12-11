@@ -245,4 +245,5 @@
     <string name="fatbee_shop_tab_premium">高端线路VIP</string>
     <string name="fatbee_shop_tab_standard">标准线路VIP</string>
     <string name="fatbee_shop_tab_other">其他套餐</string>
+    <string name="fatbee_tab_buy">购买/续费</string>
 </resources>

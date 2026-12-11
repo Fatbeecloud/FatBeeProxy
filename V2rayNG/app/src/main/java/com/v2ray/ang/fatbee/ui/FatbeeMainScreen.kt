@@ -269,6 +269,18 @@ internal fun FatbeeMainContent(
                     Triple(FbTab.Nodes, R.drawable.ic_fb_nodes, R.string.fatbee_tab_nodes),
                     Triple(FbTab.Me, R.drawable.ic_fb_me, R.string.fatbee_tab_me),
                 ).forEach { (t, icon, label) ->
+                    // “节点”和“我的”中间多一个“购买/续费”（站长 12-11 定）：点了直接打开购买页，不换当前页
+                    if (t == FbTab.Me) {
+                        NavigationBarItem(
+                            selected = false,
+                            onClick = {
+                                wentToShop = true
+                                BuyActivity.open(context)
+                            },
+                            icon = { Icon(painterResource(R.drawable.ic_fb_shop), contentDescription = null) },
+                            label = { Text(stringResource(R.string.fatbee_tab_buy)) },
+                        )
+                    }
                     NavigationBarItem(
                         selected = tab == t,
                         onClick = { tab = t },
