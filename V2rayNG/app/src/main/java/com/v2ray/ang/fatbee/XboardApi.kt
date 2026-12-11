@@ -140,6 +140,34 @@ object XboardApi {
         return execute(request, ::parseLogin)
     }
 
+    /**
+     * 自建无感验证：跟面板要一道题，当场算出答案，返回可以直接放进 turnstile_token 的字符串。
+     * 面板没选这种验证方式时接口回 404（抛 XboardException）。在后台线程调用。
+     */
+    @Throws(IOException::class)
+    fun powToken(): String {
+        val request = Request.Builder()
+            .url("${FatbeeConfig.PANEL_URL}/api/v1/guest/comm/powChallenge")
+            .get()
+            .header("Accept", "application/json")
+            .header("Cache-Control", "no-store")
+            .build()
+        val challenge = execute(request, ::parsePowChallenge)
+        val number = PowCaptcha.solve(challenge) ?: throw XboardException("Bad response")
+        return PowCaptcha.token(challenge, number)
+    }
+
+    internal fun parsePowChallenge(text: String): PowCaptcha.Challenge {
+        val data = dataObject(text)
+        return PowCaptcha.Challenge(
+            algorithm = data.str("algorithm").orEmpty(),
+            challenge = data.str("challenge").orEmpty(),
+            salt = data.str("salt").orEmpty(),
+            maxNumber = runCatching { data.get("maxnumber").asInt }.getOrDefault(-1),
+            signature = data.str("signature").orEmpty(),
+        )
+    }
+
     /** 注册页设置：要不要人机验证、要不要邮箱验证码、验证码几分钟有效 */
     @Throws(IOException::class)
     fun guestConfig(): GuestConfig {
