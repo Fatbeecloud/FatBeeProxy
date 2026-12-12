@@ -147,7 +147,7 @@ class FatbeeUpdateTest {
         assertNotNull(file, "找不到 fatbee-release/android-version.json")
         val v = FatbeeUpdate.parseFile(file!!.readText(), "")
         assertNotNull(v, "fatbee-release/android-version.json 写坏了")
-        assertEquals(BuildConfig.VERSION_CODE, v!!.versionCode, "版本文件的 versionCode 要和 build.gradle.kts 里的一样")
+        assertEquals(BuildConfig.FATBEE_VERSION_CODE, v!!.versionCode, "版本文件的 versionCode 要和 build.gradle.kts 里的一样（打包脚本给 BuildConfig.VERSION_CODE 的是 ${BuildConfig.VERSION_CODE}）")
         assertEquals(BuildConfig.VERSION_NAME, v.version, "版本文件的 versionName 要和 build.gradle.kts 里的一样")
         assertTrue(v.downloadUrl.startsWith("https://"))
         assertFalse(v.notesZh.isNullOrBlank(), "要写中文更新说明")

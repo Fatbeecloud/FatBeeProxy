@@ -16,6 +16,9 @@ android {
         targetSdk = 37
         versionCode = 6
         versionName = "1.2.0"
+        // fatbee: 新版本提醒拿这个数跟官网版本文件里的 versionCode 比。
+        // 不用 BuildConfig.VERSION_CODE：下面打包时会给它加上一个很大的数（安装包里是 4000006 这样的）
+        buildConfigField("int", "FATBEE_VERSION_CODE", versionCode.toString())
 
         // fatbee: 面板地址和账号后缀从 gradle.properties 读（编译时可用 -PfatbeePanelUrl=... 覆盖），代码里不写死
         buildConfigField("String", "FATBEE_PANEL_URL", "\"${project.findProperty("fatbeePanelUrl") ?: ""}\"")

@@ -54,7 +54,7 @@ object FatbeeNews {
     val update: StateFlow<AppVersion?> get() = _update.asStateFlow()
 
     private fun current(): AppVersion? =
-        pick(siteVersion, panelVersion, BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME)
+        pick(siteVersion, panelVersion, BuildConfig.FATBEE_VERSION_CODE, BuildConfig.VERSION_NAME)
 
     fun saveNotices(list: List<Notice>) {
         kv.encode(KEY_NOTICES, JsonUtil.toJson(list))
