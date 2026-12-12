@@ -1,8 +1,8 @@
 {
-  "versionCode": 6,
-  "versionName": "1.2.0",
+  "versionCode": 7,
+  "versionName": "1.2.1",
   "url": "https://fatbeecloud.com/download/android",
-  "notes_zh": "1. 试用会员的线路页更清爽，想要更多线路可以直接升级。\n2. 新增“不走 VPN 的网站”：在“我的 → 连接模式”里添加想直接连接的网站。",
-  "notes_en": "1. A cleaner server list for trial members, with a direct way to upgrade for more servers.\n2. New: sites that bypass the VPN. Add them under Me → Connection mode.",
+  "notes_zh": "1. 以后有新版本，App 会在这里提醒你，也可以在“我的 → 检查更新”里自己查。\n2. 试用会员的线路页更清爽，想要更多线路可以直接升级。\n3. 新增“不走 VPN 的网站”：在“我的 → 连接模式”里添加想直接连接的网站。",
+  "notes_en": "1. The app now tells you when a new version is out. You can also check under Me → Check for updates.\n2. A cleaner server list for trial members, with a direct way to upgrade for more servers.\n3. New: sites that bypass the VPN. Add them under Me → Connection mode.",
   "force": false
 }

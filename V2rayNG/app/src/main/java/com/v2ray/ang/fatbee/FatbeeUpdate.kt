@@ -10,10 +10,12 @@
  */
 package com.v2ray.ang.fatbee
 
+import android.content.Context
 import com.google.gson.JsonParser
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.fatbee.XboardApi.str
 import com.v2ray.ang.util.LogUtil
+import com.v2ray.ang.util.Utils
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
@@ -103,6 +105,12 @@ object FatbeeUpdate {
         fun notes(key: String) = o.str(key)?.trim()?.take(MAX_NOTES_CHARS)?.takeIf { it.isNotEmpty() }
         val force = runCatching { o.get("force")?.takeIf { it.isJsonPrimitive }?.asBoolean }.getOrNull() ?: false
         return AppVersion(name, url, code, notes("notes_zh"), notes("notes_en"), force)
+    }
+
+    /** “去下载”：用系统浏览器打开下载地址，由浏览器下载、系统安装。App 自己不下载也不安装 */
+    fun openDownload(context: Context, v: AppVersion) {
+        LogUtil.i(AppConfig.TAG, "FatBee: open download page ${v.downloadUrl}")
+        Utils.openUri(context, v.downloadUrl)
     }
 
     /** 按 App 当前的语言挑更新说明：中文界面用中文的，其它用英文的；缺了一种就用另一种 */

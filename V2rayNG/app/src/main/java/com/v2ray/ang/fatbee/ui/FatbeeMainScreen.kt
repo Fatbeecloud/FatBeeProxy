@@ -794,8 +794,7 @@ private fun UpdateDialog(v: AppVersion, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            // 用系统浏览器打开官网的下载地址，由浏览器下载、系统安装
-            TextButton(onClick = { Utils.openUri(context, v.downloadUrl); onDismiss() }) {
+            TextButton(onClick = { com.v2ray.ang.fatbee.FatbeeUpdate.openDownload(context, v); onDismiss() }) {
                 Text(stringResource(R.string.fatbee_update_download), color = Ink, fontWeight = FontWeight.Bold)
             }
         },

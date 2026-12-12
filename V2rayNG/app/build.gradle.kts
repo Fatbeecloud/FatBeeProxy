@@ -14,10 +14,10 @@ android {
         applicationId = "com.fatbeecloud.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 6
-        versionName = "1.2.0"
-        // fatbee: 新版本提醒拿这个数跟官网版本文件里的 versionCode 比。
-        // 不用 BuildConfig.VERSION_CODE：下面打包时会给它加上一个很大的数（安装包里是 4000006 这样的）
+        versionCode = 7
+        versionName = "1.2.1"
+        // fatbee: 新版本提醒拿这个数跟官网版本文件（fatbee-release/android-version.json）里的 versionCode 比。
+        // 不用 BuildConfig.VERSION_CODE：实测它跟这里写的数不一样（下面打包时还会再给安装包换算一次内部版本号）
         buildConfigField("int", "FATBEE_VERSION_CODE", versionCode.toString())
 
         // fatbee: 面板地址和账号后缀从 gradle.properties 读（编译时可用 -PfatbeePanelUrl=... 覆盖），代码里不写死
