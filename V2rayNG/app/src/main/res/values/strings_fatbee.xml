@@ -85,9 +85,13 @@
     <string name="fatbee_warn_low_traffic">Only %1$s of data left.</string>
     <string name="fatbee_renew_now">Renew</string>
     <string name="fatbee_update_title">New version %1$s</string>
-    <string name="fatbee_update_body">You have %1$s. Tap Download to get the new installer. It updates in place and keeps you signed in.</string>
+    <string name="fatbee_update_body">You have %1$s. Tap Download to open the official download page in your browser. The new installer updates in place and keeps you signed in.</string>
     <string name="fatbee_update_download">Download</string>
     <string name="fatbee_update_later">Later</string>
+    <string name="fatbee_update_check">Check for updates</string>
+    <string name="fatbee_update_checking">Checking…</string>
+    <string name="fatbee_update_latest">You have the latest version (%1$s).</string>
+    <string name="fatbee_update_failed">Couldn\'t check for updates. Please try again later.</string>
     <string name="fatbee_invite_title">My invite code</string>
     <string name="fatbee_invite_none">You don\'t have an unused invite code yet.</string>
     <string name="fatbee_invite_generate">Generate invite code</string>

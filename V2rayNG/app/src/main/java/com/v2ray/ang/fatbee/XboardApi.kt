@@ -107,7 +107,19 @@ data class GuestConfig(
 }
 
 /** 面板后台填的安卓版本号和下载地址 */
-data class AppVersion(val version: String, val downloadUrl: String)
+/**
+ * 一个可以下载的 App 版本。面板后台只给版本号和地址；官网的版本文件（FatbeeUpdate）还带内部版本号和更新说明。
+ * 后面几项可以没有（旧版本存在手机里的记录、面板来的都没有），所以给了默认值、说明可以是 null。
+ */
+data class AppVersion(
+    val version: String,
+    val downloadUrl: String,
+    val versionCode: Int = 0,
+    val notesZh: String? = null,
+    val notesEn: String? = null,
+    /** 强制更新：现在不做，字段先留着，读出来不使用 */
+    val force: Boolean = false,
+)
 
 /**
  * Xboard 原版用户接口（登录、注册、订阅信息、公告、邀请码、检查更新）。

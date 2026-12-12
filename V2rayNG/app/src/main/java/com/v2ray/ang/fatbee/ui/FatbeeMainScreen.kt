@@ -53,6 +53,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
@@ -210,13 +211,22 @@ internal fun FatbeeMainContent(
             noticeDialog = n
         }
     }
-    // 有新版本：自动提示一次（会员点“以后再说”后这个版本不再自动弹）
+    // 有新版本：自动提示，同一个版本一天最多弹一次（点了“稍后”今天就不再弹；“我的”页一直看得到）
     LaunchedEffect(update) {
-        update?.let { v -> if (FatbeeNews.shouldPromptUpdate(v)) updateDialog = v }
+        update?.let { v ->
+            if (FatbeeNews.shouldPromptUpdate(v)) {
+                FatbeeNews.markUpdatePrompted(v)
+                updateDialog = v
+            }
+        }
     }
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // 打开 App、回到 App 时去官网读一次版本文件（几小时内只读一次）。读不到就算了，不提示也不影响连接
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        scope.launch(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeUpdate.autoCheck() } }
+    }
 
     // 套餐到期或流量用完：进哪一页都弹窗，点“好的”打开 App 里的购买页（购买页是另一个页面，那里不会弹）
     val planExpired = info?.expiredAt?.let { it <= System.currentTimeMillis() / 1000 } == true
@@ -372,7 +382,7 @@ internal fun FatbeeMainContent(
             onDismiss = { noticeList = false },
         )
     }
-    updateDialog?.let { v -> UpdateDialog(v, onDismiss = { FatbeeNews.dismissUpdate(v); updateDialog = null }) }
+    updateDialog?.let { v -> UpdateDialog(v, onDismiss = { updateDialog = null }) }
 }
 
 // ============================== 首页 ==============================
@@ -768,9 +778,24 @@ private fun UpdateDialog(v: AppVersion, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.fatbee_update_title, v.version), fontWeight = FontWeight.Bold) },
-        text = { Text(stringResource(R.string.fatbee_update_body, BuildConfig.VERSION_NAME)) },
+        text = {
+            // 更新说明是官网版本文件里写的（跟着 App 的语言挑中文或英文）；面板来的版本没有说明
+            val notes = com.v2ray.ang.fatbee.FatbeeUpdate.notesFor(v)
+            Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                if (notes != null) {
+                    Text(notes, fontSize = 14.sp, lineHeight = 21.sp)
+                    Spacer(Modifier.height(10.dp))
+                }
+                Text(
+                    stringResource(R.string.fatbee_update_body, BuildConfig.VERSION_NAME),
+                    fontSize = if (notes != null) 12.sp else 14.sp,
+                    color = if (notes != null) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+                )
+            }
+        },
         confirmButton = {
-            TextButton(onClick = { FatbeeWeb.openUrl(context, v.downloadUrl); onDismiss() }) {
+            // 用系统浏览器打开官网的下载地址，由浏览器下载、系统安装
+            TextButton(onClick = { Utils.openUri(context, v.downloadUrl); onDismiss() }) {
                 Text(stringResource(R.string.fatbee_update_download), color = Ink, fontWeight = FontWeight.Bold)
             }
         },
@@ -1143,6 +1168,7 @@ private fun MeTab(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var support by remember { mutableStateOf(false) }
+    var checkingUpdate by remember { mutableStateOf(false) }
     val admin by FatbeePrefs.adminUnlocked.collectAsState()
     val mode by FatbeeMode.mode.collectAsState()
     val directSites by com.v2ray.ang.fatbee.DirectSites.sites.collectAsState()
@@ -1223,6 +1249,30 @@ private fun MeTab(
                 MeLine(stringResource(R.string.fatbee_routing_rules), "›") { onOpen(FbScreen.Routing) }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 MeLine(stringResource(R.string.fatbee_original_ui), "›") { FatbeePrefs.setOriginalUi(true) }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            // 手动检查更新：读官网的版本文件，有新版本就弹提醒，没有或者读不到都说一声
+            MeLine(
+                stringResource(R.string.fatbee_update_check),
+                if (checkingUpdate) stringResource(R.string.fatbee_update_checking) else "›",
+            ) {
+                if (!checkingUpdate) {
+                    checkingUpdate = true
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching { com.v2ray.ang.fatbee.FatbeeUpdate.check() }
+                                .getOrDefault(com.v2ray.ang.fatbee.FatbeeUpdate.Result.FAILED)
+                        }
+                        checkingUpdate = false
+                        val found = FatbeeNews.update.value
+                        when {
+                            found != null -> onUpdate(found)
+                            result == com.v2ray.ang.fatbee.FatbeeUpdate.Result.UP_TO_DATE ->
+                                context.toast(context.getString(R.string.fatbee_update_latest, BuildConfig.VERSION_NAME))
+                            else -> context.toast(R.string.fatbee_update_failed)
+                        }
+                    }
+                }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             MeLine(stringResource(R.string.fatbee_about), stringResource(R.string.fatbee_version, BuildConfig.VERSION_NAME) + " ›") { dialog = "about" }

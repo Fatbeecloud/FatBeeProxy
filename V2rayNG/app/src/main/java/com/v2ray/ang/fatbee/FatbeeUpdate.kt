@@ -1,0 +1,111 @@
+/*
+ * FatBeeProxy — Copyright (C) 2026 FatBeeCloud
+ * https://github.com/Fatbeecloud/FatBeeProxy
+ *
+ * This file is part of FatBeeProxy, which is based on v2rayNG (https://github.com/2dust/v2rayNG).
+ * Licensed under the GNU General Public License v3.0 with additional terms under Section 7
+ * (see LICENSE and ADDITIONAL_TERMS.md): modified versions must keep this notice and the
+ * "Based on FatBeeProxy by FatBeeCloud" attribution in the app's About screen, and must not
+ * use the FatBeeCloud / FatBeeProxy names or bee logo or present themselves as FatBeeCloud.
+ */
+package com.v2ray.ang.fatbee
+
+import com.google.gson.JsonParser
+import com.v2ray.ang.AppConfig
+import com.v2ray.ang.fatbee.XboardApi.str
+import com.v2ray.ang.util.LogUtil
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.util.concurrent.TimeUnit
+
+/**
+ * 新版本提醒：去自己官网读一个很小的版本文件，比当前 App 新就提醒会员去官网下载。
+ *
+ * 文件在官网的下载目录里，每发一版跟安装包一起更新（步骤见仓库里的 fatbee-release/README.md）：
+ *   {"versionCode": 7, "versionName": "1.2.1", "url": "https://…/download/android",
+ *    "notes_zh": "更新说明", "notes_en": "What's new", "force": false}
+ *
+ * 读不到（没网、官网打不开、文件写坏了）一律当作没有新版本，不提示、不报错，更不影响连接。
+ * 不下载、不安装任何东西，只是提醒；“去下载”用系统浏览器打开官网的下载地址。
+ */
+object FatbeeUpdate {
+    /** 版本文件的地址：官网域名来自 gradle.properties，不写死 */
+    val FILE_URL: String get() = "${FatbeeConfig.WEBSITE_URL}/downloads/android-version.json"
+
+    /** 文件里没写地址、或者写的不是 https 时用的下载地址 */
+    private val DEFAULT_DOWNLOAD_URL: String get() = "${FatbeeConfig.WEBSITE_URL}/download/android"
+
+    /** 自动检查最多几小时一次（App 一直开着不关的情况） */
+    private const val AUTO_INTERVAL_MS = 6 * 60 * 60 * 1000L
+    private const val MAX_FILE_CHARS = 20_000
+    private const val MAX_NOTES_CHARS = 600
+
+    @Volatile
+    private var lastAutoAt = 0L
+
+    private val client by lazy {
+        OkHttpClient.Builder()
+            .dns(FatbeeRelay.dns)   // 打开了“官网专用加速器”就走备用机器
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(8, TimeUnit.SECONDS)
+            .callTimeout(15, TimeUnit.SECONDS)
+            .build()
+    }
+
+    enum class Result { NEWER, UP_TO_DATE, FAILED }
+
+    /** 打开 App、回到 App 时调用：隔一段时间才真的去读一次。阻塞调用，要在后台线程里用 */
+    fun autoCheck() {
+        val now = System.currentTimeMillis()
+        if (lastAutoAt != 0L && now - lastAutoAt in 0 until AUTO_INTERVAL_MS) return
+        lastAutoAt = now
+        check()
+    }
+
+    /**
+     * 读一次版本文件并记下来。阻塞调用，要在后台线程里用。
+     * 结果已经把面板那边的版本号也算进去了：只要 FatbeeNews.update 有东西就是 NEWER。
+     */
+    fun check(): Result {
+        val fetched = runCatching { fetch() }
+            .onFailure { LogUtil.i(AppConfig.TAG, "FatBee: update check skipped: ${it.javaClass.simpleName}") }
+        fetched.getOrNull()?.let { FatbeeNews.saveSiteVersion(it) }
+        return when {
+            FatbeeNews.update.value != null -> Result.NEWER
+            fetched.getOrNull() != null -> Result.UP_TO_DATE
+            else -> Result.FAILED
+        }
+    }
+
+    private fun fetch(): AppVersion? {
+        if (FatbeeConfig.WEBSITE_URL.isBlank()) return null
+        val request = Request.Builder().url(FILE_URL).get()
+            .header("Accept", "application/json")
+            .header("Cache-Control", "no-cache")
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return null
+            // 只读开头一小段：正常的文件只有几百个字节，读多了就当它写坏了
+            return parseFile(response.peekBody(MAX_FILE_CHARS * 4L).string(), DEFAULT_DOWNLOAD_URL)
+        }
+    }
+
+    /** 看不懂的文件一律返回 null（当作没有新版本） */
+    internal fun parseFile(text: String, defaultUrl: String): AppVersion? {
+        if (text.length > MAX_FILE_CHARS) return null
+        val o = runCatching { JsonParser.parseString(text).asJsonObject }.getOrNull() ?: return null
+        val code = runCatching { o.get("versionCode")?.takeIf { it.isJsonPrimitive }?.asJsonPrimitive?.asInt }.getOrNull() ?: return null
+        val name = o.str("versionName")?.trim().orEmpty()
+        if (code <= 0 || name.isEmpty() || name.length > 30) return null
+        // 下载地址只认 https；文件里写错了就用官网固定的下载地址
+        val url = o.str("url")?.trim()?.takeIf { it.startsWith("https://") && it.length <= 300 } ?: defaultUrl
+        if (!url.startsWith("https://")) return null
+        fun notes(key: String) = o.str(key)?.trim()?.take(MAX_NOTES_CHARS)?.takeIf { it.isNotEmpty() }
+        val force = runCatching { o.get("force")?.takeIf { it.isJsonPrimitive }?.asBoolean }.getOrNull() ?: false
+        return AppVersion(name, url, code, notes("notes_zh"), notes("notes_en"), force)
+    }
+
+    /** 按 App 当前的语言挑更新说明：中文界面用中文的，其它用英文的；缺了一种就用另一种 */
+    fun notesFor(v: AppVersion, lang: FatbeeLang.Lang = FatbeeLang.current()): String? =
+        if (lang == FatbeeLang.Lang.EN) v.notesEn ?: v.notesZh else v.notesZh ?: v.notesEn
+}

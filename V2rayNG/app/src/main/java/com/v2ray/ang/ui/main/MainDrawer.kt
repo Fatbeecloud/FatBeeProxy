@@ -38,7 +38,6 @@ enum class MainDestination(@DrawableRes val iconRes: Int, @StringRes val labelRe
     Settings(R.drawable.ic_settings_24dp, R.string.title_settings),
     Promotion(R.drawable.ic_promotion_24dp, R.string.title_pref_promotion),
     Logcat(R.drawable.ic_logcat_24dp, R.string.title_logcat),
-    CheckUpdate(R.drawable.ic_check_update_24dp, R.string.update_check_for_update),
     BackupRestore(R.drawable.ic_restore_24dp, R.string.title_configuration_backup_restore),
     About(R.drawable.ic_about_24dp, R.string.title_about),
     Logout(R.drawable.ic_lock_24dp, R.string.fatbee_logout),
@@ -53,7 +52,8 @@ private val primaryDrawerItems = listOf(
     MainDestination.Settings
 )
 
-// fatbee: 去掉“推广”（原版第三方广告页）和“检查更新”（指向原版），以后换成“邀请有奖”和自己的更新检查
+// fatbee: 去掉“推广”（原版第三方广告页）。原版的“检查更新”查的是原作者的仓库，已整个删掉；
+// 自己的新版本提醒在 fatbee/FatbeeUpdate.kt，入口在新界面“我的 → 检查更新”
 private val drawerItems = primaryDrawerItems + listOf(
     MainDestination.Logcat,
     MainDestination.BackupRestore,
