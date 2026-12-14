@@ -43,10 +43,9 @@ object FatbeeMarkdown {
 
     private const val MAX_CHARS = 20_000
     private val ESCAPABLE = "\\`*_{}[]()#+-.!~>|<\"'".toSet()
-    private val HEADING = Regex("^ {0,3}(#{1,6})(?:[ \\t]+(.*?))?[ \\t]*#*[ \\t]*$")
+    private val HEADING = Regex("^ {0,3}(#{1,6})(?:[ \\t]+(.*))?$")
     private val BULLET = Regex("^([ \\t]*)[-*+][ \\t]+(.*)$")
     private val ORDERED = Regex("^([ \\t]*)(\\d{1,9})[.)][ \\t]+(.*)$")
-    private val RULE = Regex("^ {0,3}([-*_])(?:[ \\t]*\\1){2,}[ \\t]*$")
     private val QUOTE = Regex("^ {0,3}>[ \\t]?(.*)$")
     private val FENCE = Regex("^ {0,3}(```+|~~~+)")
 
@@ -87,11 +86,11 @@ object FatbeeMarkdown {
             flushQuote()
             when {
                 line.isBlank() -> flushPara()
-                RULE.matches(line) -> { flushPara(); blocks += Block.Rule }
+                isRule(line) -> { flushPara(); blocks += Block.Rule }
                 HEADING.matches(line) -> {
                     flushPara()
                     val m = HEADING.find(line)!!
-                    blocks += Block.Heading(m.groupValues[1].length, inline(m.groupValues[2].trim()))
+                    blocks += Block.Heading(m.groupValues[1].length, inline(headingText(m.groupValues[2])))
                 }
                 BULLET.matches(line) -> {
                     flushPara()
@@ -113,6 +112,33 @@ object FatbeeMarkdown {
     }
 
     /** 两个空格或一个 Tab 算一层缩进，最多三层 */
+    /**
+     * 分隔线：最多 3 个空格开头，然后是同一个 - * _ 至少 3 个，中间可以夹空格。
+     * 不用正则：Java 的正则在一长串 *** 上会一层层递归，把栈撑爆（单元测试测出来的）。
+     */
+    private fun isRule(line: String): Boolean {
+        var i = 0
+        while (i < 3 && i < line.length && line[i] == ' ') i++
+        val mark = line.getOrNull(i) ?: return false
+        if (mark != '-' && mark != '*' && mark != '_') return false
+        var count = 0
+        for (j in i until line.length) {
+            when (line[j]) {
+                mark -> count++
+                ' ', '\t' -> {}
+                else -> return false
+            }
+        }
+        return count >= 3
+    }
+
+    /** 标题文字：去掉结尾那串 ###（前面要有空格，或者整行只剩 #）。不用正则回溯，长行也快。 */
+    private fun headingText(raw: String): String {
+        val t = raw.trimEnd(' ', '\t')
+        val cut = t.trimEnd('#')
+        return if (cut.isEmpty() || cut.last() == ' ' || cut.last() == '\t') cut.trim() else t.trim()
+    }
+
     private fun depth(indent: String): Int = (indent.replace("\t", "  ").length / 2).coerceAtMost(3)
 
     /** 一段文字里的粗体、斜体、代码、链接…… */

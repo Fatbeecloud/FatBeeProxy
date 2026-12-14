@@ -222,7 +222,7 @@ class FatbeeUpdaterTest {
             }
         }
 
-        private fun handle(c: Socket) = c.use {
+        private fun handle(c: Socket): Unit = c.use {
             val reader = c.getInputStream().bufferedReader(Charsets.ISO_8859_1)
             val line = reader.readLine() ?: return
             while (true) {

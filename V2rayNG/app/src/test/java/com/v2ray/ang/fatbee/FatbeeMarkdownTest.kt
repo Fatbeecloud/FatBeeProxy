@@ -123,9 +123,35 @@ class FatbeeMarkdownTest {
     }
 
     @Test
+    fun headingsDropOnlyTheClosingHashes() {
+        assertEquals(listOf<Block>(Block.Heading(2, listOf(Span("标题")))), FatbeeMarkdown.parse("## 标题 ##   "))
+        assertEquals(listOf<Block>(Block.Heading(2, listOf(Span("C#")))), FatbeeMarkdown.parse("## C#"))
+        assertEquals(listOf<Block>(Block.Heading(1, emptyList())), FatbeeMarkdown.parse("# ###"))
+        assertEquals(listOf<Block>(Block.Heading(1, emptyList())), FatbeeMarkdown.parse("#"))
+        assertTrue(FatbeeMarkdown.parse("####### 七个不算").none { it is Block.Heading })
+    }
+
+    @Test
+    fun rulesNeedThreeOfTheSameMark() {
+        assertEquals(listOf<Block>(Block.Rule), FatbeeMarkdown.parse("   * * *  "))
+        assertEquals(listOf<Block>(Block.Rule), FatbeeMarkdown.parse("___"))
+        assertTrue(FatbeeMarkdown.parse("--").none { it == Block.Rule })
+        assertTrue(FatbeeMarkdown.parse("-*-").none { it == Block.Rule })
+        assertTrue(FatbeeMarkdown.parse("    ---").none { it == Block.Rule })
+        assertTrue(FatbeeMarkdown.parse("--- 不是线").none { it == Block.Rule })
+    }
+
+    @Test
     fun hugeOrWeirdInputDoesNotBreak() {
         FatbeeMarkdown.parse("[".repeat(5000) + "](" + "(".repeat(5000))
-        FatbeeMarkdown.parse("*".repeat(10_000))
+        // 一长串 *** / - - - 曾让 Java 正则递归到栈溢出；现在是普通的分隔线
+        assertEquals(listOf<Block>(Block.Rule), FatbeeMarkdown.parse("*".repeat(10_000)))
+        assertEquals(listOf<Block>(Block.Rule), FatbeeMarkdown.parse("- ".repeat(10_000)))
+        assertEquals(listOf<Block>(Block.Rule), FatbeeMarkdown.parse("_".repeat(20_000)))
+        FatbeeMarkdown.parse("a" + "*".repeat(10_000))
+        FatbeeMarkdown.parse("*a ".repeat(6_000))
+        FatbeeMarkdown.parse("# " + "#".repeat(10_000) + " x")
+        FatbeeMarkdown.parse("> ".repeat(10_000) + "引用")
         FatbeeMarkdown.parse("```\n没有结尾的代码")
         FatbeeMarkdown.parse("")
         assertEquals(emptyList<Block>(), FatbeeMarkdown.parse("\n\n  \n"))

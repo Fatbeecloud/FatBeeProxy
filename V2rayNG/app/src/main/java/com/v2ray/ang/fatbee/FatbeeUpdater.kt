@@ -207,7 +207,7 @@ object FatbeeUpdater {
         try {
             session.track(client.newCall(Request.Builder().url(apk).get().build())).execute().use { resp ->
                 if (!resp.isSuccessful) throw UpdateException(Failure.DOWNLOAD, "HTTP ${resp.code}")
-                val body = resp.body ?: throw UpdateException(Failure.DOWNLOAD, "empty")
+                val body = resp.body
                 val total = body.contentLength().takeIf { it > 0 }
                 if (total != null && total > MAX_APK_BYTES) throw UpdateException(Failure.DOWNLOAD, "apk too large")
                 val digest = MessageDigest.getInstance("SHA-256")
