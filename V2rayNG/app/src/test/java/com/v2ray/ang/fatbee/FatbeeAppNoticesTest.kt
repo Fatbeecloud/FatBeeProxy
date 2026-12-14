@@ -105,12 +105,25 @@ class FatbeeAppNoticesTest {
     }
 
     @Test
-    fun openingThePageMarksEverythingSeenAndForgetsRemovedOnes() {
-        val seen = FatbeeAppNotices.markAllSeen(listOf(n(7, rev = 3), n(5)))
+    fun openingThePageMarksEverythingSeenAndKeepsOlderRecords() {
+        val seen = FatbeeAppNotices.markAllSeen(emptyMap(), listOf(n(7, rev = 3), n(5)))
         assertEquals(mapOf("7" to 3, "5" to 1), seen)
-        // 下次列表里 5 没了（隐藏或删了）：记录里也不留它
-        assertEquals(mapOf("7" to 3), FatbeeAppNotices.markAllSeen(listOf(n(7, rev = 3))))
-        assertEquals(emptyMap<String, Int>(), FatbeeAppNotices.markAllSeen(emptyList()))
+        // 面板临时回 404（列表空了）时打开过页面：以前的记录不丢，公告回来后不会全变“新”
+        val afterEmpty = FatbeeAppNotices.markAllSeen(seen, emptyList())
+        assertEquals(seen, afterEmpty)
+        assertFalse(FatbeeAppNotices.hasUnseen(listOf(n(7, rev = 3), n(5)), afterEmpty))
+        // 改过的那条记成新的一版；列表里没有的 5 也还记着
+        assertEquals(mapOf("7" to 4, "5" to 1), FatbeeAppNotices.markAllSeen(seen, listOf(n(7, rev = 4))))
+    }
+
+    @Test
+    fun seenRecordStaysSmall() {
+        val old = (1L..400L).associate { FatbeeAppNotices.key(it) to 1 }
+        val seen = FatbeeAppNotices.markAllSeen(old, listOf(n(3, rev = 2)))
+        assertEquals(FatbeeAppNotices.MAX_SEEN, seen.size)
+        assertEquals(2, seen["3"])          // 列表里的那条一定留着
+        assertEquals(1, seen["400"])        // 其余先留编号大的
+        assertNull(seen["4"])
     }
 
     @Test

@@ -72,6 +72,7 @@ object FatbeeAppNotices {
     private const val KEY_NOW = "app_notices_now"
     private const val KEY_SEEN = "app_notices_seen"
     private const val RESUME_INTERVAL_MS = 60_000L
+    internal const val MAX_SEEN = 300
 
     private val kv by lazy { MMKV.mmkvWithID("fatbee_prefs", MMKV.MULTI_PROCESS_MODE) }
 
@@ -148,7 +149,7 @@ object FatbeeAppNotices {
     /** 打开“今日促销/公告”页后：这几条全部算看过，列表里已经没有的 id 不再记 */
     @Synchronized
     fun markSeen(list: List<AppNotice>) {
-        val map = markAllSeen(list)
+        val map = markAllSeen(_seen.value, list)
         kv.encode(KEY_SEEN, JsonUtil.toJson(map))
         _seen.value = map
         _unseen.value = hasUnseen(_notices.value, map)
@@ -204,8 +205,20 @@ object FatbeeAppNotices {
 
     internal fun hasUnseen(list: List<AppNotice>, seen: Map<String, Int>): Boolean = list.any { mark(it, seen) != Mark.SEEN }
 
-    internal fun markAllSeen(list: List<AppNotice>): Map<String, Int> =
-        list.groupBy { it.id }.map { (id, items) -> key(id) to items.maxOf { it.rev } }.toMap()
+    /**
+     * 打开页面：列表里每条记成“看过这一版”。以前的记录也留着：面板临时回 404（关了再开、正在部署）
+     * 时打开过页面，公告回来后不会全部又变成“新”。最多留 [MAX_SEEN] 条，先留列表里的，再留编号大的。
+     */
+    internal fun markAllSeen(previous: Map<String, Int>, list: List<AppNotice>): Map<String, Int> {
+        val out = previous.toMutableMap()
+        list.groupBy { it.id }.forEach { (id, items) -> out[key(id)] = items.maxOf { it.rev } }
+        if (out.size <= MAX_SEEN) return out
+        val current = list.map { key(it.id) }.toSet()
+        return out.entries
+            .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.key in current }.thenByDescending { it.key.toLongOrNull() ?: 0L })
+            .take(MAX_SEEN)
+            .associate { it.key to it.value }
+    }
 
     internal fun decodeSeen(text: String?): Map<String, Int> {
         if (text.isNullOrBlank()) return emptyMap()
