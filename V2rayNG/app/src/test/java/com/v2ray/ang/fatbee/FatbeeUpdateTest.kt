@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import java.io.File
 
 class FatbeeUpdateTest {
@@ -57,6 +58,19 @@ class FatbeeUpdateTest {
         }
         // 连备用地址都不是 https（官网地址没配好）：整个文件不认
         assertNull(FatbeeUpdate.parseFile("""{"versionCode": 8, "versionName": "1.3.0"}""", "/download/android"))
+    }
+
+    @Test
+    fun apkAddressForOneTapUpdates() {
+        val v = parse("""{"versionCode": 8, "versionName": "1.3.0", "apk": " https://example.test/downloads/FatBeeProxy-1.3.0.apk "}""")!!
+        assertEquals("https://example.test/downloads/FatBeeProxy-1.3.0.apk", v.apkUrl)
+        // 没写、不是 https、不是 .apk：当没写（升级时从下载页地址找安装包）
+        assertNull(parse("""{"versionCode": 8, "versionName": "1.3.0"}""")!!.apkUrl)
+        for (bad in listOf("http://example.test/a.apk", "https://example.test/download/android", "javascript:a.apk", "")) {
+            assertNull(parse("""{"versionCode": 8, "versionName": "1.3.0", "apk": "$bad"}""")!!.apkUrl, bad)
+        }
+        // 1.2.1 时的旧文件没有 apk 这一项，照样能读
+        assertNotNull(parse("""{"versionCode": 7, "versionName": "1.2.1", "url": "https://example.test/dl", "force": false}"""))
     }
 
     @Test
@@ -153,5 +167,11 @@ class FatbeeUpdateTest {
         assertFalse(v.notesZh.isNullOrBlank(), "要写中文更新说明")
         assertFalse(v.notesEn.isNullOrBlank(), "要写英文更新说明")
         assertFalse(v.force, "现在不做强制更新")
+        // 一键升级从 apk 这一项下载，旁边要放同名的 .sha256（见 fatbee-release/README.md）
+        assertEquals(
+            "${FatbeeConfig.WEBSITE_URL}/downloads/FatBeeProxy-${BuildConfig.VERSION_NAME}.apk", v.apkUrl,
+            "版本文件的 apk 要写这一版安装包在官网上的地址",
+        )
+        assertTrue(FatbeeUpdater.allowedUrl(v.apkUrl!!.toHttpUrl(), FatbeeUpdater.allowedDomain()))
     }
 }

@@ -18,3 +18,16 @@ CODE="$(curl -sSL -o "$TMP/got.apk" -w '%{http_code}' "$SITE/download/android")"
 A="$(shasum -a 256 "$APK" | cut -d' ' -f1)"; B="$(shasum -a 256 "$TMP/got.apk" | cut -d' ' -f1)"
 [ "$A" = "$B" ] || fail "官网下到的安装包跟本机的不一样（本机 $A，官网 $B）"
 echo "✓ 安装包一致：$(wc -c < "$TMP/got.apk" | tr -d ' ') 字节，SHA-256 $A"
+
+# 1.3.0 起：版本文件里的 apk 地址要能下到同一个包，旁边的 .sha256 要对得上（一键升级靠它）
+APKURL="$(sed -n 's/.*"apk": *"\([^"]*\)".*/\1/p' "$HERE/android-version.json")"
+if [ -n "$APKURL" ]; then
+  C="$(curl -sS -o "$TMP/direct.apk" -w '%{http_code}' "$APKURL")"
+  [ "$C" = "200" ] || fail "版本文件里的 apk 地址返回 $C：$APKURL"
+  D="$(shasum -a 256 "$TMP/direct.apk" | cut -d' ' -f1)"
+  [ "$A" = "$D" ] || fail "apk 地址下到的安装包跟本机的不一样（$APKURL）"
+  curl -fsS -o "$TMP/sum" "$APKURL.sha256" || fail "读不到校验文件 $APKURL.sha256"
+  S="$(tr -s ' \t*' '\n\n\n' < "$TMP/sum" | grep -iE '^[0-9a-f]{64}$' | head -1 | tr 'A-F' 'a-f')"
+  [ "$S" = "$A" ] || fail "校验文件里的值（$S）跟安装包（$A）对不上"
+  echo "✓ 一键升级地址和 .sha256 校验文件都对：$APKURL"
+fi

@@ -1,8 +1,9 @@
 {
-  "versionCode": 7,
-  "versionName": "1.2.1",
+  "versionCode": 8,
+  "versionName": "1.3.0",
   "url": "https://fatbeecloud.com/download/android",
-  "notes_zh": "1. 以后有新版本，App 会在这里提醒你，也可以在“我的 → 检查更新”里自己查。\n2. 试用会员的线路页更清爽，想要更多线路可以直接升级。\n3. 新增“不走 VPN 的网站”：在“我的 → 连接模式”里添加想直接连接的网站。",
-  "notes_en": "1. The app now tells you when a new version is out. You can also check under Me → Check for updates.\n2. A cleaner server list for trial members, with a direct way to upgrade for more servers.\n3. New: sites that bypass the VPN. Add them under Me → Connection mode.",
+  "apk": "https://fatbeecloud.com/downloads/FatBeeProxy-1.3.0.apk",
+  "notes_zh": "1. 以后升级更省事：点“立即升级”，App 自己下载新版并核对安全，再点“安装”就好，登录不会丢。\n2. “我的”里新增“今日促销/公告”，有新的活动或通知会亮红点。",
+  "notes_en": "1. Easier updates: tap Update now and the app downloads and checks the new version. Then just tap Install. You stay signed in.\n2. New: Deals & news under Me, with a red dot when there is something new.",
   "force": false
 }

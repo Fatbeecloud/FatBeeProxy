@@ -85,8 +85,6 @@
     <string name="fatbee_warn_low_traffic">Only %1$s of data left.</string>
     <string name="fatbee_renew_now">Renew</string>
     <string name="fatbee_update_title">New version %1$s</string>
-    <string name="fatbee_update_body">You have %1$s. Tap Download to open the official download page in your browser. The new installer updates in place and keeps you signed in.</string>
-    <string name="fatbee_update_download">Download</string>
     <string name="fatbee_update_later">Later</string>
     <string name="fatbee_update_check">Check for updates</string>
     <string name="fatbee_update_checking">Checking…</string>
@@ -261,4 +259,33 @@
     <string name="fatbee_direct_empty">No sites added yet.</string>
     <string name="fatbee_direct_bad">That doesn\'t look like a site. Enter something like example.com or an IP.</string>
     <string name="fatbee_direct_full">You can add up to %1$d sites.</string>
+    <!-- 一键升级、今日促销/公告（2026-12-14） -->
+    <string name="fatbee_update_found">New version %1$s</string>
+    <string name="fatbee_update_now">Update now</string>
+    <string name="fatbee_update_how">Tap Update now and the app downloads the new version. When Android asks, tap Install. You stay signed in.</string>
+    <string name="fatbee_update_how_unknown"> The first time, Android asks you to allow installing unknown apps from this app: turn it on, go back, and tap Install.</string>
+    <string name="fatbee_update_current">You have %1$s.</string>
+    <string name="fatbee_update_downloading">Downloading %1$s</string>
+    <string name="fatbee_update_cancel">Cancel</string>
+    <string name="fatbee_update_verifying">Checking the download…</string>
+    <string name="fatbee_update_ready_title">%1$s is ready to install</string>
+    <string name="fatbee_update_ready_text">Tap Install in the Android window. If Android first asks about unknown apps, tap Settings, turn on Allow from this source, then go back and tap Install.</string>
+    <string name="fatbee_update_install">Install</string>
+    <string name="fatbee_update_failed_title">Couldn\'t update in the app</string>
+    <string name="fatbee_update_failed_site">We opened the download page in your browser. You can get the new version there.</string>
+    <string name="fatbee_update_open_site">Open download page</string>
+    <string name="fatbee_update_fail_address">The download link for the new version isn\'t on our website.</string>
+    <string name="fatbee_update_fail_download">The download didn\'t finish. The network may be unstable.</string>
+    <string name="fatbee_update_fail_checksum">The downloaded file failed the safety check, so it wasn\'t installed.</string>
+    <string name="fatbee_update_fail_apk">The downloaded file isn\'t an installer for this app.</string>
+    <string name="fatbee_update_fail_not_newer">The installer on our website isn\'t the new version yet. Please try again later.</string>
+    <string name="fatbee_update_fail_signature">The installer\'s signature doesn\'t match the app on this phone, so it can\'t be installed.</string>
+    <string name="fatbee_update_fail_install">Couldn\'t open the Android installer.</string>
+    <string name="fatbee_app_notices">Deals &amp; news</string>
+    <string name="fatbee_app_notices_new_sub">New deals or news</string>
+    <string name="fatbee_app_notices_empty">No deals or news right now</string>
+    <string name="fatbee_app_notices_loading">Refreshing…</string>
+    <string name="fatbee_app_notices_new">New</string>
+    <string name="fatbee_app_notices_updated">Updated</string>
+    <string name="fatbee_app_notices_updated_at">Updated %1$s</string>
 </resources>

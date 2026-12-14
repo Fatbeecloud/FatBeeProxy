@@ -84,8 +84,6 @@
     <string name="fatbee_warn_low_traffic">流量只剩 %1$s 了。</string>
     <string name="fatbee_renew_now">去续费</string>
     <string name="fatbee_update_title">有新版本 %1$s</string>
-    <string name="fatbee_update_body">当前版本 %1$s。点“去下载”会用浏览器打开官网下载新版安装包，装好后直接覆盖旧版，不用重新登录。</string>
-    <string name="fatbee_update_download">去下载</string>
     <string name="fatbee_update_later">稍后</string>
     <string name="fatbee_update_check">检查更新</string>
     <string name="fatbee_update_checking">检查中…</string>
@@ -260,4 +258,33 @@
     <string name="fatbee_direct_empty">还没有添加网站。</string>
     <string name="fatbee_direct_bad">看不懂这个网址，请填像 example.com 这样的网址或 IP。</string>
     <string name="fatbee_direct_full">最多添加 %1$d 个网站。</string>
+    <!-- 一键升级、今日促销/公告（2026-12-14） -->
+    <string name="fatbee_update_found">发现新版本 %1$s</string>
+    <string name="fatbee_update_now">立即升级</string>
+    <string name="fatbee_update_how">点“立即升级”，App 会自己下载新版，下好后在系统弹窗里点“安装”，登录不会丢。</string>
+    <string name="fatbee_update_how_unknown">第一次升级时手机会先问能不能“安装未知应用”：打开开关，再返回点“安装”。</string>
+    <string name="fatbee_update_current">当前版本 %1$s</string>
+    <string name="fatbee_update_downloading">正在下载 %1$s</string>
+    <string name="fatbee_update_cancel">取消</string>
+    <string name="fatbee_update_verifying">正在核对安装包…</string>
+    <string name="fatbee_update_ready_title">%1$s 下载好了</string>
+    <string name="fatbee_update_ready_text">请在系统弹出的窗口里点“安装”。如果先看到“安装未知应用”的提示：点“设置”，打开“允许来自此来源的应用”，再返回点“安装”。</string>
+    <string name="fatbee_update_install">安装</string>
+    <string name="fatbee_update_failed_title">没能自动升级</string>
+    <string name="fatbee_update_failed_site">已经用浏览器打开官网下载页，可以在那里下载新版。</string>
+    <string name="fatbee_update_open_site">打开官网下载页</string>
+    <string name="fatbee_update_fail_address">新版本的下载地址不在官网上。</string>
+    <string name="fatbee_update_fail_download">下载没有完成，可能是网络不稳定。</string>
+    <string name="fatbee_update_fail_checksum">下载的文件没通过安全核对，没有安装。</string>
+    <string name="fatbee_update_fail_apk">下载的不是本 App 的安装包。</string>
+    <string name="fatbee_update_fail_not_newer">官网上的安装包还不是新版本，请稍后再试。</string>
+    <string name="fatbee_update_fail_signature">安装包的签名和手机上的不一样，装不上。</string>
+    <string name="fatbee_update_fail_install">打不开手机的安装界面。</string>
+    <string name="fatbee_app_notices">今日促销/公告</string>
+    <string name="fatbee_app_notices_new_sub">有新的促销或公告</string>
+    <string name="fatbee_app_notices_empty">现在没有新的促销或公告</string>
+    <string name="fatbee_app_notices_loading">正在刷新…</string>
+    <string name="fatbee_app_notices_new">新</string>
+    <string name="fatbee_app_notices_updated">有更新</string>
+    <string name="fatbee_app_notices_updated_at">更新于 %1$s</string>
 </resources>

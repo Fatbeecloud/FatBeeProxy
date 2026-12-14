@@ -76,6 +76,9 @@ object FatbeeSync {
             runCatching { FatbeeNews.saveVersion(XboardApi.getAndroidVersion(token)) }
                 .onFailure { LogUtil.e(AppConfig.TAG, "FatBee: version check failed", it) }
         }
+        // 今日促销/公告（面板“APP端公告”）：拿不到也不影响节点同步
+        runCatching { FatbeeAppNotices.refresh() }
+            .onFailure { LogUtil.e(AppConfig.TAG, "FatBee: app notices failed", it) }
 
         // 试用会员：再拿一份“套餐外的线路”（只有名字），线路页显示成灰色。拿不到就不显示
         FatbeePrefs.lockedServers.value =
@@ -101,6 +104,7 @@ object FatbeeSync {
         FatbeeSession.clear()
         FatbeePrefs.lockedServers.value = emptyList()
         FatbeeTickets.clear()
+        FatbeeAppNotices.clear()
     }
 
     /** App 自己管理的那一条订阅：没有就新建，有就更新链接（面板重置订阅后链接会变） */

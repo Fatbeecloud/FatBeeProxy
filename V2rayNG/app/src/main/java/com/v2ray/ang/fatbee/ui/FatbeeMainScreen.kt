@@ -200,6 +200,8 @@ internal fun FatbeeMainContent(
     val seenId by FatbeeNews.seenId.collectAsState()
     val update by FatbeeNews.update.collectAsState()
     val unreadTickets by com.v2ray.ang.fatbee.FatbeeTickets.unread.collectAsState()
+    val noticesUnseen by com.v2ray.ang.fatbee.FatbeeAppNotices.unseen.collectAsState()
+    val updater by com.v2ray.ang.fatbee.FatbeeUpdater.state.collectAsState()
     var noticeDialog by remember { mutableStateOf<Notice?>(null) }
     var noticeList by remember { mutableStateOf(false) }
     var updateDialog by remember { mutableStateOf<AppVersion?>(null) }
@@ -223,9 +225,15 @@ internal fun FatbeeMainContent(
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    // 打开 App、回到 App 时去官网读一次版本文件（几小时内只读一次）。读不到就算了，不提示也不影响连接
+    // 打开 App、回到 App 时去官网读一次版本文件（几小时内只读一次）。读不到就算了，不提示也不影响连接。
+    // “今日促销/公告”也在这时拉一次（1 分钟内只拉一次）
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         scope.launch(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeUpdate.autoCheck() } }
+        scope.launch(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeAppNotices.autoRefresh() } }
+    }
+    // 上次一键升级下载的安装包：已经装上新版了就删掉（约 70 MB）
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeUpdater.cleanUp(context) } }
     }
 
     // 套餐到期或流量用完：进哪一页都弹窗，点“好的”打开 App 里的购买页（购买页是另一个页面，那里不会弹）
@@ -304,6 +312,11 @@ internal fun FatbeeMainContent(
                                 androidx.compose.material3.BadgedBox(badge = {
                                     androidx.compose.material3.Badge(containerColor = Bad, contentColor = Color.White) { Text(unreadTickets.size.toString()) }
                                 }) { Icon(painterResource(icon), contentDescription = null) }
+                            } else if (t == FbTab.Me && noticesUnseen) {
+                                // “今日促销/公告”有没看过的：“我的”上一个小红点
+                                androidx.compose.material3.BadgedBox(badge = {
+                                    androidx.compose.material3.Badge(containerColor = Bad)
+                                }) { Icon(painterResource(icon), contentDescription = null) }
                             } else {
                                 Icon(painterResource(icon), contentDescription = null)
                             }
@@ -351,6 +364,7 @@ internal fun FatbeeMainContent(
 
                 FbTab.Me -> MeTab(
                     info = info, isRunning = uiState.isRunning, update = update, unreadTickets = unreadTickets.isNotEmpty(),
+                    noticesUnseen = noticesUnseen,
                     onUpdate = { updateDialog = it }, onOpen = onOpen, onLogout = onLogout,
                 )
             }
@@ -382,7 +396,20 @@ internal fun FatbeeMainContent(
             onDismiss = { noticeList = false },
         )
     }
-    updateDialog?.let { v -> UpdateDialog(v, onDismiss = { updateDialog = null }) }
+    // 升级弹窗：会员点了（或者自动弹出）就显示；下载中、下好了、失败了也一直显示，直到会员关掉
+    val upgrading = when (val st = updater) {
+        is com.v2ray.ang.fatbee.FatbeeUpdater.State.Downloading -> st.version
+        is com.v2ray.ang.fatbee.FatbeeUpdater.State.Verifying -> st.version
+        is com.v2ray.ang.fatbee.FatbeeUpdater.State.Ready -> st.version
+        is com.v2ray.ang.fatbee.FatbeeUpdater.State.Failed -> st.version
+        com.v2ray.ang.fatbee.FatbeeUpdater.State.Idle -> null
+    }
+    (upgrading ?: updateDialog)?.let { v ->
+        UpdateDialog(v, updater, onDismiss = {
+            com.v2ray.ang.fatbee.FatbeeUpdater.dismiss()
+            updateDialog = null
+        })
+    }
 }
 
 // ============================== 首页 ==============================
@@ -773,36 +800,138 @@ private fun NoticeListDialog(notices: List<Notice>, onOpen: (Notice) -> Unit, on
 }
 
 @Composable
-private fun UpdateDialog(v: AppVersion, onDismiss: () -> Unit) {
+private fun UpdateDialog(v: AppVersion, state: com.v2ray.ang.fatbee.FatbeeUpdater.State, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.fatbee_update_title, v.version), fontWeight = FontWeight.Bold) },
-        text = {
-            // 更新说明是官网版本文件里写的（跟着 App 的语言挑中文或英文）；面板来的版本没有说明
-            val notes = com.v2ray.ang.fatbee.FatbeeUpdate.notesFor(v)
-            Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
-                if (notes != null) {
-                    Text(notes, fontSize = 14.sp, lineHeight = 21.sp)
-                    Spacer(Modifier.height(10.dp))
+    val updater = com.v2ray.ang.fatbee.FatbeeUpdater
+    // 下好了：自动调起一次系统安装界面；失败了：自动用浏览器打开一次官网下载页
+    LaunchedEffect(state) {
+        when (state) {
+            is com.v2ray.ang.fatbee.FatbeeUpdater.State.Ready -> if (!state.launched) {
+                updater.markLaunched()
+                if (!updater.install(context, state.file)) updater.installFailed()
+            }
+            is com.v2ray.ang.fatbee.FatbeeUpdater.State.Failed -> if (!state.browserOpened) {
+                updater.markBrowserOpened()
+                com.v2ray.ang.fatbee.FatbeeUpdate.openDownload(context, state.version)
+            }
+            else -> Unit
+        }
+    }
+    val plain = MaterialTheme.colorScheme.onSurface
+    when (state) {
+        com.v2ray.ang.fatbee.FatbeeUpdater.State.Idle -> AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.fatbee_update_found, v.version), fontWeight = FontWeight.Bold) },
+            text = {
+                // 更新说明是官网版本文件里写的（跟着 App 的语言挑中文或英文）；面板来的版本没有说明
+                val notes = com.v2ray.ang.fatbee.FatbeeUpdate.notesFor(v)
+                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                    if (notes != null) {
+                        Text(notes, fontSize = 14.sp, lineHeight = 21.sp)
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    // 怎么点：一两句话。已经允许过“安装未知应用”的就不说第二句
+                    val how = stringResource(R.string.fatbee_update_how) +
+                        if (com.v2ray.ang.fatbee.FatbeeUpdater.canInstall(context)) "" else stringResource(R.string.fatbee_update_how_unknown)
+                    Text(how, fontSize = 13.sp, lineHeight = 19.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        stringResource(R.string.fatbee_update_current, BuildConfig.VERSION_NAME),
+                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { updater.start(context, v) },
+                    colors = ButtonDefaults.buttonColors(containerColor = Honey, contentColor = Ink),
+                ) { Text(stringResource(R.string.fatbee_update_now), fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.fatbee_update_later), color = plain) }
+            },
+        )
+
+        is com.v2ray.ang.fatbee.FatbeeUpdater.State.Downloading -> AlertDialog(
+            onDismissRequest = {},   // 下载中点外面不关，要点“取消”
+            title = { Text(stringResource(R.string.fatbee_update_downloading, state.version.version), fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    val total = state.total
+                    if (total != null && total > 0) {
+                        LinearProgressIndicator(
+                            progress = { (state.done.toFloat() / total).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth(), color = Honey,
+                        )
+                    } else {
+                        LinearProgressIndicator(Modifier.fillMaxWidth(), color = Honey)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        if (total != null && total > 0) "${mb(state.done)} / ${mb(total)}" else mb(state.done),
+                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { updater.cancel() }) { Text(stringResource(R.string.fatbee_update_cancel), color = plain) }
+            },
+        )
+
+        is com.v2ray.ang.fatbee.FatbeeUpdater.State.Verifying -> AlertDialog(
+            onDismissRequest = {},
+            title = { Text(stringResource(R.string.fatbee_update_verifying), fontWeight = FontWeight.Bold) },
+            text = { LinearProgressIndicator(Modifier.fillMaxWidth(), color = Honey) },
+            confirmButton = {},
+        )
+
+        is com.v2ray.ang.fatbee.FatbeeUpdater.State.Ready -> AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.fatbee_update_ready_title, state.version.version), fontWeight = FontWeight.Bold) },
+            text = { Text(stringResource(R.string.fatbee_update_ready_text), fontSize = 14.sp, lineHeight = 21.sp) },
+            confirmButton = {
+                Button(
+                    onClick = { if (!updater.install(context, state.file)) updater.installFailed() },
+                    colors = ButtonDefaults.buttonColors(containerColor = Honey, contentColor = Ink),
+                ) { Text(stringResource(R.string.fatbee_update_install), fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.fatbee_close), color = plain) }
+            },
+        )
+
+        is com.v2ray.ang.fatbee.FatbeeUpdater.State.Failed -> AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.fatbee_update_failed_title), fontWeight = FontWeight.Bold) },
+            text = {
                 Text(
-                    stringResource(R.string.fatbee_update_body, BuildConfig.VERSION_NAME),
-                    fontSize = if (notes != null) 12.sp else 14.sp,
-                    color = if (notes != null) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+                    stringResource(updateFailureText(state.failure)) + "\n" + stringResource(R.string.fatbee_update_failed_site),
+                    fontSize = 14.sp, lineHeight = 21.sp,
                 )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { com.v2ray.ang.fatbee.FatbeeUpdate.openDownload(context, v); onDismiss() }) {
-                Text(stringResource(R.string.fatbee_update_download), color = Ink, fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.fatbee_update_later), color = MaterialTheme.colorScheme.onSurface) }
-        },
-    )
+            },
+            confirmButton = {
+                TextButton(onClick = { com.v2ray.ang.fatbee.FatbeeUpdate.openDownload(context, state.version) }) {
+                    Text(stringResource(R.string.fatbee_update_open_site), color = Ink, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.fatbee_close), color = plain) }
+            },
+        )
+    }
 }
+
+private fun updateFailureText(f: com.v2ray.ang.fatbee.FatbeeUpdater.Failure): Int = when (f) {
+    com.v2ray.ang.fatbee.FatbeeUpdater.Failure.BAD_ADDRESS -> R.string.fatbee_update_fail_address
+    com.v2ray.ang.fatbee.FatbeeUpdater.Failure.DOWNLOAD -> R.string.fatbee_update_fail_download
+    com.v2ray.ang.fatbee.FatbeeUpdater.Failure.CHECKSUM -> R.string.fatbee_update_fail_checksum
+    com.v2ray.ang.fatbee.FatbeeUpdater.Failure.BAD_APK -> R.string.fatbee_update_fail_apk
+    com.v2ray.ang.fatbee.FatbeeUpdater.Failure.NOT_NEWER -> R.string.fatbee_update_fail_not_newer
+    com.v2ray.ang.fatbee.FatbeeUpdater.Failure.SIGNATURE -> R.string.fatbee_update_fail_signature
+    com.v2ray.ang.fatbee.FatbeeUpdater.Failure.INSTALL -> R.string.fatbee_update_fail_install
+}
+
+private fun mb(bytes: Long): String = String.format(Locale.ROOT, "%.1f MB", bytes / 1048576.0)
 
 @Composable
 private fun ConnectButton(isRunning: Boolean, pending: Boolean, onClick: () -> Unit) {
@@ -1160,6 +1289,7 @@ private fun MeTab(
     isRunning: Boolean,
     update: AppVersion?,
     unreadTickets: Boolean,
+    noticesUnseen: Boolean,
     onUpdate: (AppVersion) -> Unit,
     onOpen: (FbScreen) -> Unit,
     onLogout: () -> Unit,
@@ -1207,6 +1337,13 @@ private fun MeTab(
             }
         }
         Card(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+            // 今日促销/公告（站长 12-14 要的）：站长在后台“APP端公告”里发给安卓的消息；有没看过或改过的就出红点
+            MeLine(
+                "🎁 " + stringResource(R.string.fatbee_app_notices), "›",
+                subtitle = if (noticesUnseen) stringResource(R.string.fatbee_app_notices_new_sub) else null,
+                dot = noticesUnseen,
+            ) { com.v2ray.ang.fatbee.AppNoticesActivity.open(context) }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             MeLine(stringResource(R.string.fatbee_buy), "›") { BuyActivity.open(context) }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             MeLine(stringResource(R.string.fatbee_my_orders), "↗") { FatbeeWeb.openMemberPage(context, scope, "order") }

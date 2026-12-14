@@ -22,6 +22,8 @@ import kotlinx.coroutines.launch
  * 不连面板、不连任何线路。打开方式（adb）：
  *   am start -n com.fatbeecloud.app.debug/com.v2ray.ang.fatbee.DemoMainActivity --es scene <场景>
  * 场景：normal 正常 / low 流量不到一成 / testing 测速中 / tested 测完 / expired 到期 / nodata 流量用完 / trial 试用 / autopick 首次自动选线路
+ * 加 --es mock http://10.0.2.2:8765：“今日促销/公告”和一键升级改连电脑上的假面板 / 假官网
+ * （fatbee-release/mock-server.py），用来真点一遍公告页、升级弹窗、下载和核对。
  */
 class DemoMainActivity : BaseComponentActivity() {
 
@@ -65,6 +67,10 @@ class DemoMainActivity : BaseComponentActivity() {
             TicketActivity.demoNext = true
             // --ez unread true：摆出“客服回复了工单”的红点
             FatbeeTickets.demoUnread(if (intent.getBooleanExtra("unread", false)) setOf(101L) else emptySet())
+            intent.getStringExtra("mock")?.let {
+                FatbeeAppNotices.debugPanel = it
+                FatbeeUpdate.debugSite = it
+            }
             FatbeePrefs.autoPickPending = scene == "autopick"
             FatbeePrefs.syncDone.value = scene == "autopick"
             true

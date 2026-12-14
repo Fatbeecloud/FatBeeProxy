@@ -106,7 +106,6 @@ data class GuestConfig(
     val captchaInApp: Boolean get() = captchaType == "turnstile" || captchaType == "pow"
 }
 
-/** 面板后台填的安卓版本号和下载地址 */
 /**
  * 一个可以下载的 App 版本。面板后台只给版本号和地址；官网的版本文件（FatbeeUpdate）还带内部版本号和更新说明。
  * 后面几项可以没有（旧版本存在手机里的记录、面板来的都没有），所以给了默认值、说明可以是 null。
@@ -119,6 +118,11 @@ data class AppVersion(
     val notesEn: String? = null,
     /** 强制更新：现在不做，字段先留着，读出来不使用 */
     val force: Boolean = false,
+    /**
+     * 安装包本身的地址（官网版本文件 1.3.0 起的 apk 字段），一键升级从这里下载、旁边的 .sha256 核对。
+     * 没有的话（旧文件、面板来的版本）一键升级就从 downloadUrl 跟着跳转找安装包。
+     */
+    val apkUrl: String? = null,
 )
 
 /**
