@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.extension.toast
+import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.ui.base.BaseComponentActivity
 
 /**
@@ -65,7 +66,7 @@ class FeatureActivity : BaseComponentActivity() {
 
     companion object {
         /** 这一页里的功能，按顺序。全被后台关掉时“我的”页不显示入口 */
-        val LISTED = listOf(Feature.AUTO_START, Feature.AUTO_CONNECT, Feature.FAILOVER, Feature.KILL_SWITCH)
+        val LISTED = listOf(Feature.AUTO_START, Feature.AUTO_CONNECT, Feature.FAILOVER, Feature.KILL_SWITCH, Feature.TRAY_SPEED)
         private const val EXTRA_PAGE = "fatbee_feature_page"
     }
 
@@ -100,6 +101,8 @@ class FeatureActivity : BaseComponentActivity() {
     private fun set(feature: Feature, on: Boolean) {
         FatbeeFeatures.choose(feature, on)
         changed++
+        // 网速要连接时就开始统计：返回“我的”时，正在连接的话会重连一次（跟高级设置里改开关一样）
+        if (feature == Feature.TRAY_SPEED) SettingsChangeManager.makeRestartService()
     }
 
     /** 开机启动、自动连接要以前允许过 VPN 连接才能自己连上：没允许过就现在问，不允许就不打开开关 */
@@ -148,6 +151,7 @@ private fun builtIn(f: Feature): Pair<Int, Int> = when (f) {
     Feature.AUTO_CONNECT -> R.string.fatbee_auto_connect to R.string.fatbee_auto_connect_desc
     Feature.FAILOVER -> R.string.fatbee_failover to R.string.fatbee_failover_desc
     Feature.KILL_SWITCH -> R.string.fatbee_kill_switch to R.string.fatbee_kill_switch_desc
+    Feature.TRAY_SPEED -> R.string.fatbee_tray_speed to R.string.fatbee_tray_speed_desc
     else -> R.string.fatbee_features to R.string.fatbee_features_desc
 }
 

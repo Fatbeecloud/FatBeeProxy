@@ -16,6 +16,8 @@ import com.v2ray.ang.core.CoreServiceManager
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.toSpeedString
+import com.v2ray.ang.fatbee.FatbeeFeatures
+import com.v2ray.ang.fatbee.Feature
 import com.v2ray.ang.helper.NotificationHelper
 import com.v2ray.ang.ui.main.MainActivity
 import com.v2ray.ang.util.LogUtil
@@ -24,7 +26,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlin.math.min
 
 object NotificationManager {
     private const val NOTIFICATION_ID = 1
@@ -44,15 +45,21 @@ object NotificationManager {
      * @param currentConfig The current profile configuration.
      */
     fun startSpeedNotification() {
-        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) != true) return
+        // fatbee: 跟“更多功能”里的开关走（后台能关掉、能改初始值）
+        if (!FatbeeFeatures.isOn(Feature.TRAY_SPEED)) return
         if (speedNotificationJob != null || CoreServiceManager.isRunning() == false) return
 
         var lastZeroSpeed = false
 
         speedNotificationJob = CoroutineScope(Dispatchers.IO).launch {
-            while (isActive) {
+            while (isActive && FatbeeFeatures.isOn(Feature.TRAY_SPEED)) {
                 lastZeroSpeed = updateSpeedNotificationOnce(lastZeroSpeed)
                 delay(QUERY_INTERVAL_MS)
+            }
+            // fatbee: 连着的时候开关被关掉了：把网速那行字清掉
+            if (isActive) {
+                speedNotificationJob = null
+                updateNotification("", 0, 0)
             }
         }
     }
@@ -205,23 +212,6 @@ object NotificationManager {
     }
 
     /**
-     * Appends the speed string to the given text.
-     * @param text The text to append to.
-     * @param name The name of the tag.
-     * @param up The uplink speed.
-     * @param down The downlink speed.
-     */
-    private fun appendSpeedString(text: StringBuilder, name: String?, up: Double, down: Double) {
-        var n = name ?: "no tag"
-        n = n.take(min(n.length, 6))
-        text.append(n)
-        for (i in n.length..6 step 2) {
-            text.append("\t")
-        }
-        text.append("•  ${up.toLong().toSpeedString()}↑  ${down.toLong().toSpeedString()}↓\n")
-    }
-
-    /**
      * Updates the speed notification once.
      * Queries traffic stats, separates proxy and direct, and updates the notification.
      * @param lastZeroSpeed The previous zero speed state.
@@ -267,19 +257,12 @@ object NotificationManager {
         val directTotal = directUplink + directDownlink
         val zeroSpeed = proxyTotal + directTotal == 0L
         if (!zeroSpeed || !lastZeroSpeed) {
-            val text = StringBuilder()
-            appendSpeedString(
-                text, AppConfig.TAG_PROXY,
-                proxyUplink / sinceLastQueryInSeconds,
-                proxyDownlink / sinceLastQueryInSeconds
-            )
-
-            appendSpeedString(
-                text, AppConfig.TAG_DIRECT,
-                directUplink / sinceLastQueryInSeconds,
-                directDownlink / sinceLastQueryInSeconds
-            )
-            updateNotification(text.toString(), proxyTotal, directTotal)
+            // fatbee: 第一行是走线路的网速，展开后第二行是不走线路的（智能模式下的国内网站）
+            val service = getService() ?: return zeroSpeed
+            fun speed(bytes: Long) = (bytes / sinceLastQueryInSeconds).toLong().toSpeedString()
+            val text = service.getString(R.string.fatbee_speed_line, speed(proxyDownlink), speed(proxyUplink)) +
+                "\n" + service.getString(R.string.fatbee_speed_direct, speed(directDownlink), speed(directUplink))
+            updateNotification(text, proxyTotal, directTotal)
         }
         lastQueryTime = queryTime
         return zeroSpeed

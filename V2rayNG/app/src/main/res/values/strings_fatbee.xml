@@ -380,4 +380,12 @@
     <string name="fatbee_kill_switch_undo">Go to the same place and turn both switches off. If your phone suddenly has no internet, check here first.</string>
     <string name="fatbee_kill_switch_open">Open Android VPN settings</string>
     <string name="fatbee_kill_switch_no_page">This phone has no VPN settings page to open. Look for “VPN” in system settings.</string>
+
+    <!-- 1.4.0：通知栏网速；快捷开关和小组件 -->
+    <string name="fatbee_tray_speed">Speed in the notification</string>
+    <string name="fatbee_tray_speed_desc">Shows your live download and upload speed in the connection notification. If you are connected, it reconnects once to take effect.</string>
+    <string name="fatbee_speed_line">Line ↓ %1$s ↑ %2$s</string>
+    <string name="fatbee_speed_direct">Direct ↓ %1$s ↑ %2$s</string>
+    <string name="fatbee_toggle_login_first">Open the app and sign in first</string>
+    <string name="fatbee_toggle_open_first">Open the app and connect once first</string>
 </resources>

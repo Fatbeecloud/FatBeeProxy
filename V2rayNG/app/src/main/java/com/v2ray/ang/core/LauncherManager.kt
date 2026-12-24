@@ -9,6 +9,8 @@ import com.v2ray.ang.R
 import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.extension.toastError
+import com.v2ray.ang.fatbee.FatbeeAutoStart
+import com.v2ray.ang.fatbee.FatbeeSession
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.helper.MessageHelper
@@ -21,7 +23,17 @@ import com.v2ray.ang.util.Utils
 
 object LauncherManager {
 
+    /** Quick Settings tile and home screen widget. */
     fun startServiceFromToggle(context: Context): Boolean {
+        // fatbee: 快捷开关、小组件也按会员的流程走：没登录、没允许过 VPN 连接，都先请他打开软件
+        if (!FatbeeSession.isLoggedIn()) {
+            context.toast(R.string.fatbee_toggle_login_first)
+            return false
+        }
+        if (!FatbeeAutoStart.hasPermission(context)) {
+            context.toast(R.string.fatbee_toggle_open_first)
+            return false
+        }
         if (MmkvManager.getSelectServer().isNullOrEmpty()) {
             context.toast(R.string.app_tile_first_use)
             return false

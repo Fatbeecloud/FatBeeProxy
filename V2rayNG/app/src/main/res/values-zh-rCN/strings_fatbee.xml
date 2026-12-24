@@ -379,4 +379,12 @@
     <string name="fatbee_kill_switch_undo">到同一个地方把两个开关都关掉就恢复了。手机突然上不了网时，先来看这里。</string>
     <string name="fatbee_kill_switch_open">打开系统 VPN 设置</string>
     <string name="fatbee_kill_switch_no_page">这部手机打不开 VPN 设置页，请到系统设置里搜“VPN”</string>
+
+    <!-- 1.4.0：通知栏网速；快捷开关和小组件 -->
+    <string name="fatbee_tray_speed">通知栏显示网速</string>
+    <string name="fatbee_tray_speed_desc">在连接的通知里显示实时下载、上传速度。正在连接的话会重连一次才生效。</string>
+    <string name="fatbee_speed_line">线路 ↓ %1$s ↑ %2$s</string>
+    <string name="fatbee_speed_direct">直连 ↓ %1$s ↑ %2$s</string>
+    <string name="fatbee_toggle_login_first">请先打开软件登录</string>
+    <string name="fatbee_toggle_open_first">请先打开软件连接一次</string>
 </resources>
