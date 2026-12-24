@@ -11,11 +11,11 @@
 package com.v2ray.ang.fatbee
 
 import com.v2ray.ang.fatbee.FatbeeAutoStart.Verdict
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 /** 后台的功能开关、文字，和“什么情况下替会员自动连” */
 class FatbeeFeaturesTest {
@@ -32,17 +32,17 @@ class FatbeeFeaturesTest {
         assertFalse(c.show(Feature.FAILOVER))
         assertFalse(c.show(Feature.FAVORITES))
         assertTrue(c.show(Feature.TRAY_SPEED))
-        assertTrue("后台没写的功能照常显示", c.show(Feature.DIAGNOSTICS))
+        assertTrue(c.show(Feature.DIAGNOSTICS), "后台没写的功能照常显示")
     }
 
     @Test
     fun switchOrder() {
         val c = FatbeeFeatures.parse(sample)!!
-        assertTrue("没动过：用后台的初始值", c.isOn(Feature.AUTO_START, null))
-        assertFalse("会员关过：听会员的", c.isOn(Feature.AUTO_START, false))
+        assertTrue(c.isOn(Feature.AUTO_START, null), "没动过：用后台的初始值")
+        assertFalse(c.isOn(Feature.AUTO_START, false), "会员关过：听会员的")
         assertTrue(c.isOn(Feature.TRAY_SPEED, null))
-        assertFalse("后台关掉的功能，会员开着也停", c.isOn(Feature.FAILOVER, true))
-        assertFalse("后台没写：默认关", c.isOn(Feature.AUTO_CONNECT, null))
+        assertFalse(c.isOn(Feature.FAILOVER, true), "后台关掉的功能，会员开着也停")
+        assertFalse(c.isOn(Feature.AUTO_CONNECT, null), "后台没写：默认关")
         assertTrue(c.isOn(Feature.AUTO_CONNECT, true))
     }
 
@@ -57,7 +57,7 @@ class FatbeeFeaturesTest {
 
     @Test
     fun badAnswersMeanBuiltIn() {
-        listOf("", "<html>", "[]", "{}", """{"data":null}""", """{"data":[]}""").forEach { assertNull(it, FatbeeFeatures.parse(it)) }
+        listOf("", "<html>", "[]", "{}", """{"data":null}""", """{"data":[]}""").forEach { assertNull(FatbeeFeatures.parse(it), it) }
         // PHP 的空数组是 []，当成什么都没写
         val empty = FatbeeFeatures.parse("""{"data":{"features":[],"texts":[]}}""")!!
         Feature.entries.forEach {
@@ -68,10 +68,10 @@ class FatbeeFeaturesTest {
 
     @Test
     fun splitAppsPausedAndGivenBack() {
-        assertEquals("后台关掉：正在用的停掉", false, FatbeeFeatures.splitStep(show = false, on = true, paused = false))
+        assertEquals(false, FatbeeFeatures.splitStep(show = false, on = true, paused = false), "后台关掉：正在用的停掉")
         assertNull(FatbeeFeatures.splitStep(show = false, on = false, paused = true))
-        assertEquals("后台重新打开：还给会员", true, FatbeeFeatures.splitStep(show = true, on = false, paused = true))
-        assertNull("会员本来就没开：不替他开", FatbeeFeatures.splitStep(show = true, on = false, paused = false))
+        assertEquals(true, FatbeeFeatures.splitStep(show = true, on = false, paused = true), "后台重新打开：还给会员")
+        assertNull(FatbeeFeatures.splitStep(show = true, on = false, paused = false), "会员本来就没开：不替他开")
         assertNull(FatbeeFeatures.splitStep(show = true, on = true, paused = false))
     }
 
@@ -86,8 +86,8 @@ class FatbeeFeaturesTest {
         assertEquals(Verdict.OFF, decide(on = false))
         assertEquals(Verdict.NOT_LOGGED_IN, decide(loggedIn = false))
         assertEquals(Verdict.NO_LINE, decide(hasLine = false))
-        assertEquals("没允许过就不连，也不突然弹询问框", Verdict.NO_PERMISSION, decide(hasPermission = false))
-        assertEquals("已经连着就不重复连", Verdict.ALREADY_RUNNING, decide(running = true))
+        assertEquals(Verdict.NO_PERMISSION, decide(hasPermission = false), "没允许过就不连，也不突然弹询问框")
+        assertEquals(Verdict.ALREADY_RUNNING, decide(running = true), "已经连着就不重复连")
         assertEquals(Verdict.NO_SERVICE, decide(usable = false))
     }
 
@@ -100,8 +100,8 @@ class FatbeeFeaturesTest {
         )
         assertTrue(FatbeeAutoStart.usable(null, now))
         assertTrue(FatbeeAutoStart.usable(info(now + 60, 5, 10), now))
-        assertFalse("到期", FatbeeAutoStart.usable(info(now, 5, 10), now))
-        assertFalse("流量用完", FatbeeAutoStart.usable(info(now + 60, 10, 10), now))
-        assertTrue("流量包会员没有到期日", FatbeeAutoStart.usable(info(null, 5, 10), now))
+        assertFalse(FatbeeAutoStart.usable(info(now, 5, 10), now), "到期")
+        assertFalse(FatbeeAutoStart.usable(info(now + 60, 10, 10), now), "流量用完")
+        assertTrue(FatbeeAutoStart.usable(info(null, 5, 10), now), "流量包会员没有到期日")
     }
 }

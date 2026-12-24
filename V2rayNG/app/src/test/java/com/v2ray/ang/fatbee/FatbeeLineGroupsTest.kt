@@ -10,10 +10,10 @@
  */
 package com.v2ray.ang.fatbee
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 /** 线路页的推荐分组：照面板给的来，名字完全一样才算 */
 class FatbeeLineGroupsTest {
@@ -29,19 +29,19 @@ class FatbeeLineGroupsTest {
     fun readsGroupsInPanelOrder() {
         val g = FatbeeLineGroups.parse(sample)!!
         assertEquals(listOf("telecom", "general", "mobile"), g.map { it.code })
-        assertEquals("重复的名字只留一个", listOf("香港 01", "东京 01"), g[0].lines)
-        assertEquals("没有名字的线路跳过", listOf("东京 01"), g[1].lines)
+        assertEquals(listOf("香港 01", "东京 01"), g[0].lines, "重复的名字只留一个")
+        assertEquals(listOf("东京 01"), g[1].lines, "没有名字的线路跳过")
         assertEquals("電信推薦", g[0].title.pick(FatbeeLang.Lang.ZH_TW))
-        assertNull("面板没写说明就不显示", g[0].desc.pick(FatbeeLang.Lang.ZH_CN))
-        assertNull("组名没写：用内置的", g[1].title.pick(FatbeeLang.Lang.ZH_CN))
+        assertNull(g[0].desc.pick(FatbeeLang.Lang.ZH_CN), "面板没写说明就不显示")
+        assertNull(g[1].title.pick(FatbeeLang.Lang.ZH_CN), "组名没写：用内置的")
     }
 
     @Test
     fun matchesExactNamesOnly() {
         val shown = FatbeeLineGroups.match(FatbeeLineGroups.parse(sample)!!, listOf("东京 01", "香港 01", "洛杉矶 01")) { it }
-        assertEquals("多一个空格也不算一样，整组对不上就不显示", listOf("telecom", "general"), shown.map { it.group.code })
-        assertEquals("组里的顺序照面板", listOf("香港 01", "东京 01"), shown[0].rows)
-        assertEquals("同一条线可以在几个组里", listOf("东京 01"), shown[1].rows)
+        assertEquals(listOf("telecom", "general"), shown.map { it.group.code }, "多一个空格也不算一样，整组对不上就不显示")
+        assertEquals(listOf("香港 01", "东京 01"), shown[0].rows, "组里的顺序照面板")
+        assertEquals(listOf("东京 01"), shown[1].rows, "同一条线可以在几个组里")
         assertTrue(FatbeeLineGroups.match(FatbeeLineGroups.parse(sample)!!, emptyList<String>()) { it }.isEmpty())
     }
 
@@ -49,14 +49,14 @@ class FatbeeLineGroupsTest {
     fun remembersPickedGroup() {
         val shown = FatbeeLineGroups.match(FatbeeLineGroups.parse(sample)!!, listOf("东京 01", "香港 01")) { it }
         assertEquals("general", FatbeeLineGroups.current(shown, "general")?.group?.code)
-        assertEquals("没选过：第一组", "telecom", FatbeeLineGroups.current(shown, null)?.group?.code)
-        assertEquals("选过的组没有了：第一组", "telecom", FatbeeLineGroups.current(shown, "unicom")?.group?.code)
+        assertEquals("telecom", FatbeeLineGroups.current(shown, null)?.group?.code, "没选过：第一组")
+        assertEquals("telecom", FatbeeLineGroups.current(shown, "unicom")?.group?.code, "选过的组没有了：第一组")
         assertNull(FatbeeLineGroups.current(emptyList<ShownGroup<String>>(), "telecom"))
     }
 
     @Test
     fun nothingToShow() {
         assertEquals(emptyList<LineGroup>(), FatbeeLineGroups.parse("""{"data":{"groups":[]}}"""))
-        listOf("", "<html>", "{}", """{"data":[]}""", """{"data":{}}""").forEach { assertNull(it, FatbeeLineGroups.parse(it)) }
+        listOf("", "<html>", "{}", """{"data":[]}""", """{"data":{}}""").forEach { assertNull(FatbeeLineGroups.parse(it), it) }
     }
 }
