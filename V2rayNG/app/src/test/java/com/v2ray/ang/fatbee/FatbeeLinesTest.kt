@@ -126,7 +126,9 @@ class FatbeeLinesTest {
     fun reconnectOnlyWhenTheLineItselfChanged() {
         val using = line("香港 01 🟢", "a.example.com")
         assertEquals(LineChange.NONE, FatbeeLines.changeOf(using, line("香港 改名 🔴", "a.example.com").apply { addedTime = 1L; subscriptionId = "x" }))
-        assertEquals(LineChange.PORT, FatbeeLines.changeOf(using, line("香港 01 🟢", "a.example.com", port = "20001")))
+        assertEquals(LineChange.PORT, FatbeeLines.changeOf(using, line("香港 01 🔴", "a.example.com", port = "20001")))
+        // 同一台服务器上的另一条线路，不能当成“只换了端口”
+        assertEquals(LineChange.OTHER, FatbeeLines.changeOf(using, line("香港 02 🟢", "a.example.com", port = "20001")))
         assertEquals(LineChange.OTHER, FatbeeLines.changeOf(using, line("香港 01 🟢", "a.example.com", password = "新的密钥")))
         assertEquals(LineChange.OTHER, FatbeeLines.changeOf(using, line("香港 01 🟢", "b.example.com")))
         assertEquals(LineChange.OTHER, FatbeeLines.changeOf(using, line("香港 01 🟢", "b.example.com", port = "20001")))

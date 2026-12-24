@@ -116,13 +116,13 @@ object FatbeeLines {
         return LineMark(p.remarks, id = digest("$place|${p.serverPort.orEmpty()}"), place = digest(place))
     }
 
-    /** 只看连接用得到的，名字和标记不算 */
+    /** 只看连接用得到的，只改了名字不算。同一台服务器上的两条线路可能只差端口：去掉标记后名字也一样，才当是同一条换了端口 */
     internal fun changeOf(using: ProfileItem, now: ProfileItem): LineChange {
         val a = using.duplicateIdentity()
         val b = now.duplicateIdentity()
         return when {
             a == b -> LineChange.NONE
-            a.copy(serverPort = b.serverPort) == b -> LineChange.PORT
+            a.copy(serverPort = b.serverPort) == b && plain(using.remarks) == plain(now.remarks) -> LineChange.PORT
             else -> LineChange.OTHER
         }
     }
