@@ -397,12 +397,12 @@
 
     <!-- 1.4.0：分应用 -->
     <string name="fatbee_split_enable">On</string>
-    <string name="fatbee_split_bypass">Checked apps stay off</string>
+    <string name="fatbee_split_bypass">Checked stay off</string>
     <string name="fatbee_split_state_off">Off: every app uses the line. Check an app to turn this on.</string>
     <string name="fatbee_split_state_none">No app is checked, so every app uses the line.</string>
     <string name="fatbee_split_state_bypass">Checked apps connect directly. All other apps use the line.</string>
     <string name="fatbee_split_state_only">Only checked apps use the line. All other apps connect directly.</string>
-    <string name="fatbee_split_info">“Checked apps stay off” on: checked apps connect directly and all others use the line.\n\nOff: only checked apps use the line and all others connect directly.\n\nIf you are connected, the app reconnects once when you leave this page.</string>
+    <string name="fatbee_split_info">“Checked stay off” on: checked apps connect directly and all others use the line.\n\nOff: only checked apps use the line and all others connect directly.\n\nIf you are connected, the app reconnects once when you leave this page.</string>
 
     <!-- 1.4.0：一键反馈问题 -->
     <string name="fatbee_diag">Report a problem</string>
