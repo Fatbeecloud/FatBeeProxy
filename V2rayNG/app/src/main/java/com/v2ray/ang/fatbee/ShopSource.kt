@@ -20,6 +20,8 @@ interface ShopSource {
     fun summary(): ShopSummary
     fun plans(): List<ShopPlan>
     fun layout(): BuyLayout?
+    /** 不过期流量包；没有在卖、面板太旧都是空的 */
+    fun dataPacks(): List<DataPack> = emptyList()
     /** 当前账号：套餐、到期、流量补充包（顺便刷新首页显示的信息） */
     fun account(): SubscribeInfo?
     fun quote(planId: Int, period: String, currency: String, promo: String, pack: String? = null, units: Int = 1): Quote
@@ -39,10 +41,11 @@ object RealShop : ShopSource {
     override fun summary() = FatbeeShop.summary()
     override fun plans() = FatbeeShop.plans()
     override fun layout() = FatbeeShop.layout()
+    override fun dataPacks() = FatbeeShop.dataPacks()
     override fun account(): SubscribeInfo? {
         val auth = FatbeeSession.authData ?: throw XboardException("Not signed in", 403)
         return try {
-            XboardApi.getSubscribe(auth).also { FatbeeSession.saveInfo(it) }
+            XboardApi.getSubscribe(auth).also { FatbeeSession.ifStill(auth) { FatbeeSession.saveInfo(it) } }
         } catch (e: IOException) {
             if (e is XboardException && e.isUnauthorized) throw e
             FatbeeSession.lastInfo()
@@ -77,9 +80,10 @@ object ShopLogic {
     /** 面板的付款方式里只留易支付的（payment 里带 epay，不分大小写） */
     fun epayOnly(methods: List<PayMethod>): List<PayMethod> = methods.filter { it.payment.contains("epay", ignoreCase = true) }
 
-    /** 能显示的币种：只有人民币，而且后台开了、有套餐定了价、有易支付可用（App 不用余额付） */
-    fun currencies(s: ShopSummary, cnyMethods: List<PayMethod>): List<String> {
-        val ok = "CNY" in s.currencies && s.prices.values.any { (it["CNY"]?.values?.any { v -> v > 0 }) == true } && epayOnly(cnyMethods).isNotEmpty()
+    /** 能显示的币种：只有人民币，而且后台开了、有套餐定了价（或有流量包在卖）、有易支付可用（App 不用余额付） */
+    fun currencies(s: ShopSummary, cnyMethods: List<PayMethod>, hasPacks: Boolean = false): List<String> {
+        val priced = hasPacks || s.prices.values.any { (it["CNY"]?.values?.any { v -> v > 0 }) == true }
+        val ok = "CNY" in s.currencies && priced && epayOnly(cnyMethods).isNotEmpty()
         return if (ok) listOf("CNY") else emptyList()
     }
 
@@ -95,8 +99,12 @@ object ShopLogic {
 
     data class Column(val tier: BuyLayout.Tier?, val plans: List<ShopPlan>)
 
+    /** 这个语言的界面上能出现的套餐：英文界面去掉“只在中文页显示”那几档的。会员正在用的（[mine]）总是留着，不然没法续费（和网页一样） */
+    fun plansFor(plans: List<ShopPlan>, layout: BuyLayout?, english: Boolean, mine: Int?): List<ShopPlan> =
+        if (!english) plans else plans.filter { it.id == mine || PackLogic.tierOf(it.id, it.groupId, layout)?.zhOnly != true }
+
     /**
-     * 套餐分档排列（和网页一样）：按后台“购买页”的档位分组，档里按流量从小到大、再按最低价；
+     * 套餐分档排列（和网页一样）：按后台“购买页”的档位分组（站长点名的套餐优先，再看权限组），档里按流量从小到大、再按最低价；
      * 不属于任何档的放最后；没设档位就一列按原顺序。只放这个币种有价格的套餐。
      */
     fun columns(plans: List<ShopPlan>, s: ShopSummary, currency: String, layout: BuyLayout?): List<Column> {
@@ -107,7 +115,8 @@ object ShopLogic {
         val cmp = compareBy<ShopPlan>({ it.transferGb == null || it.transferGb <= 0 }, { it.transferGb ?: Long.MAX_VALUE }, ::cheapest)
         val used = mutableSetOf<Int>()
         val cols = tiers.map { t ->
-            val ps = visible.filter { p -> p.id !in used && p.groupId != null && p.groupId in t.groups }.sortedWith(cmp)
+            val mine = visible.filter { p -> p.id !in used && PackLogic.tierOf(p.id, p.groupId, layout) === t }
+            val ps = if (layout?.manualOrder == true) mine else mine.sortedWith(cmp)
             used += ps.map { it.id }
             Column(t, ps)
         }.filter { it.plans.isNotEmpty() }

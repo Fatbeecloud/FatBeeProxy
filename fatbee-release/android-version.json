@@ -1,9 +1,9 @@
 {
-  "versionCode": 8,
-  "versionName": "1.3.0",
+  "versionCode": 9,
+  "versionName": "1.4.0",
   "url": "https://fatbeecloud.com/download/android",
-  "apk": "https://fatbeecloud.com/downloads/FatBeeProxy-1.3.0.apk",
-  "notes_zh": "1. 以后升级更省事：点“立即升级”，App 自己下载新版并核对安全，再点“安装”就好，登录不会丢。\n2. “我的”里新增“今日促销/公告”，有新的活动或通知会亮红点。",
-  "notes_en": "1. Easier updates: tap Update now and the app downloads and checks the new version. Then just tap Install. You stay signed in.\n2. New: Deals & news under Me, with a red dot when there is something new.",
+  "apk": "https://fatbeecloud.com/downloads/FatBeeProxy-1.4.0.apk",
+  "notes_zh": "1. 购买页新增“按流量”：买一份流量包，用完为止，不会过期。\n2. 线路页最上面有推荐线路，按电信、联通、移动、通用挑，还能收藏线路、看最近用过的。\n3. “我的”里新增“更多功能”：开机自动启动、打开软件自动连接、线路断了自动换、断网保护说明、通知栏网速，都由你自己打开。\n4. 分应用改得更好懂：勾选的软件不走线路。\n5. 遇到问题可以一键反馈，发什么先给你看。",
+  "notes_en": "1. New on the Buy page: data packs. Use them until they run out. They never expire.\n2. Lines now start with recommended ones for China Telecom, China Unicom, China Mobile or any network. You can also star favorites and see recent lines.\n3. New: More features under Me. Start on boot, connect when the app opens, switch lines if one drops, kill switch guide and speed in the notification. All are off until you turn them on.\n4. Split by app is clearer: checked apps stay off the line.\n5. Report a problem in one tap and see what is sent first.",
   "force": false
 }

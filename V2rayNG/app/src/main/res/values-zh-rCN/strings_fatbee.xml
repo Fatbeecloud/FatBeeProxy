@@ -61,8 +61,8 @@
     <string name="fatbee_mode_global">全局模式</string>
     <string name="fatbee_mode_global_desc">所有流量都走 VPN。</string>
     <string name="fatbee_mode_changed">已切换为%1$s</string>
-    <string name="fatbee_per_app">分应用代理</string>
-    <string name="fatbee_per_app_desc">选哪些 App 走 VPN</string>
+    <string name="fatbee_per_app">分应用</string>
+    <string name="fatbee_per_app_desc">选哪些软件不走线路</string>
     <string name="fatbee_language">语言</string>
     <string name="fatbee_lang_auto">跟随系统</string>
     <string name="fatbee_advanced">高级设置</string>
@@ -97,7 +97,7 @@
     <string name="fatbee_invite_copy_link">复制注册链接</string>
     <string name="fatbee_invite_share">分享</string>
     <string name="fatbee_invite_link_label">注册链接</string>
-    <string name="fatbee_invite_share_text">我在用 FatBeeProxy，注册时填写邀请码 %1$s，或者直接打开：%2$s</string>
+    <string name="fatbee_invite_share_text">我在用胖蜂VPN，注册时填写邀请码 %1$s，或者直接打开：%2$s</string>
     <string name="fatbee_copied">已复制</string>
     <string name="fatbee_attribution">基于 FatBeeCloud 开发的 FatBeeProxy</string>
     <string name="fatbee_original_project">FatBeeProxy 原版项目</string>
@@ -146,10 +146,10 @@
     <string name="fatbee_shop_more_on_web">更多选项请到网页购买</string>
     <string name="fatbee_shop_addon_title">流量补充包</string>
     <string name="fatbee_shop_addon_unit">%1$s / %2$d GB</string>
-    <string name="fatbee_shop_addon_desc">给当前套餐本月加流量，套餐和到期时间不变。</string>
+    <string name="fatbee_shop_addon_desc">给当前套餐加流量，套餐和到期时间不变。</string>
     <string name="fatbee_shop_addon_count">%1$d 份 = %2$d GB</string>
     <string name="fatbee_shop_addon_line">流量补充包 %1$d GB</string>
-    <string name="fatbee_shop_pick_first">请先选套餐和周期</string>
+    <string name="fatbee_shop_pick_first">请先选要买的</string>
     <string name="fatbee_shop_checkout">去结算</string>
     <string name="fatbee_shop_confirm_title">确认订单</string>
     <string name="fatbee_shop_order_title">订单</string>
@@ -203,7 +203,7 @@
     <string name="fatbee_no_service_text">点“好的”去续费或加流量，付款后马上恢复。</string>
     <string name="fatbee_no_service_ok">好的</string>
     <string name="fatbee_auto_picked">已自动选好最快的线路：%1$s</string>
-    <string name="fatbee_no_data_title">本月流量已用完</string>
+    <string name="fatbee_no_data_title">流量已用完</string>
     <string name="fatbee_shop_done_tip">套餐已经到账。以防万一，请 2 分钟后到线路页手动刷新一次。</string>
     <string name="fatbee_locked_upgrade">去看套餐</string>
     <string name="fatbee_pick_line">线路选择</string>
@@ -287,4 +287,154 @@
     <string name="fatbee_app_notices_new">新</string>
     <string name="fatbee_app_notices_updated">有更新</string>
     <string name="fatbee_app_notices_updated_at">更新于 %1$s</string>
+
+    <!-- 1.4.0：按流量（不过期流量包）、付款上限 -->
+    <string name="fatbee_pack_mode_month">按包月</string>
+    <string name="fatbee_pack_mode_month_hint">每月都有新流量</string>
+    <string name="fatbee_pack_mode_pack">按流量</string>
+    <string name="fatbee_pack_mode_pack_hint">用不过期</string>
+    <string name="fatbee_pack_mode_badge">新款</string>
+    <string name="fatbee_pack_mode_line">也许更适合你，更划算</string>
+    <string name="fatbee_pack_mode_line_with">%1$s：%2$s</string>
+    <string name="fatbee_pack_group">流量包</string>
+    <string name="fatbee_pack_recommended">推荐</string>
+    <string name="fatbee_pack_off">%1$s 折</string>
+    <string name="fatbee_pack_save">省 %1$s</string>
+    <string name="fatbee_pack_per10">%1$s / 10GB</string>
+    <string name="fatbee_pack_per10_off">折后 %1$s / 10GB</string>
+    <string name="fatbee_pack_validity">有效期</string>
+    <string name="fatbee_pack_promo">优惠码 %1$s</string>
+    <string name="fatbee_pack_left">你的流量包还剩 %1$s，不过期</string>
+    <string name="fatbee_pack_included">其中流量包 %1$s，不过期</string>
+    <string name="fatbee_pack_blocked">这个流量包现在不能买。</string>
+    <string name="fatbee_pack_add_note">先用套餐每月的流量，再用流量包。套餐到期后，没用完的流量包可以接着用。</string>
+    <string name="fatbee_pack_keep_note">你手里的流量包会保留：包月期间用%1$s线路，先用包月的流量；包月到期后，流量包接着用。</string>
+    <string name="fatbee_pack_upgrade_title">升级为%1$s线路</string>
+    <string name="fatbee_pack_upgrade_text">购买后升级为%1$s线路，%2$s套餐剩余的钱会抵扣。</string>
+    <string name="fatbee_pack_upgrade_credit">这次可以抵扣 %1$s。</string>
+    <string name="fatbee_pack_upgrade_no_credit">%1$s套餐已经没有剩余的钱可以抵扣。</string>
+    <string name="fatbee_pack_upgrade_excess">多出来的 %1$s 退到你的余额。</string>
+    <string name="fatbee_pack_upgrade_ends">%1$s套餐到此结束，每月的流量不再恢复。</string>
+    <string name="fatbee_pack_upgrade_agree">同意并付款</string>
+    <string name="fatbee_pack_upgrade_cancel">取消</string>
+    <string name="fatbee_warn_no_traffic_pack">流量已用完，购买后才能继续使用。</string>
+    <string name="fatbee_addon_expiry_plan">没用完的到你套餐的流量重置日作废</string>
+    <string name="fatbee_addon_expiry_month_first">没用完的到下个月 1 号作废</string>
+    <string name="fatbee_addon_expiry_month_purchase">从购买起 1 个月内有效</string>
+    <string name="fatbee_addon_expiry_never">不过期，用完为止</string>
+    <string name="fatbee_addon_expiry_year_first">没用完的到明年 1 月 1 日作废</string>
+    <string name="fatbee_addon_expiry_year_purchase">从购买起 1 年内有效</string>
+    <string name="fatbee_addon_expiry_date">（这次买的到 %1$s 作废）</string>
+    <string name="fatbee_pay_max">单笔只支持 %1$s 元以下</string>
+    <string name="fatbee_pay_no_fee">免手续费</string>
+    <string name="fatbee_pay_tip_high_free">这笔请用%1$s，**免手续费**。%2$s单笔只支持 %3$s 元以下。</string>
+    <string name="fatbee_pay_tip_high">这笔请用%1$s。%2$s单笔只支持 %3$s 元以下。</string>
+    <string name="fatbee_pay_tip_low">建议用**%1$s**；%2$s要加 %3$s 手续费。</string>
+    <string name="fatbee_pay_tip_over">%1$s单笔只支持 %2$s 元以下。这笔请到网页购买，或联系客服。</string>
+    <string name="fatbee_pay_on_web">到网页购买</string>
+
+    <!-- 1.4.0：更多功能（开机启动、自动连接） -->
+    <string name="fatbee_features">更多功能</string>
+    <string name="fatbee_features_desc">开机启动、自动连接等开关</string>
+    <string name="fatbee_feature_needs_permission">要先允许 VPN 连接，这个开关才能打开</string>
+    <string name="fatbee_auto_start">开机自动启动</string>
+    <string name="fatbee_auto_start_desc">手机开机后自动连上你上次选的线路。有些手机还要在系统设置里允许本软件“自启动”。</string>
+    <string name="fatbee_auto_connect">打开软件自动连接</string>
+    <string name="fatbee_auto_connect_desc">一打开软件就连上你上次选的线路，不用再点。</string>
+
+    <!-- 1.4.0：线路页的推荐分组（组名后台能改，这里是后台没写时用的） -->
+    <string name="fatbee_recommended">推荐线路</string>
+    <string name="fatbee_all_lines">全部线路</string>
+    <string name="fatbee_group_telecom">电信推荐</string>
+    <string name="fatbee_group_unicom">联通推荐</string>
+    <string name="fatbee_group_mobile">移动推荐</string>
+    <string name="fatbee_group_general">通用推荐</string>
+
+    <!-- 1.4.0：线路断了自动换 -->
+    <string name="fatbee_failover">线路断了自动换</string>
+    <string name="fatbee_failover_desc">你用的线路不通时，先重连原来的；还不通，就换到你套餐里另一条能用的，并告诉你换到了哪条，随时可以换回去。</string>
+    <string name="fatbee_failover_channel">线路变动</string>
+    <string name="fatbee_failover_title">已自动换到 %1$s</string>
+    <string name="fatbee_failover_text">%1$s 连不通，现在用的是 %2$s。</string>
+    <string name="fatbee_failover_back">换回去</string>
+    <string name="fatbee_failover_ok">知道了</string>
+    <string name="fatbee_failover_back_gone">原来那条线路已经不在你的套餐里了</string>
+    <string name="fatbee_failover_gave_up_title">已断开连接</string>
+    <string name="fatbee_failover_gave_up_text">线路断了，重连没成功。打开软件换一条线路再连。</string>
+
+    <!-- 1.4.0：断网保护（开关在手机系统里，这里只做说明） -->
+    <string name="fatbee_kill_switch">断网保护</string>
+    <string name="fatbee_kill_switch_desc">线路一断，其他软件先没网，等连上再恢复。要在手机系统里打开。</string>
+    <string name="fatbee_kill_switch_what">打开后，线路一断，手机上其他软件就不能用平时的网络，等重新连上才恢复。这个开关是安卓系统自带的，要在系统设置里开和关。</string>
+    <string name="fatbee_kill_switch_on">上次连接时：已打开</string>
+    <string name="fatbee_kill_switch_half">上次连接时：只开了“始终开启的 VPN”，还没有屏蔽</string>
+    <string name="fatbee_kill_switch_off">上次连接时：没打开</string>
+    <string name="fatbee_kill_switch_risk_title">开之前先看清楚</string>
+    <string name="fatbee_kill_switch_risk_1">你自己点断开、套餐到期、流量用完、线路都不通的时候，其他软件全都没网，包括付款要用的浏览器。本软件自己还能上网，可以换线路、联系客服。</string>
+    <string name="fatbee_kill_switch_risk_2">你设成“不走线路”的软件会一直没网。</string>
+    <string name="fatbee_kill_switch_risk_3">家里的打印机、投屏这些可能用不了。</string>
+    <string name="fatbee_kill_switch_how_title">怎么打开</string>
+    <string name="fatbee_kill_switch_how">1. 点下面的按钮，打开系统的 VPN 设置。\n2. 点 %1$s 旁边的齿轮。\n3. 打开“始终开启的 VPN”。\n4. 再打开“屏蔽未使用 VPN 的所有连接”。\n每个牌子的手机叫法不太一样，有的手机没有这个开关。</string>
+    <string name="fatbee_kill_switch_undo_title">怎么关掉</string>
+    <string name="fatbee_kill_switch_undo">到同一个地方把两个开关都关掉就恢复了。手机突然上不了网时，先来看这里。</string>
+    <string name="fatbee_kill_switch_open">打开系统 VPN 设置</string>
+    <string name="fatbee_kill_switch_no_page">这部手机打不开 VPN 设置页，请到系统设置里搜“VPN”</string>
+
+    <!-- 1.4.0：通知栏网速；快捷开关和小组件 -->
+    <string name="fatbee_tray_speed">通知栏显示网速</string>
+    <string name="fatbee_tray_speed_desc">在连接的通知里显示实时下载、上传速度。正在连接的话会重连一次才生效。</string>
+    <string name="fatbee_speed_line">线路 ↓ %1$s ↑ %2$s</string>
+    <string name="fatbee_speed_direct">直连 ↓ %1$s ↑ %2$s</string>
+    <string name="fatbee_toggle_login_first">请先打开软件登录</string>
+    <string name="fatbee_toggle_open_first">请先打开软件连接一次</string>
+
+    <!-- 1.4.0：收藏线路、最近用过 -->
+    <string name="fatbee_favorites">收藏的线路</string>
+    <string name="fatbee_recent_lines">最近用过</string>
+    <string name="fatbee_favorite_add">收藏</string>
+    <string name="fatbee_favorite_remove">取消收藏</string>
+
+    <!-- 1.4.0：分应用 -->
+    <string name="fatbee_split_enable">启用分应用</string>
+    <string name="fatbee_split_bypass">勾选的不走线路</string>
+    <string name="fatbee_split_state_off">现在没启用：所有软件都走线路。勾选软件就会自动启用。</string>
+    <string name="fatbee_split_state_none">还没勾选软件：所有软件都走线路。</string>
+    <string name="fatbee_split_state_bypass">勾选的软件不走线路、直接上网，其他软件照常走线路。</string>
+    <string name="fatbee_split_state_only">只有勾选的软件走线路，其他软件都直接上网。</string>
+    <string name="fatbee_split_info">打开“勾选的不走线路”：勾选的软件直接上网，其他软件走线路。\n\n关掉它：只有勾选的软件走线路，其他软件都直接上网。\n\n正在连接的话，离开这一页时会重连一次，改动才生效。</string>
+
+    <!-- 1.4.0：一键反馈问题 -->
+    <string name="fatbee_diag">一键反馈问题</string>
+    <string name="fatbee_diag_desc">写一句哪里不对，可以附上手机和线路的检查结果，发之前先给你看。</string>
+    <string name="fatbee_diag_subject">安卓软件反馈问题</string>
+    <string name="fatbee_diag_heading">检查结果</string>
+    <string name="fatbee_diag_hint">遇到了什么问题？例如：连上了但网页打不开</string>
+    <string name="fatbee_diag_agree">同意把下面的检查结果一起发给客服</string>
+    <string name="fatbee_diag_not_included">要发的全在这里，一个字不多发。里面没有邮箱、密码、订阅链接、线路的地址和密钥，也没有你访问过的网站。</string>
+    <string name="fatbee_diag_collecting">正在检查手机和线路，最多 40 秒…</string>
+    <string name="fatbee_diag_send_all">连同检查结果一起发送</string>
+    <string name="fatbee_diag_send_words">只发我写的内容</string>
+    <string name="fatbee_diag_app">软件版本</string>
+    <string name="fatbee_diag_phone">手机</string>
+    <string name="fatbee_diag_network">上网方式</string>
+    <string name="fatbee_diag_panel">连接我们的服务器</string>
+    <string name="fatbee_diag_connected">现在连着</string>
+    <string name="fatbee_diag_line">选中的线路</string>
+    <string name="fatbee_diag_mode">连接模式</string>
+    <string name="fatbee_diag_plan">套餐</string>
+    <string name="fatbee_diag_plan_ok">可以用</string>
+    <string name="fatbee_diag_plan_ended">到期或流量用完</string>
+    <string name="fatbee_diag_split">分应用</string>
+    <string name="fatbee_diag_switches">打开的开关</string>
+    <string name="fatbee_diag_lines">能用的线路</string>
+    <string name="fatbee_diag_yes">是</string>
+    <string name="fatbee_diag_no">否</string>
+    <string name="fatbee_diag_failed">连不上</string>
+    <string name="fatbee_diag_cellular">手机流量</string>
+    <string name="fatbee_diag_other_network">其他</string>
+
+    <!-- 发送按钮不锁死：没写的，点了说缺什么（跟 Mac 版一样的话） -->
+    <string name="fatbee_ticket_need_subject">还没写标题。</string>
+    <string name="fatbee_ticket_need_message">还没写遇到的问题。</string>
+    <string name="fatbee_ticket_need_both">还没写标题和遇到的问题。</string>
 </resources>

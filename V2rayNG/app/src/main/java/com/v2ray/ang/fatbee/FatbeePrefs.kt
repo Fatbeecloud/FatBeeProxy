@@ -38,6 +38,8 @@ object FatbeePrefs {
     private val _originalUi by lazy { MutableStateFlow(kv.decodeBool(KEY_ORIGINAL_UI, false) && kv.decodeBool(KEY_ADMIN, false)) }
     /** 管理员可以切回原版 v2rayNG 界面 */
     val originalUi: StateFlow<Boolean> get() = _originalUi.asStateFlow()
+    /** 现在是不是原版界面，从存储里现读（后台更新线路、VPN 服务都在别的进程里） */
+    fun usesOriginalUi(): Boolean = kv.decodeBool(KEY_ORIGINAL_UI, false) && kv.decodeBool(KEY_ADMIN, false)
     fun setOriginalUi(on: Boolean) {
         val value = on && _admin.value
         kv.encode(KEY_ORIGINAL_UI, value)

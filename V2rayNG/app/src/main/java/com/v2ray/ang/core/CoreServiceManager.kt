@@ -9,6 +9,7 @@ import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.system.OsConstants
 import androidx.core.content.ContextCompat
 import com.v2ray.ang.AppConfig
@@ -20,6 +21,15 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.BrowserDialerMode
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isNotNullEmpty
+import com.v2ray.ang.fatbee.FatbeeFailover
+import com.v2ray.ang.fatbee.FatbeeKillSwitch
+import com.v2ray.ang.fatbee.FatbeeLineGroups
+import com.v2ray.ang.fatbee.FatbeeLines
+import com.v2ray.ang.fatbee.FatbeePrefs
+import com.v2ray.ang.fatbee.FatbeeSelection
+import com.v2ray.ang.fatbee.FatbeeSession
+import com.v2ray.ang.fatbee.LineChange
+import com.v2ray.ang.fatbee.Probe
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.NotificationManager
 import com.v2ray.ang.handler.SettingsManager
@@ -56,6 +66,18 @@ object CoreServiceManager {
 
     @Volatile
     private var isReloading = false
+
+    /** fatbee: 会员断开了连接（或者还没连）。原地重连的途中碰上断开，靠它认出来，不让核心在断开之后又跑起来 */
+    @Volatile
+    private var isStopped = true
+
+    /** fatbee: 核心起过几次。自动换线用它判断“测的是不是同一次连接” */
+    @Volatile
+    private var coreRuns = 0
+
+    /** fatbee: 会员连着的时候换了线路、改了设置，要停一下再连：到这个时间之前起来的算“重连”，接着用选中的线路 */
+    @Volatile
+    private var keepLineUntil = 0L
 
     /** Tun descriptor the core was started with, null in the proxy only and root run modes. */
     private var currentVpnInterface: ParcelFileDescriptor? = null
@@ -101,7 +123,17 @@ object CoreServiceManager {
         }
 
         try {
+            // fatbee: 会员选过运营商的，新连一次就用那一组最新的第一条；重连不换
+            val reconnecting = SystemClock.elapsedRealtime() < keepLineUntil
+            keepLineUntil = 0L
+            // 系统自己拉起来的（始终开启的 VPN）不经过 LauncherManager，这里也看一眼是不是会员自己的线路
+            FatbeeSelection.repair()
+            if (!reconnecting) FatbeeLineGroups.useDefaultLine()
             doStartCoreLoop(service, vpnInterface)
+            // fatbee: 记下系统的“断网保护”开没开（“更多功能”里要显示）；开始看着线路，断了自动换（开关默认关）
+            FatbeeKillSwitch.remember(service)
+            FatbeeLines.used(currentConfig)
+            FatbeeFailover.start(service)
             return true
         } catch (e: Exception) {
             val message = e.message?.takeUnless { it.isBlank() } ?: e.javaClass.simpleName
@@ -120,6 +152,7 @@ object CoreServiceManager {
         mFilter.addAction(Intent.ACTION_USER_PRESENT)
         ContextCompat.registerReceiver(service, mMsgReceive, mFilter, Utils.receiverFlags())
 
+        isStopped = false
         currentVpnInterface = vpnInterface
         launchCore(service, vpnInterface)
         startNetworkMonitor(service)
@@ -154,6 +187,7 @@ object CoreServiceManager {
             CoreNativeManager.reconcileBrowserDialer(dialerAddr)
         }
         coreController.startLoop(result.content, tunFd)
+        coreRuns++
 
         if (!isRunning()) {
             error("Core failed to start")
@@ -190,8 +224,10 @@ object CoreServiceManager {
      * @return True if the core was stopped successfully, false otherwise.
      */
     fun stopCoreLoop(): Boolean {
+        isStopped = true
         connectionTestScope.coroutineContext.cancelChildren()
         val service = getService() ?: return false
+        FatbeeFailover.stop(service)
 
         networkMonitor?.unregister()
         networkMonitor = null
@@ -250,12 +286,13 @@ object CoreServiceManager {
      * The config is rebuilt on purpose, outbound server domains are resolved while building it and
      * an address resolved on a network that is gone can be unusable on the new one.
      *
+     * @param quiet fatbee: 自动换线用。上一条没起来（核心已经停了）也接着起，失败不告诉界面，由自动换线自己收尾
      * @return True if the core is running again.
      */
-    private fun reloadCore(): Boolean {
-        if (isReloading) return false
+    private fun reloadCore(quiet: Boolean = false): Boolean {
+        if (isReloading || isStopped) return false
         val service = getService() ?: return false
-        if (!isRunning()) return false
+        if (!isRunning() && !quiet) return false
 
         return try {
             val tunFd = currentVpnInterface
@@ -266,17 +303,73 @@ object CoreServiceManager {
 
             coreController.stopLoop()
             launchCore(service, tunFd, isReload = true)
+            if (isStopped) {
+                // fatbee: 重连的途中会员点了断开：把刚起来的核心停掉
+                coreController.stopLoop()
+                NotificationManager.cancelNotification()
+                return false
+            }
 
             LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload finished")
             true
         } catch (e: Exception) {
             val message = e.message?.takeUnless { it.isBlank() } ?: e.javaClass.simpleName
             LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to reload core: $message", e)
-            MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, message)
+            if (!quiet) MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, message)
             false
         } finally {
             isReloading = false
         }
+    }
+
+    // ---------- fatbee: 自动换线要用的三件事 ----------
+
+    /** 用正在连的线路访问一次测速地址（主、备两个地址都不通才算不通）。正在重连、已经断开时不算数 */
+    internal fun probeForFailover(): Probe {
+        if (!isRunning() || isReloading) return Probe.SKIP
+        val run = coreRuns
+        val ok = listOf(false, true).any { second ->
+            try {
+                coreController.measureDelay(SettingsManager.getDelayTestUrl(second)) >= 0
+            } catch (e: Exception) {
+                false
+            }
+        }
+        // 测的途中重连过、断开了：测出来的不是现在这条连接
+        return if (run != coreRuns || isReloading || !isRunning()) Probe.SKIP else if (ok) Probe.OK else Probe.FAIL
+    }
+
+    /** 按现在选中的线路原地重连：VPN 接口不拆，别的软件不会短暂地不走线路 */
+    internal fun reloadForFailover(): Boolean {
+        val ok = reloadCore(quiet = true)
+        // 途中界面要是问过一次，会以为已经断开；起来了就说一声还连着
+        if (ok) getService()?.let { MessageHelper.sendMsg2UI(it, AppConfig.MSG_STATE_RUNNING, "") }
+        if (ok) FatbeeLines.used(currentConfig)
+        return ok
+    }
+
+    /**
+     * 线路列表刚更新过：正在连的这条要是换了地址、密钥，或者选中的已经是另一条，就重连一次，跟会员自己换线路一样。
+     * 只有端口变了的，先看现在还通不通：端口写成一段范围的线路，面板每次给的端口是随机挑的，旧端口照样能用。
+     */
+    private fun reconnectIfLineChanged() {
+        val using = currentConfig ?: return
+        if (!isRunning()) return
+        val now = MmkvManager.getSelectServer()?.let { MmkvManager.decodeServerConfig(it) }
+        if (now == null) {
+            // 正连着的是别处导进来的（或者上一个账号的），会员自己又一条线路都没有：断开，不接着用
+            if (using.subscriptionId != FatbeeSession.subscriptionId && !FatbeePrefs.usesOriginalUi()) stopForFailover()
+            return
+        }
+        val change = FatbeeLines.changeOf(using, now)
+        if (change == LineChange.NONE || change == LineChange.PORT && probeForFailover() != Probe.FAIL) return
+        LogUtil.i(AppConfig.TAG, "FatBee: the line in use was updated ($change), reconnecting")
+        getService()?.let { LauncherManager.restartService(it) }
+    }
+
+    /** 怎么都连不上：跟会员自己点断开一样，干净地停掉 */
+    internal fun stopForFailover() {
+        serviceControl?.get()?.stopService()
     }
 
     /**
@@ -488,6 +581,7 @@ object CoreServiceManager {
                     if (isOrderedBroadcast) resultCode = Activity.RESULT_OK
 
                     val pendingResult = goAsync()
+                    keepLineUntil = SystemClock.elapsedRealtime() + 10_000L
                     CoroutineScope(Dispatchers.Default).launch {
                         try {
                             serviceControl.stopService()
@@ -498,6 +592,21 @@ object CoreServiceManager {
                         }
                     }
                 }
+
+                // fatbee: 自动换线的通知上点了“换回去”
+                AppConfig.MSG_FATBEE_SWITCH_BACK -> {
+                    val pendingResult = goAsync()
+                    CoroutineScope(Dispatchers.IO).launch {
+                        try {
+                            FatbeeFailover.switchBackFromNotification(serviceControl.getService())
+                        } finally {
+                            pendingResult.finish()
+                        }
+                    }
+                }
+
+                // fatbee: 测试连接最多要十几秒，不占着广播；VPN 服务在前台，进程不会被收走
+                AppConfig.MSG_FATBEE_LINES_UPDATED -> CoroutineScope(Dispatchers.IO).launch { reconnectIfLineChanged() }
 
                 AppConfig.MSG_MEASURE_DELAY -> {
                     if (isOrderedBroadcast) resultCode = Activity.RESULT_OK

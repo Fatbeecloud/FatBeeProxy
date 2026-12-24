@@ -40,6 +40,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
+import com.v2ray.ang.fatbee.FatbeeFeatures
+import com.v2ray.ang.fatbee.Feature
+import com.v2ray.ang.fatbee.featureTitle
+import com.v2ray.ang.fatbee.featureWords
 import com.v2ray.ang.dto.AppInfo
 import com.v2ray.ang.extension.toastSuccess
 import com.v2ray.ang.ui.base.BaseComponentActivity
@@ -130,6 +134,9 @@ fun PerAppProxyScreen(
     val onInfoClick = { showInfoDialog = true }
     val listState = rememberLazyListState()
 
+    // fatbee: 标题、说明、提示后台都能改
+    val features = FatbeeFeatures.config.collectAsStateWithLifecycle().value
+
     LaunchedEffect(Unit) {
         onSearch(searchQuery)
     }
@@ -138,7 +145,7 @@ fun PerAppProxyScreen(
         contentWindowInsets = WindowInsets(0),
         topBar = {
             AppTopBar(
-                title = stringResource(R.string.per_app_proxy_settings),
+                title = featureTitle(features, Feature.SPLIT_APPS),
                 onBackClick = onBackClick,
                 isLoading = isLoading,
                 isSearchActive = showSearch,
@@ -208,10 +215,10 @@ fun PerAppProxyScreen(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(0.85f)
                     ) {
                         Text(
-                            text = stringResource(R.string.per_app_proxy_settings_enable),
+                            text = stringResource(R.string.fatbee_split_enable),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -229,10 +236,10 @@ fun PerAppProxyScreen(
                     Spacer(modifier = Modifier.width(16.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1.15f)
                     ) {
                         Text(
-                            text = stringResource(R.string.switch_bypass_apps_mode),
+                            text = stringResource(R.string.fatbee_split_bypass),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -256,6 +263,19 @@ fun PerAppProxyScreen(
                     }
                 }
             }
+            // fatbee: 一句话说清楚现在勾选的软件会怎样
+            val (part, builtIn) = when {
+                !perAppProxyEnabled -> "state_off" to R.string.fatbee_split_state_off
+                blacklist.isEmpty() -> "state_none" to R.string.fatbee_split_state_none
+                bypassApps -> "state_bypass" to R.string.fatbee_split_state_bypass
+                else -> "state_only" to R.string.fatbee_split_state_only
+            }
+            Text(
+                text = featureWords(features, Feature.SPLIT_APPS, part, stringResource(builtIn)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+            )
             AppDivider()
 
             LazyColumn(
@@ -282,7 +302,7 @@ fun PerAppProxyScreen(
 
     if (showInfoDialog) {
         ConfirmDialog(
-            message = stringResource(R.string.summary_pref_per_app_proxy),
+            message = featureWords(features, Feature.SPLIT_APPS, "note", stringResource(R.string.fatbee_split_info)),
             dismissText = null,
             onConfirm = {},
             onDismiss = { showInfoDialog = false },

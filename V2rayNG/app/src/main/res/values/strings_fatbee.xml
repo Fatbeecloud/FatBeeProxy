@@ -62,8 +62,8 @@
     <string name="fatbee_mode_global">Global</string>
     <string name="fatbee_mode_global_desc">All traffic goes through the VPN.</string>
     <string name="fatbee_mode_changed">Switched to %1$s</string>
-    <string name="fatbee_per_app">Per-app proxy</string>
-    <string name="fatbee_per_app_desc">Choose which apps use the VPN</string>
+    <string name="fatbee_per_app">Split by app</string>
+    <string name="fatbee_per_app_desc">Choose apps that stay off the line</string>
     <string name="fatbee_language">Language</string>
     <string name="fatbee_lang_auto">System default</string>
     <string name="fatbee_advanced">Advanced settings</string>
@@ -98,7 +98,7 @@
     <string name="fatbee_invite_copy_link">Copy link</string>
     <string name="fatbee_invite_share">Share</string>
     <string name="fatbee_invite_link_label">Sign-up link</string>
-    <string name="fatbee_invite_share_text">I use FatBeeProxy. Sign up with my invite code %1$s, or open: %2$s</string>
+    <string name="fatbee_invite_share_text">I use Fatbee VPN. Sign up with my invite code %1$s, or open: %2$s</string>
     <string name="fatbee_copied">Copied</string>
     <string name="fatbee_attribution">Based on FatBeeProxy by FatBeeCloud</string>
     <string name="fatbee_original_project">FatBeeProxy (the original project)</string>
@@ -147,10 +147,10 @@
     <string name="fatbee_shop_more_on_web">More options on the website</string>
     <string name="fatbee_shop_addon_title">Extra data pack</string>
     <string name="fatbee_shop_addon_unit">%1$s / %2$d GB</string>
-    <string name="fatbee_shop_addon_desc">Adds data to your current plan this month. Your plan and expiry stay the same.</string>
+    <string name="fatbee_shop_addon_desc">Adds data to your current plan. Your plan and expiry stay the same.</string>
     <string name="fatbee_shop_addon_count">%1$d pack(s) · %2$d GB</string>
     <string name="fatbee_shop_addon_line">Extra data %1$d GB</string>
-    <string name="fatbee_shop_pick_first">Pick a plan and period</string>
+    <string name="fatbee_shop_pick_first">Pick what to buy first</string>
     <string name="fatbee_shop_checkout">Checkout</string>
     <string name="fatbee_shop_confirm_title">Confirm order</string>
     <string name="fatbee_shop_order_title">Order</string>
@@ -288,4 +288,154 @@
     <string name="fatbee_app_notices_new">New</string>
     <string name="fatbee_app_notices_updated">Updated</string>
     <string name="fatbee_app_notices_updated_at">Updated %1$s</string>
+
+    <!-- 1.4.0：按流量（不过期流量包）、付款上限 -->
+    <string name="fatbee_pack_mode_month">Monthly plan</string>
+    <string name="fatbee_pack_mode_month_hint">New data every month</string>
+    <string name="fatbee_pack_mode_pack">Data pack</string>
+    <string name="fatbee_pack_mode_pack_hint">Never expires</string>
+    <string name="fatbee_pack_mode_badge">New</string>
+    <string name="fatbee_pack_mode_line">May suit you better, and cost less</string>
+    <string name="fatbee_pack_mode_line_with">%1$s: %2$s</string>
+    <string name="fatbee_pack_group">Data packs</string>
+    <string name="fatbee_pack_recommended">Recommended</string>
+    <string name="fatbee_pack_off">%2$d%% off</string>
+    <string name="fatbee_pack_save">Save %1$s</string>
+    <string name="fatbee_pack_per10">%1$s / 10GB</string>
+    <string name="fatbee_pack_per10_off">%1$s / 10GB after discount</string>
+    <string name="fatbee_pack_validity">Validity</string>
+    <string name="fatbee_pack_promo">Code %1$s</string>
+    <string name="fatbee_pack_left">Your data packs: %1$s left, never expires</string>
+    <string name="fatbee_pack_included">Incl. %1$s that never expires</string>
+    <string name="fatbee_pack_blocked">This data pack can\'t be bought right now.</string>
+    <string name="fatbee_pack_add_note">Your monthly data is used first, then the data pack. What is left of the pack keeps working after the plan ends.</string>
+    <string name="fatbee_pack_keep_note">Your data pack is kept: during the plan you use %1$s lines and the monthly data first; the pack continues when the plan ends.</string>
+    <string name="fatbee_pack_upgrade_title">Upgrade to %1$s lines</string>
+    <string name="fatbee_pack_upgrade_text">This purchase upgrades you to %1$s lines. The unused value of your %2$s plan is credited.</string>
+    <string name="fatbee_pack_upgrade_credit">Credit this time: %1$s.</string>
+    <string name="fatbee_pack_upgrade_no_credit">Your %1$s plan has no unused value left to credit.</string>
+    <string name="fatbee_pack_upgrade_excess">The extra %1$s goes to your balance.</string>
+    <string name="fatbee_pack_upgrade_ends">Your %1$s plan ends now and its monthly data stops renewing.</string>
+    <string name="fatbee_pack_upgrade_agree">Agree and pay</string>
+    <string name="fatbee_pack_upgrade_cancel">Cancel</string>
+    <string name="fatbee_warn_no_traffic_pack">You\'ve used all your data. Buy more to keep using the service.</string>
+    <string name="fatbee_addon_expiry_plan">Unused data expires on your plan\'s data reset day</string>
+    <string name="fatbee_addon_expiry_month_first">Unused data expires on the 1st of next month</string>
+    <string name="fatbee_addon_expiry_month_purchase">Valid for 1 month from purchase</string>
+    <string name="fatbee_addon_expiry_never">Never expires, use it until it runs out</string>
+    <string name="fatbee_addon_expiry_year_first">Unused data expires on January 1st</string>
+    <string name="fatbee_addon_expiry_year_purchase">Valid for 1 year from purchase</string>
+    <string name="fatbee_addon_expiry_date"> (this purchase: until %1$s)</string>
+    <string name="fatbee_pay_max">Only for payments under ¥%1$s</string>
+    <string name="fatbee_pay_no_fee">No fee</string>
+    <string name="fatbee_pay_tip_high_free">Please use %1$s for this order, **no fee**. %2$s accepts payments under ¥%3$s only.</string>
+    <string name="fatbee_pay_tip_high">Please use %1$s for this order. %2$s accepts payments under ¥%3$s only.</string>
+    <string name="fatbee_pay_tip_low">We suggest **%1$s**; %2$s adds a %3$s fee.</string>
+    <string name="fatbee_pay_tip_over">%1$s accepts payments under ¥%2$s only. Please pay for this order on the website or contact support.</string>
+    <string name="fatbee_pay_on_web">Buy on the website</string>
+
+    <!-- 1.4.0：更多功能（开机启动、自动连接） -->
+    <string name="fatbee_features">More features</string>
+    <string name="fatbee_features_desc">Start on boot, auto-connect and more</string>
+    <string name="fatbee_feature_needs_permission">Allow the VPN connection first. The switch stays off until you do.</string>
+    <string name="fatbee_auto_start">Start on boot</string>
+    <string name="fatbee_auto_start_desc">Connect to your last line when the phone starts. Some phones also need “auto-start” allowed for this app in system settings.</string>
+    <string name="fatbee_auto_connect">Connect when the app opens</string>
+    <string name="fatbee_auto_connect_desc">Open the app and it connects to your last line, no tap needed.</string>
+
+    <!-- 1.4.0：线路页的推荐分组（组名后台能改，这里是后台没写时用的） -->
+    <string name="fatbee_recommended">Recommended lines</string>
+    <string name="fatbee_all_lines">All lines</string>
+    <string name="fatbee_group_telecom">China Telecom</string>
+    <string name="fatbee_group_unicom">China Unicom</string>
+    <string name="fatbee_group_mobile">China Mobile</string>
+    <string name="fatbee_group_general">Any network</string>
+
+    <!-- 1.4.0：线路断了自动换 -->
+    <string name="fatbee_failover">Switch lines if one drops</string>
+    <string name="fatbee_failover_desc">If your line stops working, the app reconnects it first. If that fails, it moves to another line in your plan that works, tells you which one, and lets you switch back.</string>
+    <string name="fatbee_failover_channel">Line changes</string>
+    <string name="fatbee_failover_title">Switched to %1$s</string>
+    <string name="fatbee_failover_text">%1$s stopped working, so you are now on %2$s.</string>
+    <string name="fatbee_failover_back">Switch back</string>
+    <string name="fatbee_failover_ok">Got it</string>
+    <string name="fatbee_failover_back_gone">That line is no longer in your plan</string>
+    <string name="fatbee_failover_gave_up_title">Disconnected</string>
+    <string name="fatbee_failover_gave_up_text">The line stopped working and could not be reconnected. Open the app and choose another line.</string>
+
+    <!-- 1.4.0：断网保护（开关在手机系统里，这里只做说明） -->
+    <string name="fatbee_kill_switch">Kill switch</string>
+    <string name="fatbee_kill_switch_desc">If the line drops, other apps lose internet until it is back. Turned on in Android settings.</string>
+    <string name="fatbee_kill_switch_what">With this on, if your line drops, other apps on the phone cannot use your normal connection until you are connected again. The switch belongs to Android, so you turn it on and off in system settings.</string>
+    <string name="fatbee_kill_switch_on">When you last connected: on</string>
+    <string name="fatbee_kill_switch_half">When you last connected: only Always-on VPN was on, so traffic is not blocked yet</string>
+    <string name="fatbee_kill_switch_off">When you last connected: off</string>
+    <string name="fatbee_kill_switch_risk_title">Read this first</string>
+    <string name="fatbee_kill_switch_risk_1">If you disconnect, your plan ends, you run out of data or no line works, all other apps lose internet, including the browser you pay with. This app itself stays online, so you can still change lines or contact support.</string>
+    <string name="fatbee_kill_switch_risk_2">Apps you set to stay off the line will have no internet at all.</string>
+    <string name="fatbee_kill_switch_risk_3">Printers, casting and other devices on your home network may stop working.</string>
+    <string name="fatbee_kill_switch_how_title">How to turn it on</string>
+    <string name="fatbee_kill_switch_how">1. Tap the button below to open Android VPN settings.\n2. Tap the gear next to %1$s.\n3. Turn on “Always-on VPN”.\n4. Turn on “Block connections without VPN”.\nNames differ a little between phones, and some phones do not have this switch.</string>
+    <string name="fatbee_kill_switch_undo_title">How to turn it off</string>
+    <string name="fatbee_kill_switch_undo">Go to the same place and turn both switches off. If your phone suddenly has no internet, check here first.</string>
+    <string name="fatbee_kill_switch_open">Open Android VPN settings</string>
+    <string name="fatbee_kill_switch_no_page">This phone has no VPN settings page to open. Look for “VPN” in system settings.</string>
+
+    <!-- 1.4.0：通知栏网速；快捷开关和小组件 -->
+    <string name="fatbee_tray_speed">Speed in the notification</string>
+    <string name="fatbee_tray_speed_desc">Shows your live download and upload speed in the connection notification. If you are connected, it reconnects once to take effect.</string>
+    <string name="fatbee_speed_line">Line ↓ %1$s ↑ %2$s</string>
+    <string name="fatbee_speed_direct">Direct ↓ %1$s ↑ %2$s</string>
+    <string name="fatbee_toggle_login_first">Open the app and sign in first</string>
+    <string name="fatbee_toggle_open_first">Open the app and connect once first</string>
+
+    <!-- 1.4.0：收藏线路、最近用过 -->
+    <string name="fatbee_favorites">Favorites</string>
+    <string name="fatbee_recent_lines">Recently used</string>
+    <string name="fatbee_favorite_add">Add to favorites</string>
+    <string name="fatbee_favorite_remove">Remove from favorites</string>
+
+    <!-- 1.4.0：分应用 -->
+    <string name="fatbee_split_enable">On</string>
+    <string name="fatbee_split_bypass">Checked stay off</string>
+    <string name="fatbee_split_state_off">Off: every app uses the line. Check an app to turn this on.</string>
+    <string name="fatbee_split_state_none">No app is checked, so every app uses the line.</string>
+    <string name="fatbee_split_state_bypass">Checked apps connect directly. All other apps use the line.</string>
+    <string name="fatbee_split_state_only">Only checked apps use the line. All other apps connect directly.</string>
+    <string name="fatbee_split_info">“Checked stay off” on: checked apps connect directly and all others use the line.\n\nOff: only checked apps use the line and all others connect directly.\n\nIf you are connected, the app reconnects once when you leave this page.</string>
+
+    <!-- 1.4.0：一键反馈问题 -->
+    <string name="fatbee_diag">Report a problem</string>
+    <string name="fatbee_diag_desc">Tell us what went wrong. You can attach a check of your phone and lines, and you see it before it is sent.</string>
+    <string name="fatbee_diag_subject">Problem report from the Android app</string>
+    <string name="fatbee_diag_heading">Check results</string>
+    <string name="fatbee_diag_hint">What happened? For example: connected, but web pages do not open</string>
+    <string name="fatbee_diag_agree">Attach the check results below</string>
+    <string name="fatbee_diag_not_included">Everything that would be sent is shown here. It has no email, password, subscription link, line address or key, and no websites you visited.</string>
+    <string name="fatbee_diag_collecting">Checking your phone and lines, up to 40 seconds…</string>
+    <string name="fatbee_diag_send_all">Send with check results</string>
+    <string name="fatbee_diag_send_words">Send my message only</string>
+    <string name="fatbee_diag_app">App version</string>
+    <string name="fatbee_diag_phone">Phone</string>
+    <string name="fatbee_diag_network">Network</string>
+    <string name="fatbee_diag_panel">Our server</string>
+    <string name="fatbee_diag_connected">Connected</string>
+    <string name="fatbee_diag_line">Selected line</string>
+    <string name="fatbee_diag_mode">Mode</string>
+    <string name="fatbee_diag_plan">Plan</string>
+    <string name="fatbee_diag_plan_ok">active</string>
+    <string name="fatbee_diag_plan_ended">ended or out of data</string>
+    <string name="fatbee_diag_split">Split by app</string>
+    <string name="fatbee_diag_switches">Switches on</string>
+    <string name="fatbee_diag_lines">Lines that work</string>
+    <string name="fatbee_diag_yes">yes</string>
+    <string name="fatbee_diag_no">no</string>
+    <string name="fatbee_diag_failed">cannot reach</string>
+    <string name="fatbee_diag_cellular">mobile data</string>
+    <string name="fatbee_diag_other_network">other</string>
+
+    <!-- 发送按钮不锁死：没写的，点了说缺什么（跟 Mac 版一样的话） -->
+    <string name="fatbee_ticket_need_subject">Add a subject first.</string>
+    <string name="fatbee_ticket_need_message">Describe the problem first.</string>
+    <string name="fatbee_ticket_need_both">Add a subject and describe the problem first.</string>
 </resources>

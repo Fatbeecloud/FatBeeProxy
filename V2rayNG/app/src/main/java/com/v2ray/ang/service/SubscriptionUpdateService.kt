@@ -12,9 +12,11 @@ import com.v2ray.ang.dto.SubscriptionUpdateMessage
 import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.enums.NotificationChannelType
 import com.v2ray.ang.extension.serializable
+import com.v2ray.ang.fatbee.FatbeeConfig
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.helper.NotificationHelper
 import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.CompletableDeferred
@@ -111,6 +113,10 @@ class SubscriptionUpdateService : Service() {
         }
     }
 
+    /** fatbee: App 自己那条订阅的内部名不给会员看，通知里写 App 的名字 */
+    private fun shownName(remarks: String): String =
+        if (remarks == FatbeeConfig.SUBSCRIPTION_REMARKS) getString(R.string.app_name) else remarks
+
     private suspend fun updateSingle(subId: String, forcedUpdate: Boolean) {
         val subItem = MmkvManager.decodeSubscription(subId) ?: return
         if (!subItem.enabled || subItem.url.isEmpty()) {
@@ -123,11 +129,13 @@ class SubscriptionUpdateService : Service() {
         showNotification(
             context = this,
             titleResId = R.string.title_pref_auto_update_subscription,
-            content = getString(R.string.subscription_update_updating, subItem.remarks)
+            content = getString(R.string.subscription_update_updating, shownName(subItem.remarks))
         )
 
         if (forcedUpdate || MmkvManager.decodeSettingsBool(AppConfig.PREF_UPDATE_SUBSCRIPTION, false)) {
-            AngConfigManager.updateConfigViaSub(sub)
+            val result = AngConfigManager.updateConfigViaSub(sub)
+            // fatbee: 线路都换了新编号，开着的界面要跟着刷新，不然点到的是作废的那条
+            if (result.configCount > 0) MessageHelper.sendMsg2UI(this, AppConfig.MSG_FATBEE_LINES_UPDATED, "")
         }
 
         if (MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_TEST_AFTER_UPDATE_SUBSCRIPTION, false)) {
@@ -162,7 +170,7 @@ class SubscriptionUpdateService : Service() {
         showNotification(
             context = this,
             titleResId = R.string.title_real_ping_all_server,
-            content = sub.subscription.remarks
+            content = shownName(sub.subscription.remarks)
         )
 
         val guids = MmkvManager.decodeServerList(subId)
@@ -173,7 +181,7 @@ class SubscriptionUpdateService : Service() {
                 context = this,
                 guids = guids,
                 onEvent = { event ->
-                    handleWorkerEvent(event, sub.subscription.remarks) {
+                    handleWorkerEvent(event, shownName(sub.subscription.remarks)) {
                         activeWorkers.remove(worker)
                         deferred.complete(Unit)
                     }

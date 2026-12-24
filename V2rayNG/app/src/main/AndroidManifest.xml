@@ -184,25 +184,10 @@
             android:process=":daemon"
             android:theme="@style/AppThemeDayNight.NoActionBar.Translucent" />
 
+        <!-- fatbee: 不支持导入别人的线路。别的软件的“分享”和 v2rayng:// 链接都不再打开这个 App -->
         <activity
             android:name=".ui.UrlSchemeActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.BROWSABLE" />
-                <category android:name="android.intent.category.DEFAULT" />
-
-                <data android:scheme="v2rayng" />
-                <data android:host="install-config" />
-                <data android:host="install-sub" />
-            </intent-filter>
-        </activity>
+            android:exported="false" />
         <activity
             android:name=".ui.backup.BackupActivity"
             android:exported="false" />
@@ -231,6 +216,15 @@
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".fatbee.AppNoticesActivity"
+            android:exported="false" />
+        <!-- fatbee: 一键反馈问题 -->
+        <activity
+            android:name=".fatbee.DiagnosticsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <!-- fatbee: 更多功能（开机启动、自动连接等开关） -->
+        <activity
+            android:name=".fatbee.FeatureActivity"
             android:exported="false" />
         <activity
             android:name=".fatbee.TicketActivity"
@@ -293,6 +287,12 @@
                 android:value="test" />
         </service>
 
+        <!-- fatbee: 自动换线时测别的线路。只给 App 自己绑定，放在单独的进程里，不影响正在用的连接 -->
+        <service
+            android:name=".fatbee.FatbeeProbeService"
+            android:exported="false"
+            android:process=":tasks" />
+
         <service
             android:name=".service.SubscriptionUpdateService"
             android:exported="false"
@@ -305,7 +305,7 @@
 
         <receiver
             android:name=".receiver.WidgetProvider"
-            android:exported="true"
+            android:exported="false"
             android:process=":daemon">
             <meta-data
                 android:name="android.appwidget.provider"

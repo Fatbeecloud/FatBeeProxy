@@ -35,6 +35,7 @@ import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.WebDavConfig
 import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.extension.toastSuccess
+import com.v2ray.ang.fatbee.FatbeeConfig
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.ui.base.HelperBaseComponentActivity
 import com.v2ray.ang.ui.compose.AppTopBar
@@ -97,10 +98,10 @@ class BackupActivity : HelperBaseComponentActivity() {
             onBackupOptionSelected = { location ->
                 when (location) {
                     BackupLocation.Local -> backupViaLocal()
-                    BackupLocation.WebDav -> viewModel.backupViaWebDav(cacheDir, getString(R.string.app_name))
+                    BackupLocation.WebDav -> viewModel.backupViaWebDav(cacheDir, FatbeeConfig.FILE_PREFIX)
                 }
             },
-            onShareClick = { viewModel.shareBackup(cacheDir, getString(R.string.app_name)) },
+            onShareClick = { viewModel.shareBackup(cacheDir, FatbeeConfig.FILE_PREFIX) },
             onRestoreOptionSelected = { location ->
                 when (location) {
                     BackupLocation.Local -> restoreViaLocal()
@@ -151,11 +152,11 @@ class BackupActivity : HelperBaseComponentActivity() {
             "yyyy-MM-dd-HH-mm-ss",
             Locale.getDefault()
         ).format(System.currentTimeMillis())
-        val defaultFileName = "${getString(R.string.app_name)}_${dateFormatted}.zip"
+        val defaultFileName = "${FatbeeConfig.FILE_PREFIX}_${dateFormatted}.zip"
 
         launchCreateDocument(defaultFileName) { uri ->
             if (uri != null) {
-                viewModel.prepareBackupForUri(cacheDir, getString(R.string.app_name), uri)
+                viewModel.prepareBackupForUri(cacheDir, FatbeeConfig.FILE_PREFIX, uri)
             }
         }
     }

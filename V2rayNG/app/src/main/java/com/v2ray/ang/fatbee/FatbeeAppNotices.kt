@@ -139,11 +139,16 @@ object FatbeeAppNotices {
         }
         LogUtil.i(AppConfig.TAG, "FatBee: app notices $outcome ${fetched?.first?.size ?: ""}")
         when (outcome) {
-            Outcome.OK -> fetched?.let { save(it.first, it.second) }
-            Outcome.NOT_AVAILABLE, Outcome.UNAUTHORIZED -> save(emptyList(), 0L)
+            Outcome.OK -> fetched?.let { keep(token) { save(it.first, it.second) } }
+            Outcome.NOT_AVAILABLE, Outcome.UNAUTHORIZED -> keep(token) { save(emptyList(), 0L) }
             Outcome.KEEP_LAST -> Unit
         }
         return outcome
+    }
+
+    /** 等面板回话的时候会员退出了、换了账号，就不存 */
+    private fun keep(token: String?, save: () -> Unit) {
+        if (token.isNullOrBlank()) save() else FatbeeSession.ifStill(token, ::auth, save)
     }
 
     /** 打开“今日促销/公告”页后：这几条全部算看过，列表里已经没有的 id 不再记 */

@@ -142,10 +142,9 @@ object FatbeeTickets {
 
     /** 去面板查一次（阻塞，后台线程用）。查不到就保持原样 */
     fun check(source: TicketSource = PanelTickets) {
-        if (!FatbeeSession.isLoggedIn()) return
+        val auth = FatbeeSession.authData ?: return
         val list = runCatching { source.list() }.getOrNull() ?: return
-        update(list)
-        settle(source, list)
+        if (FatbeeSession.ifStill(auth) { update(list) }) settle(source, list)
     }
 
     /**
@@ -157,12 +156,14 @@ object FatbeeTickets {
         val seen = TicketLogic.decode(kv.decodeString(KEY_SEEN).orEmpty())
         val doubtful = TicketLogic.doubtful(list, seen).take(5)
         if (doubtful.isEmpty()) return
+        val auth = FatbeeSession.authData
         var settled = seen
         for (t in doubtful) {
             val detail = runCatching { source.detail(t.id) }.getOrNull() ?: continue
             if (TicketLogic.onlyClosed(detail, seen[t.id] ?: 0L)) settled = settled + (t.id to t.updatedAt)
         }
-        if (settled != seen) {
+        if (settled != seen) FatbeeSession.exclusive {
+            if (FatbeeSession.authData != auth) return@exclusive   // 核对的时候会员退出了、换了账号
             save(settled)
             _unread.value = TicketLogic.unread(list, settled)
         }

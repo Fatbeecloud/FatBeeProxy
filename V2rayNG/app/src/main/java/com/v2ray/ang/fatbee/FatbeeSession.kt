@@ -42,9 +42,22 @@ object FatbeeSession {
 
     fun isLoggedIn(): Boolean = authData != null
 
-    fun saveLogin(authData: String, typedAccount: String) {
+    /** 登录、退出、同步写存储，都排着队来，不会一个写到一半另一个插进来 */
+    @Synchronized
+    fun <T> exclusive(block: () -> T): T = block()
+
+    /**
+     * 从面板读回来的东西，存之前用这个：[auth] 是发请求时的通行证。等回来的这段时间会员退出了、换了账号，
+     * 就不存，免得旧账号的线路、套餐又冒出来，或者写到新账号名下。返回存了没有。
+     */
+    fun ifStill(auth: String, now: () -> String? = { authData }, save: () -> Unit): Boolean = exclusive {
+        (now() == auth).also { if (it) save() }
+    }
+
+    fun saveLogin(authData: String, typedAccount: String) = exclusive {
         kv.encode(KEY_AUTH, authData)
         kv.encode(KEY_ACCOUNT, AccountName.display(typedAccount))
+        Unit
     }
 
     fun saveInfo(info: SubscribeInfo) {
@@ -62,8 +75,14 @@ object FatbeeSession {
         kv.decodeString(KEY_INFO)?.let { JsonUtil.fromJsonSafe(it, SubscribeInfo::class.java) }
 
     /** 退出登录：清掉通行证和缓存信息，保留上次输入的账号方便再次登录 */
-    fun clear() {
+    fun clear() = exclusive {
         kv.removeValuesForKeys(arrayOf(KEY_AUTH, KEY_SUB_ID, KEY_INFO, KEY_INFO_TIME))
+        _info.value = null
+    }
+
+    /** 通行证失效了，要重新登录。线路还是他的，记着是哪条订阅：同一个账号再登录，选中的线路都还在 */
+    fun expire() = exclusive {
+        kv.removeValuesForKeys(arrayOf(KEY_AUTH, KEY_INFO, KEY_INFO_TIME))
         _info.value = null
     }
 }

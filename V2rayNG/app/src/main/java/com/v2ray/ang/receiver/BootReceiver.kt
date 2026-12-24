@@ -6,7 +6,7 @@ import android.content.Intent
 import android.os.UserManager
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.core.LauncherManager
-import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.fatbee.FatbeeAutoStart
 import com.v2ray.ang.handler.SubscriptionUpdater
 import com.v2ray.ang.util.LogUtil
 
@@ -45,13 +45,10 @@ class BootReceiver : BroadcastReceiver() {
             }
         }
 
-        if (!MmkvManager.decodeStartOnBoot()) {
-            LogUtil.i(AppConfig.TAG, "BootReceiver: Auto-start on boot is disabled")
-            return
-        }
-
-        if (MmkvManager.getSelectServer().isNullOrEmpty()) {
-            LogUtil.w(AppConfig.TAG, "BootReceiver: No server selected")
+        // fatbee: 会员开了开关、登录着、选好了线路、允许过 VPN 连接，才替他连（条件都在 FatbeeAutoStart）
+        val verdict = FatbeeAutoStart.onBoot(context)
+        if (verdict != FatbeeAutoStart.Verdict.START) {
+            LogUtil.i(AppConfig.TAG, "BootReceiver: Not starting ($verdict)")
             return
         }
 

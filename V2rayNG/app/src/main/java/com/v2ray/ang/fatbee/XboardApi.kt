@@ -13,6 +13,7 @@ package com.v2ray.ang.fatbee
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.v2ray.ang.BuildConfig
 import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -56,9 +57,22 @@ data class SubscribeInfo(
     val addon: AddonPack? = null,
     /** 是不是试用套餐（试用不能买补充包） */
     val trial: Boolean = false,
+    /** 手里的补充流量和流量包，每份一条。1.3.0 及以前存下的信息、旧面板没有（null） */
+    val addons: List<AddonRecord>? = null,
+    /** 当前套餐的权限组（找它在购买页属于哪一档） */
+    val groupId: Int? = null,
 ) {
     val remaining: Long get() = (total - upload - download).coerceAtLeast(0)
+
+    /** 剩余流量里，不过期流量包还剩多少（字节，已经算在 remaining 里） */
+    val packRemaining: Long get() = addons.orEmpty().filter { it.dataPack }.sumOf { it.leftBytes }.coerceIn(0, remaining)
+
+    /** 没有到期日、也不会重置：流量包会员 */
+    val packHolder: Boolean get() = expiredAt == null && planId != null && addons.orEmpty().any { it.dataPack }
 }
+
+/** 手里的一份补充流量：还剩多少字节；dataPack = 不过期流量包 */
+data class AddonRecord(val leftBytes: Long, val dataPack: Boolean)
 
 /** 套餐外的一条线路：只有名字和协议类型，连不上，只用来显示 */
 data class LockedServer(val name: String, val type: String)
@@ -71,6 +85,10 @@ data class AddonPack(
     val allowCoupon: Boolean,
     val allowBalance: Boolean,
     val foreignCents: Map<String, Long>,
+    /** 什么时候作废：plan / month_first / month_purchase / never / year_first / year_purchase；旧面板、旧缓存没有（null） */
+    val expiry: String? = null,
+    /** 现在买的话哪天作废（unix 秒）；用完为止的没有 */
+    val expiresAt: Long? = null,
 ) {
     /** 这个币种的单价（分）；没定价返回 null */
     fun unitCents(currency: String): Long? =
@@ -148,7 +166,7 @@ object XboardApi {
             .add("password", password)
             .build()
         val request = Request.Builder()
-            .url("${FatbeeConfig.PANEL_URL}/api/v1/passport/auth/login")
+            .url("$syncPanel/api/v1/passport/auth/login")
             .post(body)
             .header("Accept", "application/json")
             .header("Content-Language", language())
@@ -231,10 +249,13 @@ object XboardApi {
         return execute(request, ::parseLogin)
     }
 
+    /** 登录和同步线路用的那几个接口。调试版可以改连电脑上的假面板（见 DemoMainActivity 的 --es mock）；正式版永远是真面板 */
+    private val syncPanel: String get() = FatbeeAppNotices.debugPanel?.takeIf { BuildConfig.DEBUG } ?: FatbeeConfig.PANEL_URL
+
     @Throws(IOException::class)
     fun getSubscribe(authData: String): SubscribeInfo {
         val request = Request.Builder()
-            .url("${FatbeeConfig.PANEL_URL}/api/v1/user/getSubscribe")
+            .url("$syncPanel/api/v1/user/getSubscribe")
             .get()
             .header("Accept", "application/json")
             .header("Content-Language", language())
@@ -301,6 +322,8 @@ object XboardApi {
             allowCoupon = flag("allow_coupon", true),
             allowBalance = flag("allow_balance", true),
             foreignCents = foreign,
+            expiry = o.str("expiry"),
+            expiresAt = o.long("expires_at")?.takeIf { it > 0 },
         )
     }
 
@@ -350,13 +373,21 @@ object XboardApi {
             planId = data.long("plan_id")?.toInt()?.takeIf { it > 0 },
             addon = packs?.get("addon")?.takeIf { it.isJsonObject }?.asJsonObject?.let(::parseAddon),
             trial = packs?.get("trial")?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asBoolean }.getOrNull() } ?: false,
+            addons = data.get("addons")?.takeIf { it.isJsonArray }?.asJsonArray?.mapNotNull { el ->
+                val o = el.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
+                AddonRecord(
+                    leftBytes = (o.long("left_bytes") ?: 0).coerceAtLeast(0),
+                    dataPack = o.get("data_pack")?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asBoolean }.getOrNull() } ?: false,
+                )
+            },
+            groupId = plan?.long("group_id")?.toInt(),
         )
     }
 
     @Throws(IOException::class)
     fun fetchNotices(authData: String): List<Notice> {
         val request = Request.Builder()
-            .url("${FatbeeConfig.PANEL_URL}/api/v1/user/notice/fetch?current=1")
+            .url("$syncPanel/api/v1/user/notice/fetch?current=1")
             .get()
             .header("Accept", "application/json")
             .header("Content-Language", language())
@@ -369,7 +400,7 @@ object XboardApi {
     @Throws(IOException::class)
     fun lockedServers(authData: String): List<LockedServer> {
         val request = Request.Builder()
-            .url("${FatbeeConfig.PANEL_URL}/api/v1/user/server/locked")
+            .url("$syncPanel/api/v1/user/server/locked")
             .get()
             .header("Accept", "application/json")
             .header("Content-Language", language())
@@ -395,7 +426,7 @@ object XboardApi {
     /** 面板后台“APP 设置”里的安卓版本号和下载地址；没填就返回 null */
     @Throws(IOException::class)
     fun getAndroidVersion(subscriptionToken: String): AppVersion? {
-        val url = "${FatbeeConfig.PANEL_URL}/api/v1/client/app/getVersion".toHttpUrl().newBuilder()
+        val url = "$syncPanel/api/v1/client/app/getVersion".toHttpUrl().newBuilder()
             .addQueryParameter("token", subscriptionToken)
             .build()
         val request = Request.Builder().url(url).get().header("Accept", "application/json").build()

@@ -9,7 +9,10 @@ import com.v2ray.ang.dto.SubscriptionUpdateResult
 import com.v2ray.ang.dto.UrlContentRequest
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.dto.entities.SubscriptionCache
+import com.v2ray.ang.fatbee.FatbeeLineGroups
+import com.v2ray.ang.fatbee.FatbeeLines
 import com.v2ray.ang.fatbee.FatbeeNodeFilter
+import com.v2ray.ang.fatbee.FatbeeSelection
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.dto.entities.SubscriptionUsageInfo
 import com.v2ray.ang.enums.EConfigType
@@ -313,6 +316,7 @@ object AngConfigManager {
             rawConfigs = rawConfigs,
             subscriptionId = subid,
             append = append,
+            choose = FatbeeSelection.chooserFor(subid),
         )
     }
 
@@ -541,14 +545,21 @@ object AngConfigManager {
                 return SubscriptionUpdateResult(failureCount = 1)
             }
 
+            // fatbee: 换成新线路之前、之后各对一遍收藏，线路改了名也不会丢
+            FatbeeLines.follow(it.guid)
             val count = parseConfigViaSub(configText, it.guid, false)
             // fatbee: 去掉 Xboard 插在订阅里的“剩余流量 / 套餐到期”等假节点（后台定时更新也会走这里）
             if (count > 0) FatbeeNodeFilter.clean(it.guid)
+            if (count > 0) FatbeeLines.follow(it.guid)
+            if (count > 0) FatbeeLineGroups.follow(it.guid)
             if (count > 0) {
-                it.subscription.lastUpdated = System.currentTimeMillis()
-                // Replaced on every successful update so the box disappears if the panel stops sending the headers.
-                it.subscription.usageInfo = usageInfo
-                MmkvManager.encodeSubscription(it.guid, it.subscription)
+                // fatbee: 只改这两样，不拿下载前的旧内容盖回去（途中可能换了订阅链接，或者已经退出登录、删掉了）
+                MmkvManager.editSubscription(it.guid) { sub ->
+                    sub.lastUpdated = System.currentTimeMillis()
+                    // Replaced on every successful update so the box disappears if the panel stops sending the headers.
+                    sub.usageInfo = usageInfo
+                }
+                FatbeeSelection.repair()
                 LogUtil.i(AppConfig.TAG, "Subscription updated: ${it.subscription.remarks}, $count configs")
                 return SubscriptionUpdateResult(
                     configCount = count,

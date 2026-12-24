@@ -61,8 +61,8 @@
     <string name="fatbee_mode_global">全域模式</string>
     <string name="fatbee_mode_global_desc">所有流量都走 VPN。</string>
     <string name="fatbee_mode_changed">已切換為%1$s</string>
-    <string name="fatbee_per_app">分應用代理</string>
-    <string name="fatbee_per_app_desc">選哪些 App 走 VPN</string>
+    <string name="fatbee_per_app">分應用</string>
+    <string name="fatbee_per_app_desc">選哪些軟體不走線路</string>
     <string name="fatbee_language">語言</string>
     <string name="fatbee_lang_auto">跟隨系統</string>
     <string name="fatbee_advanced">進階設定</string>
@@ -97,7 +97,7 @@
     <string name="fatbee_invite_copy_link">複製註冊連結</string>
     <string name="fatbee_invite_share">分享</string>
     <string name="fatbee_invite_link_label">註冊連結</string>
-    <string name="fatbee_invite_share_text">我在用 FatBeeProxy，註冊時填寫邀請碼 %1$s，或者直接開啟：%2$s</string>
+    <string name="fatbee_invite_share_text">我在用胖蜂VPN，註冊時填寫邀請碼 %1$s，或者直接開啟：%2$s</string>
     <string name="fatbee_copied">已複製</string>
     <string name="fatbee_attribution">基於 FatBeeCloud 開發的 FatBeeProxy</string>
     <string name="fatbee_original_project">FatBeeProxy 原版專案</string>
@@ -146,10 +146,10 @@
     <string name="fatbee_shop_more_on_web">更多選項請到網頁購買</string>
     <string name="fatbee_shop_addon_title">流量補充包</string>
     <string name="fatbee_shop_addon_unit">%1$s / %2$d GB</string>
-    <string name="fatbee_shop_addon_desc">給目前方案本月加流量，方案和到期時間不變。</string>
+    <string name="fatbee_shop_addon_desc">給目前方案加流量，方案和到期時間不變。</string>
     <string name="fatbee_shop_addon_count">%1$d 份 = %2$d GB</string>
     <string name="fatbee_shop_addon_line">流量補充包 %1$d GB</string>
-    <string name="fatbee_shop_pick_first">請先選方案和週期</string>
+    <string name="fatbee_shop_pick_first">請先選要買的</string>
     <string name="fatbee_shop_checkout">去結帳</string>
     <string name="fatbee_shop_confirm_title">確認訂單</string>
     <string name="fatbee_shop_order_title">訂單</string>
@@ -203,7 +203,7 @@
     <string name="fatbee_no_service_text">點「好的」去續費或加流量，付款後馬上恢復。</string>
     <string name="fatbee_no_service_ok">好的</string>
     <string name="fatbee_auto_picked">已自動選好最快的線路：%1$s</string>
-    <string name="fatbee_no_data_title">本月流量已用完</string>
+    <string name="fatbee_no_data_title">流量已用完</string>
     <string name="fatbee_shop_done_tip">方案已經到帳。以防萬一，請 2 分鐘後到線路頁手動刷新一次。</string>
     <string name="fatbee_locked_upgrade">去看方案</string>
     <string name="fatbee_pick_line">線路選擇</string>
@@ -287,4 +287,154 @@
     <string name="fatbee_app_notices_new">新</string>
     <string name="fatbee_app_notices_updated">有更新</string>
     <string name="fatbee_app_notices_updated_at">更新於 %1$s</string>
+
+    <!-- 1.4.0：按流量（不过期流量包）、付款上限 -->
+    <string name="fatbee_pack_mode_month">按包月</string>
+    <string name="fatbee_pack_mode_month_hint">每月都有新流量</string>
+    <string name="fatbee_pack_mode_pack">按流量</string>
+    <string name="fatbee_pack_mode_pack_hint">用不過期</string>
+    <string name="fatbee_pack_mode_badge">新款</string>
+    <string name="fatbee_pack_mode_line">也許更適合你，更划算</string>
+    <string name="fatbee_pack_mode_line_with">%1$s：%2$s</string>
+    <string name="fatbee_pack_group">流量包</string>
+    <string name="fatbee_pack_recommended">推薦</string>
+    <string name="fatbee_pack_off">%1$s 折</string>
+    <string name="fatbee_pack_save">省 %1$s</string>
+    <string name="fatbee_pack_per10">%1$s / 10GB</string>
+    <string name="fatbee_pack_per10_off">折後 %1$s / 10GB</string>
+    <string name="fatbee_pack_validity">有效期</string>
+    <string name="fatbee_pack_promo">優惠碼 %1$s</string>
+    <string name="fatbee_pack_left">你的流量包還剩 %1$s，不過期</string>
+    <string name="fatbee_pack_included">其中流量包 %1$s，不過期</string>
+    <string name="fatbee_pack_blocked">這個流量包現在不能買。</string>
+    <string name="fatbee_pack_add_note">先用方案每月的流量，再用流量包。方案到期後，沒用完的流量包可以接著用。</string>
+    <string name="fatbee_pack_keep_note">你手裡的流量包會保留：包月期間用%1$s線路，先用包月的流量；包月到期後，流量包接著用。</string>
+    <string name="fatbee_pack_upgrade_title">升級為%1$s線路</string>
+    <string name="fatbee_pack_upgrade_text">購買後升級為%1$s線路，%2$s方案剩餘的錢會抵扣。</string>
+    <string name="fatbee_pack_upgrade_credit">這次可以抵扣 %1$s。</string>
+    <string name="fatbee_pack_upgrade_no_credit">%1$s方案已經沒有剩餘的錢可以抵扣。</string>
+    <string name="fatbee_pack_upgrade_excess">多出來的 %1$s 退到你的餘額。</string>
+    <string name="fatbee_pack_upgrade_ends">%1$s方案到此結束，每月的流量不再恢復。</string>
+    <string name="fatbee_pack_upgrade_agree">同意並付款</string>
+    <string name="fatbee_pack_upgrade_cancel">取消</string>
+    <string name="fatbee_warn_no_traffic_pack">流量已用完，購買後才能繼續使用。</string>
+    <string name="fatbee_addon_expiry_plan">沒用完的到你方案的流量重置日作廢</string>
+    <string name="fatbee_addon_expiry_month_first">沒用完的到下個月 1 號作廢</string>
+    <string name="fatbee_addon_expiry_month_purchase">從購買起 1 個月內有效</string>
+    <string name="fatbee_addon_expiry_never">不過期，用完為止</string>
+    <string name="fatbee_addon_expiry_year_first">沒用完的到明年 1 月 1 日作廢</string>
+    <string name="fatbee_addon_expiry_year_purchase">從購買起 1 年內有效</string>
+    <string name="fatbee_addon_expiry_date">（這次買的到 %1$s 作廢）</string>
+    <string name="fatbee_pay_max">單筆只支援 %1$s 元以下</string>
+    <string name="fatbee_pay_no_fee">免手續費</string>
+    <string name="fatbee_pay_tip_high_free">這筆請用%1$s，**免手續費**。%2$s單筆只支援 %3$s 元以下。</string>
+    <string name="fatbee_pay_tip_high">這筆請用%1$s。%2$s單筆只支援 %3$s 元以下。</string>
+    <string name="fatbee_pay_tip_low">建議用**%1$s**；%2$s要加 %3$s 手續費。</string>
+    <string name="fatbee_pay_tip_over">%1$s單筆只支援 %2$s 元以下。這筆請到網頁購買，或聯絡客服。</string>
+    <string name="fatbee_pay_on_web">到網頁購買</string>
+
+    <!-- 1.4.0：更多功能（开机启动、自动连接） -->
+    <string name="fatbee_features">更多功能</string>
+    <string name="fatbee_features_desc">開機啟動、自動連線等開關</string>
+    <string name="fatbee_feature_needs_permission">要先允許 VPN 連線，這個開關才能打開</string>
+    <string name="fatbee_auto_start">開機自動啟動</string>
+    <string name="fatbee_auto_start_desc">手機開機後自動連上你上次選的線路。有些手機還要在系統設定裡允許本軟體「自動啟動」。</string>
+    <string name="fatbee_auto_connect">打開軟體自動連線</string>
+    <string name="fatbee_auto_connect_desc">一打開軟體就連上你上次選的線路，不用再點。</string>
+
+    <!-- 1.4.0：线路页的推荐分组（组名后台能改，这里是后台没写时用的） -->
+    <string name="fatbee_recommended">推薦線路</string>
+    <string name="fatbee_all_lines">全部線路</string>
+    <string name="fatbee_group_telecom">電信推薦</string>
+    <string name="fatbee_group_unicom">聯通推薦</string>
+    <string name="fatbee_group_mobile">移動推薦</string>
+    <string name="fatbee_group_general">通用推薦</string>
+
+    <!-- 1.4.0：线路断了自动换 -->
+    <string name="fatbee_failover">線路斷了自動換</string>
+    <string name="fatbee_failover_desc">你用的線路不通時，先重連原來的；還不通，就換到你方案裡另一條能用的，並告訴你換到了哪條，隨時可以換回去。</string>
+    <string name="fatbee_failover_channel">線路變動</string>
+    <string name="fatbee_failover_title">已自動換到 %1$s</string>
+    <string name="fatbee_failover_text">%1$s 連不通，現在用的是 %2$s。</string>
+    <string name="fatbee_failover_back">換回去</string>
+    <string name="fatbee_failover_ok">知道了</string>
+    <string name="fatbee_failover_back_gone">原來那條線路已經不在你的方案裡了</string>
+    <string name="fatbee_failover_gave_up_title">已中斷連線</string>
+    <string name="fatbee_failover_gave_up_text">線路斷了，重連沒成功。打開軟體換一條線路再連。</string>
+
+    <!-- 1.4.0：断网保护（开关在手机系统里，这里只做说明） -->
+    <string name="fatbee_kill_switch">斷網保護</string>
+    <string name="fatbee_kill_switch_desc">線路一斷，其他軟體先沒網，等連上再恢復。要在手機系統裡打開。</string>
+    <string name="fatbee_kill_switch_what">打開後，線路一斷，手機上其他軟體就不能用平時的網路，等重新連上才恢復。這個開關是安卓系統自帶的，要在系統設定裡開和關。</string>
+    <string name="fatbee_kill_switch_on">上次連線時：已打開</string>
+    <string name="fatbee_kill_switch_half">上次連線時：只開了「永久連線的 VPN」，還沒有封鎖</string>
+    <string name="fatbee_kill_switch_off">上次連線時：沒打開</string>
+    <string name="fatbee_kill_switch_risk_title">開之前先看清楚</string>
+    <string name="fatbee_kill_switch_risk_1">你自己點中斷、方案到期、流量用完、線路都不通的時候，其他軟體全都沒網，包括付款要用的瀏覽器。本軟體自己還能上網，可以換線路、聯絡客服。</string>
+    <string name="fatbee_kill_switch_risk_2">你設成「不走線路」的軟體會一直沒網。</string>
+    <string name="fatbee_kill_switch_risk_3">家裡的印表機、投影這些可能用不了。</string>
+    <string name="fatbee_kill_switch_how_title">怎麼打開</string>
+    <string name="fatbee_kill_switch_how">1. 點下面的按鈕，打開系統的 VPN 設定。\n2. 點 %1$s 旁邊的齒輪。\n3. 打開「永久連線的 VPN」。\n4. 再打開「封鎖不使用 VPN 的連線」。\n每個牌子的手機叫法不太一樣，有的手機沒有這個開關。</string>
+    <string name="fatbee_kill_switch_undo_title">怎麼關掉</string>
+    <string name="fatbee_kill_switch_undo">到同一個地方把兩個開關都關掉就恢復了。手機突然上不了網時，先來看這裡。</string>
+    <string name="fatbee_kill_switch_open">打開系統 VPN 設定</string>
+    <string name="fatbee_kill_switch_no_page">這部手機打不開 VPN 設定頁，請到系統設定裡搜尋「VPN」</string>
+
+    <!-- 1.4.0：通知栏网速；快捷开关和小组件 -->
+    <string name="fatbee_tray_speed">通知列顯示網速</string>
+    <string name="fatbee_tray_speed_desc">在連線的通知裡顯示即時下載、上傳速度。正在連線的話會重連一次才生效。</string>
+    <string name="fatbee_speed_line">線路 ↓ %1$s ↑ %2$s</string>
+    <string name="fatbee_speed_direct">直連 ↓ %1$s ↑ %2$s</string>
+    <string name="fatbee_toggle_login_first">請先打開軟體登入</string>
+    <string name="fatbee_toggle_open_first">請先打開軟體連線一次</string>
+
+    <!-- 1.4.0：收藏线路、最近用过 -->
+    <string name="fatbee_favorites">收藏的線路</string>
+    <string name="fatbee_recent_lines">最近用過</string>
+    <string name="fatbee_favorite_add">收藏</string>
+    <string name="fatbee_favorite_remove">取消收藏</string>
+
+    <!-- 1.4.0：分应用 -->
+    <string name="fatbee_split_enable">啟用分應用</string>
+    <string name="fatbee_split_bypass">勾選的不走線路</string>
+    <string name="fatbee_split_state_off">現在沒啟用：所有軟體都走線路。勾選軟體就會自動啟用。</string>
+    <string name="fatbee_split_state_none">還沒勾選軟體：所有軟體都走線路。</string>
+    <string name="fatbee_split_state_bypass">勾選的軟體不走線路、直接上網，其他軟體照常走線路。</string>
+    <string name="fatbee_split_state_only">只有勾選的軟體走線路，其他軟體都直接上網。</string>
+    <string name="fatbee_split_info">打開「勾選的不走線路」：勾選的軟體直接上網，其他軟體走線路。\n\n關掉它：只有勾選的軟體走線路，其他軟體都直接上網。\n\n正在連線的話，離開這一頁時會重連一次，改動才生效。</string>
+
+    <!-- 1.4.0：一键反馈问题 -->
+    <string name="fatbee_diag">一鍵回報問題</string>
+    <string name="fatbee_diag_desc">寫一句哪裡不對，可以附上手機和線路的檢查結果，送出之前先給你看。</string>
+    <string name="fatbee_diag_subject">安卓軟體回報問題</string>
+    <string name="fatbee_diag_heading">檢查結果</string>
+    <string name="fatbee_diag_hint">遇到了什麼問題？例如：連上了但網頁打不開</string>
+    <string name="fatbee_diag_agree">同意把下面的檢查結果一起傳給客服</string>
+    <string name="fatbee_diag_not_included">要送出的全在這裡，一個字不多送。裡面沒有信箱、密碼、訂閱連結、線路的地址和金鑰，也沒有你造訪過的網站。</string>
+    <string name="fatbee_diag_collecting">正在檢查手機和線路，最多 40 秒…</string>
+    <string name="fatbee_diag_send_all">連同檢查結果一起送出</string>
+    <string name="fatbee_diag_send_words">只送出我寫的內容</string>
+    <string name="fatbee_diag_app">軟體版本</string>
+    <string name="fatbee_diag_phone">手機</string>
+    <string name="fatbee_diag_network">上網方式</string>
+    <string name="fatbee_diag_panel">連線我們的伺服器</string>
+    <string name="fatbee_diag_connected">現在連著</string>
+    <string name="fatbee_diag_line">選中的線路</string>
+    <string name="fatbee_diag_mode">連線模式</string>
+    <string name="fatbee_diag_plan">方案</string>
+    <string name="fatbee_diag_plan_ok">可以用</string>
+    <string name="fatbee_diag_plan_ended">到期或流量用完</string>
+    <string name="fatbee_diag_split">分應用</string>
+    <string name="fatbee_diag_switches">打開的開關</string>
+    <string name="fatbee_diag_lines">能用的線路</string>
+    <string name="fatbee_diag_yes">是</string>
+    <string name="fatbee_diag_no">否</string>
+    <string name="fatbee_diag_failed">連不上</string>
+    <string name="fatbee_diag_cellular">行動數據</string>
+    <string name="fatbee_diag_other_network">其他</string>
+
+    <!-- 发送按钮不锁死：没写的，点了说缺什么（跟 Mac 版一样的话） -->
+    <string name="fatbee_ticket_need_subject">還沒寫標題。</string>
+    <string name="fatbee_ticket_need_message">還沒寫遇到的問題。</string>
+    <string name="fatbee_ticket_need_both">還沒寫標題和遇到的問題。</string>
 </resources>

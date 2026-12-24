@@ -53,8 +53,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -88,6 +91,10 @@ class TicketActivity : BaseComponentActivity() {
         fun open(context: Context) {
             context.startActivity(Intent(context, TicketActivity::class.java).putExtra(EXTRA_DEMO, BuildConfig.DEBUG && demoNext))
         }
+
+        /** 演示数据只在调试版里（用反射找，正式版里根本没有这个类） */
+        internal fun demoTickets(): TicketSource =
+            runCatching { Class.forName("com.v2ray.ang.fatbee.DemoTickets").getField("INSTANCE").get(null) as TicketSource }.getOrDefault(PanelTickets)
     }
 
     @Composable
@@ -109,9 +116,6 @@ class TicketActivity : BaseComponentActivity() {
         )
     }
 
-    /** 演示数据只在调试版里（用反射找，正式版里根本没有这个类） */
-    private fun demoTickets(): TicketSource =
-        runCatching { Class.forName("com.v2ray.ang.fatbee.DemoTickets").getField("INSTANCE").get(null) as TicketSource }.getOrDefault(PanelTickets)
 }
 
 private sealed interface TicketPage {
@@ -324,8 +328,19 @@ private fun StatusTag(t: Ticket) {
 
 // ============================== 新建 ==============================
 
+/** 还缺什么，返回要说的那句话；都写了是 null */
+internal fun needed(subject: String, message: String): Int? = when {
+    subject.isBlank() && message.isBlank() -> R.string.fatbee_ticket_need_both
+    subject.isBlank() -> R.string.fatbee_ticket_need_subject
+    message.isBlank() -> R.string.fatbee_ticket_need_message
+    else -> null
+}
+
 @Composable
 private fun NewPage(source: TicketSource, fail: (Throwable) -> String, onSent: () -> Unit) {
+    val context = LocalContext.current
+    val subjectField = remember { FocusRequester() }
+    val messageField = remember { FocusRequester() }
     var subject by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -334,20 +349,26 @@ private fun NewPage(source: TicketSource, fail: (Throwable) -> String, onSent: (
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
         OutlinedTextField(
-            value = subject, onValueChange = { subject = it.take(100) },
+            value = subject, onValueChange = { subject = it.take(100); error = null },
             placeholder = { Text(stringResource(R.string.fatbee_ticket_subject)) },
-            singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
+            singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().focusRequester(subjectField),
         )
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
-            value = message, onValueChange = { message = it.take(4000) },
+            value = message, onValueChange = { message = it.take(4000); error = null },
             placeholder = { Text(stringResource(R.string.fatbee_ticket_message_hint)) },
-            shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp),
+            shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp).focusRequester(messageField),
         )
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)) }
         Spacer(Modifier.height(14.dp))
         Button(
             onClick = {
+                // 按钮不锁死：缺什么说什么，光标跳过去，什么也不发
+                needed(subject, message)?.let {
+                    error = context.getString(it)
+                    (if (subject.isBlank()) subjectField else messageField).requestFocus()
+                    return@Button
+                }
                 busy = true
                 error = null
                 scope.launch {
@@ -361,7 +382,7 @@ private fun NewPage(source: TicketSource, fail: (Throwable) -> String, onSent: (
                     }
                 }
             },
-            enabled = !busy && subject.isNotBlank() && message.isNotBlank(),
+            enabled = !busy,
             modifier = Modifier.fillMaxWidth().height(50.dp),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Honey, contentColor = Ink),

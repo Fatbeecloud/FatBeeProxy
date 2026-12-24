@@ -174,4 +174,11 @@ class FatbeeUpdateTest {
         )
         assertTrue(FatbeeUpdater.allowedUrl(v.apkUrl!!.toHttpUrl(), FatbeeUpdater.allowedDomain()))
     }
+
+    /** 没读到的，5 分钟后就能再查，不占掉 6 小时 */
+    @Test
+    fun failedCheckRetriesSoon() {
+        assertEquals(5 * 60_000L, FatbeeUpdate.autoWait(read = false))
+        assertEquals(6 * 60 * 60_000L, FatbeeUpdate.autoWait(read = true))
+    }
 }
