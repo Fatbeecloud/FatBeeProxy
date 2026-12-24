@@ -146,10 +146,10 @@
     <string name="fatbee_shop_more_on_web">更多选项请到网页购买</string>
     <string name="fatbee_shop_addon_title">流量补充包</string>
     <string name="fatbee_shop_addon_unit">%1$s / %2$d GB</string>
-    <string name="fatbee_shop_addon_desc">给当前套餐本月加流量，套餐和到期时间不变。</string>
+    <string name="fatbee_shop_addon_desc">给当前套餐加流量，套餐和到期时间不变。</string>
     <string name="fatbee_shop_addon_count">%1$d 份 = %2$d GB</string>
     <string name="fatbee_shop_addon_line">流量补充包 %1$d GB</string>
-    <string name="fatbee_shop_pick_first">请先选套餐和周期</string>
+    <string name="fatbee_shop_pick_first">请先选要买的</string>
     <string name="fatbee_shop_checkout">去结算</string>
     <string name="fatbee_shop_confirm_title">确认订单</string>
     <string name="fatbee_shop_order_title">订单</string>
@@ -287,4 +287,49 @@
     <string name="fatbee_app_notices_new">新</string>
     <string name="fatbee_app_notices_updated">有更新</string>
     <string name="fatbee_app_notices_updated_at">更新于 %1$s</string>
+
+    <!-- 1.4.0：按流量（不过期流量包）、付款上限 -->
+    <string name="fatbee_pack_mode_month">按包月</string>
+    <string name="fatbee_pack_mode_month_hint">每月都有新流量</string>
+    <string name="fatbee_pack_mode_pack">按流量</string>
+    <string name="fatbee_pack_mode_pack_hint">用不过期</string>
+    <string name="fatbee_pack_mode_badge">新款</string>
+    <string name="fatbee_pack_mode_line">也许更适合你，更划算</string>
+    <string name="fatbee_pack_mode_line_with">%1$s：%2$s</string>
+    <string name="fatbee_pack_group">流量包</string>
+    <string name="fatbee_pack_recommended">推荐</string>
+    <string name="fatbee_pack_off">%1$s 折</string>
+    <string name="fatbee_pack_save">省 %1$s</string>
+    <string name="fatbee_pack_per10">%1$s / 10GB</string>
+    <string name="fatbee_pack_per10_off">折后 %1$s / 10GB</string>
+    <string name="fatbee_pack_validity">有效期</string>
+    <string name="fatbee_pack_promo">优惠码 %1$s</string>
+    <string name="fatbee_pack_left">你的流量包还剩 %1$s，不过期</string>
+    <string name="fatbee_pack_included">其中流量包 %1$s，不过期</string>
+    <string name="fatbee_pack_blocked">这个流量包现在不能买。</string>
+    <string name="fatbee_pack_add_note">先用套餐每月的流量，再用流量包。套餐到期后，没用完的流量包可以接着用。</string>
+    <string name="fatbee_pack_keep_note">你手里的流量包会保留：包月期间用%1$s线路，先用包月的流量；包月到期后，流量包接着用。</string>
+    <string name="fatbee_pack_upgrade_title">升级为%1$s线路</string>
+    <string name="fatbee_pack_upgrade_text">购买后升级为%1$s线路，%2$s套餐剩余的钱会抵扣。</string>
+    <string name="fatbee_pack_upgrade_credit">这次可以抵扣 %1$s。</string>
+    <string name="fatbee_pack_upgrade_no_credit">%1$s套餐已经没有剩余的钱可以抵扣。</string>
+    <string name="fatbee_pack_upgrade_excess">多出来的 %1$s 退到你的余额。</string>
+    <string name="fatbee_pack_upgrade_ends">%1$s套餐到此结束，每月的流量不再恢复。</string>
+    <string name="fatbee_pack_upgrade_agree">同意并付款</string>
+    <string name="fatbee_pack_upgrade_cancel">取消</string>
+    <string name="fatbee_warn_no_traffic_pack">流量已用完，购买后才能继续使用。</string>
+    <string name="fatbee_addon_expiry_plan">没用完的到你套餐的流量重置日作废</string>
+    <string name="fatbee_addon_expiry_month_first">没用完的到下个月 1 号作废</string>
+    <string name="fatbee_addon_expiry_month_purchase">从购买起 1 个月内有效</string>
+    <string name="fatbee_addon_expiry_never">不过期，用完为止</string>
+    <string name="fatbee_addon_expiry_year_first">没用完的到明年 1 月 1 日作废</string>
+    <string name="fatbee_addon_expiry_year_purchase">从购买起 1 年内有效</string>
+    <string name="fatbee_addon_expiry_date">（这次买的到 %1$s 作废）</string>
+    <string name="fatbee_pay_max">单笔只支持 %1$s 元以下</string>
+    <string name="fatbee_pay_no_fee">免手续费</string>
+    <string name="fatbee_pay_tip_high_free">这笔请用%1$s，**免手续费**。%2$s单笔只支持 %3$s 元以下。</string>
+    <string name="fatbee_pay_tip_high">这笔请用%1$s。%2$s单笔只支持 %3$s 元以下。</string>
+    <string name="fatbee_pay_tip_low">建议用**%1$s**；%2$s要加 %3$s 手续费。</string>
+    <string name="fatbee_pay_tip_over">%1$s单笔只支持 %2$s 元以下。这笔请到网页购买，或联系客服。</string>
+    <string name="fatbee_pay_on_web">到网页购买</string>
 </resources>

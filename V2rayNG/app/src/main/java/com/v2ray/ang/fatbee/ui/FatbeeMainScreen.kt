@@ -560,6 +560,7 @@ private fun HomeTab(
                         if (info.resetDay != null) stringResource(R.string.fatbee_total_reset, gb(info.total), info.resetDay)
                         else stringResource(R.string.fatbee_total, gb(info.total))
                     )
+                    if (info.packRemaining > 0) Label(stringResource(R.string.fatbee_pack_included, gb(info.packRemaining)))
                 }
             }
             Card(Modifier.weight(1f)) {
@@ -724,7 +725,8 @@ private fun AccountWarning(info: SubscribeInfo?, onRenew: () -> Unit) {
     val noData = info.total > 0 && info.remaining <= 0
     val (text, strong) = when {
         expired -> stringResource(R.string.fatbee_warn_expired) to true
-        noData -> stringResource(R.string.fatbee_warn_no_traffic) to true
+        // 不会重置的（流量包会员）：别叫人“等下次重置”
+        noData -> stringResource(if (info.resetDay == null) R.string.fatbee_warn_no_traffic_pack else R.string.fatbee_warn_no_traffic) to true
         daysLeft != null && daysLeft <= 3 -> stringResource(R.string.fatbee_warn_expiring, daysLeft.coerceAtLeast(0)) to false
         info.total > 0 && info.remaining < info.total / 10 -> stringResource(R.string.fatbee_warn_low_traffic, gb(info.remaining)) to false
         else -> return
@@ -1210,6 +1212,7 @@ private fun UsageStrip(info: SubscribeInfo?) {
                     fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (info.packRemaining > 0) Label(stringResource(R.string.fatbee_pack_included, gb(info.packRemaining)))
             Spacer(Modifier.height(6.dp))
             LinearProgressIndicator(
                 progress = { left },
@@ -1331,7 +1334,9 @@ private fun MeTab(
                     val exp = info?.expiredAt?.let {
                         Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).toLocalDate().toString()
                     }
-                    val line = listOfNotNull(plan, exp?.let { stringResource(R.string.fatbee_me_expires, it) }).joinToString(" · ")
+                    val until = exp?.let { stringResource(R.string.fatbee_me_expires, it) }
+                        ?: if (info?.packHolder == true) stringResource(R.string.fatbee_long_term) else null
+                    val line = listOfNotNull(plan, until).joinToString(" · ")
                     if (line.isNotEmpty()) Text(line, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

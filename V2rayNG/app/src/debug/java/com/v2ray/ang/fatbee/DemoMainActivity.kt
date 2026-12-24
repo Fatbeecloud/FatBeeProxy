@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
  * 只在调试版里：用假数据把主界面画出来，截图给站长验收（主界面要登录才能进，规定不能自动登录）。
  * 不连面板、不连任何线路。打开方式（adb）：
  *   am start -n com.fatbeecloud.app.debug/com.v2ray.ang.fatbee.DemoMainActivity --es scene <场景>
- * 场景：normal 正常 / low 流量不到一成 / testing 测速中 / tested 测完 / expired 到期 / nodata 流量用完 / trial 试用 / autopick 首次自动选线路
+ * 场景：normal 正常 / low 流量不到一成 / testing 测速中 / tested 测完 / expired 到期 / nodata 流量用完 / trial 试用 / pack 流量包会员 / addon 包月又有流量包 / autopick 首次自动选线路
  * 加 --es mock http://10.0.2.2:8765：“今日促销/公告”和一键升级改连电脑上的假面板 / 假官网
  * （fatbee-release/mock-server.py），用来真点一遍公告页、升级弹窗、下载和核对。
  */
@@ -50,8 +50,14 @@ class DemoMainActivity : BaseComponentActivity() {
             subscribeUrl = "", email = "demo@example.com",
             planName = if (scene == "trial") "试用套餐（演示）" else "标准 100G（演示）",
             upload = used / 10, download = used - used / 10, total = total,
-            expiredAt = if (scene == "expired") now - 86400 else now + 19 * 86400L,
-            resetDay = 12, trial = scene == "trial",
+            // pack：流量包会员，没有到期日、不重置；其余场景手里也有一份流量包
+            expiredAt = if (scene == "pack") null else if (scene == "expired") now - 86400 else now + 19 * 86400L,
+            resetDay = if (scene == "pack") null else 12, trial = scene == "trial", planId = 1,
+            addons = when (scene) {
+                "pack" -> listOf(AddonRecord(total - used, dataPack = true))
+                "addon" -> listOf(AddonRecord(20 * gib, dataPack = true))
+                else -> null
+            },
         )
     }
 

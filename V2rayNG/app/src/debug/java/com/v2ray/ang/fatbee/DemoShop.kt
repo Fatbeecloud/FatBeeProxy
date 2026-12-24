@@ -54,16 +54,56 @@ object DemoShop : ShopSource {
         ),
         popularPlanId = 2,
         banner = BuyLayout.Banner("新会员首单优惠", "New member offer", "结算时输入折扣码 FATBEE10 立减 10%", "Enter FATBEE10 at checkout for 10% off", "FATBEE10"),
+        packTiers = listOf(
+            BuyLayout.PackTier(
+                "至尊线路流量包" to "Premium data packs", listOf(21, 22, 23), 22, dark = true,
+                pointsZh = listOf("全部至尊线路", "设备数不限"), pointsEn = listOf("All premium lines", "Unlimited devices"),
+                texts = mapOf(
+                    "badge" to ("热卖" to "Popular"),
+                    "desc" to ("晚高峰也稳，**用完为止**" to "Steady at peak hours, **use it until it runs out**"),
+                    "diff" to ("**至尊线路**：专线优化，适合看视频、开会。" to "**Premium**: dedicated lines, good for video and meetings."),
+                    "foot" to ("流量包在服务运营期间有效，线路可能会调整。" to "Data packs are valid while the service operates. Lines may change."),
+                ),
+            ),
+            BuyLayout.PackTier(
+                "高级线路流量包" to "Standard data packs", listOf(24, 25), null, dark = false,
+                pointsZh = emptyList(), pointsEn = emptyList(), texts = emptyMap(),
+            ),
+        ),
         methodNotes = mapOf(2 to ("微信支付另收 {percent}% 手续费" to "WeChat Pay adds a {percent}% fee")),
+    )
+
+    private fun pack(id: Int, group: Int, gb: Long, price: Long, final: Long, blocked: Pair<String, String>? = null) =
+        DataPack(id, group, "流量包 ${gb}G --- Data pack ${gb} GB", null, gb, price, price - final, final, (final * 20 + gb) / (gb * 2), 20.takeIf { price != final }, blocked)
+
+    // 演示价，不是线上价
+    override fun dataPacks() = listOf(
+        pack(21, 2, 300, 29800, 23840), pack(22, 2, 500, 62600, 50080), pack(23, 2, 900, 128000, 102400),
+        pack(24, 1, 300, 19800, 15840), pack(25, 1, 900, 49800, 39840, "你后面还排着别的套餐，请先联系客服" to "You have another plan queued. Please contact support first"),
     )
 
     override fun account() = SubscribeInfo(
         subscribeUrl = "", email = "demo", planName = "💡标准组-100G/月", upload = 0, download = 37L shl 30, total = 100L shl 30,
         expiredAt = System.currentTimeMillis() / 1000 + 20 * 86400, resetDay = null, planId = 1,
-        addon = AddonPack(300, 20, 10, allowCoupon = true, allowBalance = true, foreignCents = mapOf("CAD" to 119L)),
+        addon = AddonPack(300, 20, 10, allowCoupon = true, allowBalance = true, foreignCents = mapOf("CAD" to 119L), expiry = "never"),
+        addons = listOf(AddonRecord(12L shl 30, dataPack = true)),
     )
 
+    private fun packQuote(p: DataPack, promo: String): Quote {
+        val own = promo.isNotEmpty()
+        val upgrade = p.groupId == 2
+        val credit = if (upgrade) 820L else 0L
+        return Quote(
+            p.id, "reset_traffic", "CNY", p.price, p.discount, "promo", changeKind = if (upgrade) "upgrade" else null, startsAt = null,
+            upgradeCredit = credit, upgradeExcess = 0, balanceUsed = 0, payable = p.afterDiscount - credit,
+            promoCode = "DEMO20", promoApplied = true,
+            promoErrorZh = if (own) "折扣码不存在或已过期" else null, promoErrorEn = if (own) "This code doesn't exist or has expired" else null,
+            promoErrorCode = null, promoNoteZh = null, promoNoteEn = null, autoPromo = true, packMode = if (upgrade) "upgrade" else "add",
+        )
+    }
+
     override fun quote(planId: Int, period: String, currency: String, promo: String, pack: String?, units: Int): Quote {
+        dataPacks().firstOrNull { it.id == planId }?.let { return packQuote(it, promo) }
         val price = if (pack == "addon") 119L * units
         else (if (currency == "CNY") cny else cad)[planId]!![keys.indexOf(period)]
         val ok = promo == "FATBEE10"
@@ -85,7 +125,11 @@ object DemoShop : ShopSource {
     override fun order(q: Quote, clientToken: String, pack: String?, units: Int) =
         PlacedOrder("2026120912345678", q.currency, OrderStatus.PENDING, false, q.payable, q.currency == "CNY", q.currency != "CNY")
 
-    override fun paymentMethods() = listOf(PayMethod(1, "支付宝", "EPay", 0, 0.0), PayMethod(2, "微信", "EPay", 0, 2.0))
+    override fun paymentMethods() = listOf(
+        PayMethod(1, "支付宝", "EPay", 0, 0.0, maxAmount = 50100, brand = "alipay"),
+        PayMethod(2, "微信", "EPay", 0, 2.0, maxAmount = 50100, brand = "wechat"),
+        PayMethod(3, "微信（大额支付）", "EPay", 0, 2.0, maxAmount = 100100, feeFreeFrom = 50000, brand = "wechat"),
+    )
     override fun checkout(tradeNo: String, methodId: Int): PayStep { checks = 0; return PayStep.OpenUrl("demo") }
 
     /** 前 6 次（约 18 秒）待付款，之后算付好了，方便截到“等待”和“成功”两页 */
