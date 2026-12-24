@@ -402,4 +402,34 @@
     <string name="fatbee_split_state_bypass">勾選的軟體不走線路、直接上網，其他軟體照常走線路。</string>
     <string name="fatbee_split_state_only">只有勾選的軟體走線路，其他軟體都直接上網。</string>
     <string name="fatbee_split_info">打開「勾選的不走線路」：勾選的軟體直接上網，其他軟體走線路。\n\n關掉它：只有勾選的軟體走線路，其他軟體都直接上網。\n\n正在連線的話，離開這一頁時會重連一次，改動才生效。</string>
+
+    <!-- 1.4.0：一键反馈问题 -->
+    <string name="fatbee_diag">一鍵回報問題</string>
+    <string name="fatbee_diag_desc">寫一句哪裡不對，可以附上手機和線路的檢查結果，送出之前先給你看。</string>
+    <string name="fatbee_diag_subject">安卓軟體回報問題</string>
+    <string name="fatbee_diag_heading">檢查結果</string>
+    <string name="fatbee_diag_hint">遇到了什麼問題？例如：連上了但網頁打不開</string>
+    <string name="fatbee_diag_agree">同意把下面的檢查結果一起傳給客服</string>
+    <string name="fatbee_diag_not_included">要送出的全在這裡，一個字不多送。裡面沒有信箱、密碼、訂閱連結、線路的地址和金鑰，也沒有你造訪過的網站。</string>
+    <string name="fatbee_diag_collecting">正在檢查手機和線路，最多 40 秒…</string>
+    <string name="fatbee_diag_send_all">連同檢查結果一起送出</string>
+    <string name="fatbee_diag_send_words">只送出我寫的內容</string>
+    <string name="fatbee_diag_app">軟體版本</string>
+    <string name="fatbee_diag_phone">手機</string>
+    <string name="fatbee_diag_network">上網方式</string>
+    <string name="fatbee_diag_panel">連線我們的伺服器</string>
+    <string name="fatbee_diag_connected">現在連著</string>
+    <string name="fatbee_diag_line">選中的線路</string>
+    <string name="fatbee_diag_mode">連線模式</string>
+    <string name="fatbee_diag_plan">方案</string>
+    <string name="fatbee_diag_plan_ok">可以用</string>
+    <string name="fatbee_diag_plan_ended">到期或流量用完</string>
+    <string name="fatbee_diag_split">分應用</string>
+    <string name="fatbee_diag_switches">打開的開關</string>
+    <string name="fatbee_diag_lines">能用的線路</string>
+    <string name="fatbee_diag_yes">是</string>
+    <string name="fatbee_diag_no">否</string>
+    <string name="fatbee_diag_failed">連不上</string>
+    <string name="fatbee_diag_cellular">行動數據</string>
+    <string name="fatbee_diag_other_network">其他</string>
 </resources>

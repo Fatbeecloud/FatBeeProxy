@@ -88,6 +88,10 @@ class TicketActivity : BaseComponentActivity() {
         fun open(context: Context) {
             context.startActivity(Intent(context, TicketActivity::class.java).putExtra(EXTRA_DEMO, BuildConfig.DEBUG && demoNext))
         }
+
+        /** 演示数据只在调试版里（用反射找，正式版里根本没有这个类） */
+        internal fun demoTickets(): TicketSource =
+            runCatching { Class.forName("com.v2ray.ang.fatbee.DemoTickets").getField("INSTANCE").get(null) as TicketSource }.getOrDefault(PanelTickets)
     }
 
     @Composable
@@ -109,9 +113,6 @@ class TicketActivity : BaseComponentActivity() {
         )
     }
 
-    /** 演示数据只在调试版里（用反射找，正式版里根本没有这个类） */
-    private fun demoTickets(): TicketSource =
-        runCatching { Class.forName("com.v2ray.ang.fatbee.DemoTickets").getField("INSTANCE").get(null) as TicketSource }.getOrDefault(PanelTickets)
 }
 
 private sealed interface TicketPage {

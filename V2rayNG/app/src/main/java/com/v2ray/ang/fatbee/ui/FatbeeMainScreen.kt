@@ -1592,6 +1592,12 @@ private fun MeTab(
         if (support) {
             SupportSheet(
                 unread = unreadTickets,
+                // 一键反馈：后台关掉这个功能就不显示
+                report = if (features.show(Feature.DIAGNOSTICS)) featureTitle(features, Feature.DIAGNOSTICS) to featureDesc(features, Feature.DIAGNOSTICS) else null,
+                onReport = {
+                    support = false
+                    com.v2ray.ang.fatbee.DiagnosticsActivity.open(context, isRunning)
+                },
                 onAsk = {
                     support = false
                     com.v2ray.ang.fatbee.TicketActivity.open(context)
@@ -1882,7 +1888,7 @@ private fun emailSupport(context: android.content.Context, account: String) {
 /** “联系客服”从底部弹出的小面板：两张卡片，每张带一行小字 */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun SupportSheet(unread: Boolean, onAsk: () -> Unit, onEmail: () -> Unit, onDismiss: () -> Unit) {
+private fun SupportSheet(unread: Boolean, report: Pair<String, String>?, onReport: () -> Unit, onAsk: () -> Unit, onEmail: () -> Unit, onDismiss: () -> Unit) {
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -1893,6 +1899,10 @@ private fun SupportSheet(unread: Boolean, onAsk: () -> Unit, onEmail: () -> Unit
                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             SupportChoice("💬", stringResource(R.string.fatbee_support_ticket), stringResource(R.string.fatbee_support_ticket_sub), unread, onAsk)
+            report?.let { (title, desc) ->
+                Spacer(Modifier.height(10.dp))
+                SupportChoice("🩺", title, desc, false, onReport)
+            }
             Spacer(Modifier.height(10.dp))
             SupportChoice("✉️", stringResource(R.string.fatbee_support_email, SUPPORT_EMAIL), stringResource(R.string.fatbee_support_hint), false, onEmail)
         }

@@ -402,4 +402,34 @@
     <string name="fatbee_split_state_bypass">勾选的软件不走线路、直接上网，其他软件照常走线路。</string>
     <string name="fatbee_split_state_only">只有勾选的软件走线路，其他软件都直接上网。</string>
     <string name="fatbee_split_info">打开“勾选的不走线路”：勾选的软件直接上网，其他软件走线路。\n\n关掉它：只有勾选的软件走线路，其他软件都直接上网。\n\n正在连接的话，离开这一页时会重连一次，改动才生效。</string>
+
+    <!-- 1.4.0：一键反馈问题 -->
+    <string name="fatbee_diag">一键反馈问题</string>
+    <string name="fatbee_diag_desc">写一句哪里不对，可以附上手机和线路的检查结果，发之前先给你看。</string>
+    <string name="fatbee_diag_subject">安卓软件反馈问题</string>
+    <string name="fatbee_diag_heading">检查结果</string>
+    <string name="fatbee_diag_hint">遇到了什么问题？例如：连上了但网页打不开</string>
+    <string name="fatbee_diag_agree">同意把下面的检查结果一起发给客服</string>
+    <string name="fatbee_diag_not_included">要发的全在这里，一个字不多发。里面没有邮箱、密码、订阅链接、线路的地址和密钥，也没有你访问过的网站。</string>
+    <string name="fatbee_diag_collecting">正在检查手机和线路，最多 40 秒…</string>
+    <string name="fatbee_diag_send_all">连同检查结果一起发送</string>
+    <string name="fatbee_diag_send_words">只发我写的内容</string>
+    <string name="fatbee_diag_app">软件版本</string>
+    <string name="fatbee_diag_phone">手机</string>
+    <string name="fatbee_diag_network">上网方式</string>
+    <string name="fatbee_diag_panel">连接我们的服务器</string>
+    <string name="fatbee_diag_connected">现在连着</string>
+    <string name="fatbee_diag_line">选中的线路</string>
+    <string name="fatbee_diag_mode">连接模式</string>
+    <string name="fatbee_diag_plan">套餐</string>
+    <string name="fatbee_diag_plan_ok">可以用</string>
+    <string name="fatbee_diag_plan_ended">到期或流量用完</string>
+    <string name="fatbee_diag_split">分应用</string>
+    <string name="fatbee_diag_switches">打开的开关</string>
+    <string name="fatbee_diag_lines">能用的线路</string>
+    <string name="fatbee_diag_yes">是</string>
+    <string name="fatbee_diag_no">否</string>
+    <string name="fatbee_diag_failed">连不上</string>
+    <string name="fatbee_diag_cellular">手机流量</string>
+    <string name="fatbee_diag_other_network">其他</string>
 </resources>
