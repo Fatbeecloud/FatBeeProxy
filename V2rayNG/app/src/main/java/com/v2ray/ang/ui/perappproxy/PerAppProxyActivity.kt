@@ -211,7 +211,7 @@ fun PerAppProxyScreen(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(0.85f)
                     ) {
                         Text(
                             text = stringResource(R.string.fatbee_split_enable),
@@ -232,7 +232,7 @@ fun PerAppProxyScreen(
                     Spacer(modifier = Modifier.width(16.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1.15f)
                     ) {
                         Text(
                             text = stringResource(R.string.fatbee_split_bypass),
