@@ -76,6 +76,14 @@ class FatbeeFeaturesTest {
     }
 
     @Test
+    fun splitAppsModeOnlyForNewUsers() {
+        assertTrue(FatbeeFeatures.splitUntouched(on = false, modeChosen = false, selected = 0))
+        assertFalse(FatbeeFeatures.splitUntouched(on = true, modeChosen = false, selected = 3), "正在用的会员不动")
+        assertFalse(FatbeeFeatures.splitUntouched(on = false, modeChosen = false, selected = 3), "勾过软件的不动")
+        assertFalse(FatbeeFeatures.splitUntouched(on = false, modeChosen = true, selected = 0), "选过模式的不动")
+    }
+
+    @Test
     fun killSwitchState() {
         assertEquals(FatbeeKillSwitch.State.LOCKDOWN, FatbeeKillSwitch.of(alwaysOn = true, lockdown = true))
         assertEquals(FatbeeKillSwitch.State.ALWAYS_ON, FatbeeKillSwitch.of(alwaysOn = true, lockdown = false))

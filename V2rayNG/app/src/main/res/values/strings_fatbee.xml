@@ -62,8 +62,8 @@
     <string name="fatbee_mode_global">Global</string>
     <string name="fatbee_mode_global_desc">All traffic goes through the VPN.</string>
     <string name="fatbee_mode_changed">Switched to %1$s</string>
-    <string name="fatbee_per_app">Per-app proxy</string>
-    <string name="fatbee_per_app_desc">Choose which apps use the VPN</string>
+    <string name="fatbee_per_app">Split by app</string>
+    <string name="fatbee_per_app_desc">Choose apps that stay off the line</string>
     <string name="fatbee_language">Language</string>
     <string name="fatbee_lang_auto">System default</string>
     <string name="fatbee_advanced">Advanced settings</string>
@@ -394,4 +394,13 @@
     <string name="fatbee_recent_lines">Recently used</string>
     <string name="fatbee_favorite_add">Add to favorites</string>
     <string name="fatbee_favorite_remove">Remove from favorites</string>
+
+    <!-- 1.4.0：分应用 -->
+    <string name="fatbee_split_enable">Use split by app</string>
+    <string name="fatbee_split_bypass">Checked apps stay off</string>
+    <string name="fatbee_split_state_off">Off: every app uses the line. Check an app to turn this on.</string>
+    <string name="fatbee_split_state_none">No app is checked, so every app uses the line.</string>
+    <string name="fatbee_split_state_bypass">Checked apps connect directly. All other apps use the line.</string>
+    <string name="fatbee_split_state_only">Only checked apps use the line. All other apps connect directly.</string>
+    <string name="fatbee_split_info">“Checked apps stay off” on: checked apps connect directly and all others use the line.\n\nOff: only checked apps use the line and all others connect directly.\n\nIf you are connected, the app reconnects once when you leave this page.</string>
 </resources>

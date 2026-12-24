@@ -5,6 +5,7 @@ import android.content.Context
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.AppInfo
 import com.v2ray.ang.dto.UrlContentRequest
+import com.v2ray.ang.fatbee.FatbeeFeatures
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
@@ -27,6 +28,11 @@ import java.text.Collator
  * Holds all UI state and business logic.
  */
 class PerAppProxyViewModel(application: Application) : BaseViewModel(application) {
+
+    init {
+        // fatbee: 必须在下面读设置之前
+        FatbeeFeatures.prepareSplitApps()
+    }
 
     // Blacklist (apps to be proxied or bypassed)
     private val _blacklist = MutableStateFlow(loadBlacklist())
@@ -60,7 +66,8 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
             currentSelection + packageName
         }
         replaceBlacklist(newSelection)
-        SettingsChangeManager.makeRestartService()
+        // fatbee: 勾了软件就是想用，开关一起打开（跟全选、反选一样），免得勾完了却没有生效
+        enablePerAppProxyAndRestart()
     }
 
     private fun loadBlacklist(): Set<String> {
@@ -79,6 +86,9 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
         if (_perAppProxyEnabled.value != enabled) {
             _perAppProxyEnabled.value = enabled
             MmkvManager.encodeSettings(AppConfig.PREF_PER_APP_PROXY, enabled)
+            // fatbee: 原版改这两个开关不会重连，正在连接的人以为没生效
+            FatbeeFeatures.splitTouched()
+            SettingsChangeManager.makeRestartService()
         }
     }
 
@@ -86,6 +96,7 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
         if (_bypassApps.value != enabled) {
             _bypassApps.value = enabled
             MmkvManager.encodeSettings(AppConfig.PREF_BYPASS_APPS, enabled)
+            SettingsChangeManager.makeRestartService()
         }
     }
 

@@ -61,8 +61,8 @@
     <string name="fatbee_mode_global">全局模式</string>
     <string name="fatbee_mode_global_desc">所有流量都走 VPN。</string>
     <string name="fatbee_mode_changed">已切换为%1$s</string>
-    <string name="fatbee_per_app">分应用代理</string>
-    <string name="fatbee_per_app_desc">选哪些 App 走 VPN</string>
+    <string name="fatbee_per_app">分应用</string>
+    <string name="fatbee_per_app_desc">选哪些软件不走线路</string>
     <string name="fatbee_language">语言</string>
     <string name="fatbee_lang_auto">跟随系统</string>
     <string name="fatbee_advanced">高级设置</string>
@@ -393,4 +393,13 @@
     <string name="fatbee_recent_lines">最近用过</string>
     <string name="fatbee_favorite_add">收藏</string>
     <string name="fatbee_favorite_remove">取消收藏</string>
+
+    <!-- 1.4.0：分应用 -->
+    <string name="fatbee_split_enable">启用分应用</string>
+    <string name="fatbee_split_bypass">勾选的不走线路</string>
+    <string name="fatbee_split_state_off">现在没启用：所有软件都走线路。勾选软件就会自动启用。</string>
+    <string name="fatbee_split_state_none">还没勾选软件：所有软件都走线路。</string>
+    <string name="fatbee_split_state_bypass">勾选的软件不走线路、直接上网，其他软件照常走线路。</string>
+    <string name="fatbee_split_state_only">只有勾选的软件走线路，其他软件都直接上网。</string>
+    <string name="fatbee_split_info">打开“勾选的不走线路”：勾选的软件直接上网，其他软件走线路。\n\n关掉它：只有勾选的软件走线路，其他软件都直接上网。\n\n正在连接的话，离开这一页时会重连一次，改动才生效。</string>
 </resources>

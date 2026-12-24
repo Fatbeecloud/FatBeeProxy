@@ -152,6 +152,7 @@ private fun builtIn(f: Feature): Pair<Int, Int> = when (f) {
     Feature.FAILOVER -> R.string.fatbee_failover to R.string.fatbee_failover_desc
     Feature.KILL_SWITCH -> R.string.fatbee_kill_switch to R.string.fatbee_kill_switch_desc
     Feature.TRAY_SPEED -> R.string.fatbee_tray_speed to R.string.fatbee_tray_speed_desc
+    Feature.SPLIT_APPS -> R.string.fatbee_per_app to R.string.fatbee_per_app_desc
     else -> R.string.fatbee_features to R.string.fatbee_features_desc
 }
 

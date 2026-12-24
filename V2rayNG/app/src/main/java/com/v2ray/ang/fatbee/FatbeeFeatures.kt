@@ -177,6 +177,21 @@ object FatbeeFeatures {
         else -> null
     }
 
+    /**
+     * 第一次打开“分应用”页：会员要的是“勾选的软件不走线路”，底层默认却是反过来的“只有勾选的才走”。
+     * 以前没用过这个功能的人改成前一种；用过的（开着、勾过软件、选过模式）一律不动。
+     */
+    fun prepareSplitApps() {
+        val key = AppConfig.PREF_BYPASS_APPS
+        val modeChosen = MmkvManager.decodeSettingsBool(key, true) == MmkvManager.decodeSettingsBool(key, false)
+        val selected = MmkvManager.decodeSettingsStringSet(AppConfig.PREF_PER_APP_PROXY_SET).orEmpty()
+        if (splitUntouched(MmkvManager.decodeSettingsBool(AppConfig.PREF_PER_APP_PROXY), modeChosen, selected.size)) {
+            MmkvManager.encodeSettings(key, true)
+        }
+    }
+
+    internal fun splitUntouched(on: Boolean, modeChosen: Boolean, selected: Int): Boolean = !on && !modeChosen && selected == 0
+
     /** 会员自己动了分应用的开关：以会员的为准，不再“还原” */
     fun splitTouched() {
         kv.encode(KEY_SPLIT_PAUSED, false)

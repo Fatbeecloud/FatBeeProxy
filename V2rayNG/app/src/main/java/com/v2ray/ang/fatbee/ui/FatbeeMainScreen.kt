@@ -34,6 +34,8 @@ import com.v2ray.ang.fatbee.FatbeeLang
 import com.v2ray.ang.fatbee.FatbeeLineGroups
 import com.v2ray.ang.fatbee.FatbeeLines
 import com.v2ray.ang.fatbee.Feature
+import com.v2ray.ang.fatbee.featureDesc
+import com.v2ray.ang.fatbee.featureTitle
 import com.v2ray.ang.fatbee.ShownGroup
 import com.v2ray.ang.fatbee.FatbeeMode
 import com.v2ray.ang.fatbee.FatbeeNews
@@ -1535,8 +1537,10 @@ private fun MeTab(
                     subtitle = stringResource(R.string.fatbee_relay_me_desc),
                 ) { com.v2ray.ang.fatbee.FatbeeRelay.setEnabled(!relayOn) }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            MeLine(stringResource(R.string.fatbee_per_app), "›", subtitle = stringResource(R.string.fatbee_per_app_desc)) { onOpen(FbScreen.PerAppProxy) }
+            if (features.show(Feature.SPLIT_APPS)) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                MeLine(featureTitle(features, Feature.SPLIT_APPS), "›", subtitle = featureDesc(features, Feature.SPLIT_APPS)) { onOpen(FbScreen.PerAppProxy) }
+            }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             // 开机启动、自动连接这些开关都在这一页；后台把里面的功能全关掉就不显示这一行
             if (com.v2ray.ang.fatbee.FeatureActivity.LISTED.any(features::show)) {

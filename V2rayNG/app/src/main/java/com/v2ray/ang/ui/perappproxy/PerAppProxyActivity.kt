@@ -40,6 +40,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
+import com.v2ray.ang.fatbee.FatbeeFeatures
+import com.v2ray.ang.fatbee.Feature
+import com.v2ray.ang.fatbee.featureTitle
 import com.v2ray.ang.dto.AppInfo
 import com.v2ray.ang.extension.toastSuccess
 import com.v2ray.ang.ui.base.BaseComponentActivity
@@ -138,7 +141,7 @@ fun PerAppProxyScreen(
         contentWindowInsets = WindowInsets(0),
         topBar = {
             AppTopBar(
-                title = stringResource(R.string.per_app_proxy_settings),
+                title = featureTitle(FatbeeFeatures.config.collectAsStateWithLifecycle().value, Feature.SPLIT_APPS),
                 onBackClick = onBackClick,
                 isLoading = isLoading,
                 isSearchActive = showSearch,
@@ -211,7 +214,7 @@ fun PerAppProxyScreen(
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
-                            text = stringResource(R.string.per_app_proxy_settings_enable),
+                            text = stringResource(R.string.fatbee_split_enable),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -232,7 +235,7 @@ fun PerAppProxyScreen(
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
-                            text = stringResource(R.string.switch_bypass_apps_mode),
+                            text = stringResource(R.string.fatbee_split_bypass),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -256,6 +259,20 @@ fun PerAppProxyScreen(
                     }
                 }
             }
+            // fatbee: 一句话说清楚现在勾选的软件会怎样
+            Text(
+                text = stringResource(
+                    when {
+                        !perAppProxyEnabled -> R.string.fatbee_split_state_off
+                        blacklist.isEmpty() -> R.string.fatbee_split_state_none
+                        bypassApps -> R.string.fatbee_split_state_bypass
+                        else -> R.string.fatbee_split_state_only
+                    }
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+            )
             AppDivider()
 
             LazyColumn(
@@ -282,7 +299,7 @@ fun PerAppProxyScreen(
 
     if (showInfoDialog) {
         ConfirmDialog(
-            message = stringResource(R.string.summary_pref_per_app_proxy),
+            message = stringResource(R.string.fatbee_split_info),
             dismissText = null,
             onConfirm = {},
             onDismiss = { showInfoDialog = false },
