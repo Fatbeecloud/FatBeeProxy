@@ -221,4 +221,29 @@ class FatbeeShopTest {
         // 没有标成高端的档：原样
         assertEquals(listOf(std, rest), ShopLogic.tabs(listOf(std, rest)))
     }
+
+    /** 横幅过了“最后一天”：中文界面不显示，英文界面不受这项管（和网页一样） */
+    @Test
+    fun bannerEndsOnlyInChinese() {
+        fun banner(until: String) = FatbeeShop.parseLayout("""{"data":{"banner":{"enabled":true,"title":{"zh":"圣诞优惠","en":"Deal"}$until}}}""").banner!!
+        val b = banner(""","until":"2026-12-25","until_at":1798268400""")
+        assertEquals(1798268400L, b.untilAt)
+        assertFalse(b.ended(english = false, nowMs = 1798268400_000L - 1))
+        assertTrue(b.ended(english = false, nowMs = 1798268400_000L))
+        assertFalse(b.ended(english = true, nowMs = 1798268400_000L))
+        listOf("", ""","until_at":null""", ""","until_at":0""").forEach { assertFalse(banner(it).ended(english = false, nowMs = Long.MAX_VALUE / 2000)) }
+    }
+
+    /** 后台勾了“只在中文页显示”的档位：英文界面没有，会员正在用的那个套餐留着 */
+    @Test
+    fun chineseOnlyTiers() {
+        val layout = FatbeeShop.parseLayout("""{"data":{"tiers":[{"name":{"zh":"标准","en":"Std"},"groups":[1]},
+            {"name":{"zh":"团队","en":""},"groups":[],"plan_ids":[2,3],"zh_only":true}]}}""")
+        val plans = FatbeeShop.parsePlans("""{"data":[{"id":1,"group_id":1,"name":"A"},{"id":2,"group_id":1,"name":"B"},{"id":3,"group_id":9,"name":"C"},{"id":4,"group_id":9,"name":"D"}]}""")
+        fun shown(english: Boolean, mine: Int?) = ShopLogic.plansFor(plans, layout, english, mine).map { it.id }
+        assertEquals(listOf(1, 2, 3, 4), shown(english = false, mine = null))
+        assertEquals(listOf(1, 4), shown(english = true, mine = null))
+        assertEquals(listOf(1, 3, 4), shown(english = true, mine = 3))
+        assertEquals(listOf(1, 2, 3, 4), ShopLogic.plansFor(plans, null, true, null).map { it.id })
+    }
 }

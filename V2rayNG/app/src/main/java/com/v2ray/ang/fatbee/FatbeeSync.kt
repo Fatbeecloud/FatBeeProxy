@@ -135,12 +135,22 @@ object FatbeeSync {
         return subId
     }
 
-    /** 当前选中的节点不在列表里了（站长删了 / 换了），就自动选第一个 */
+    /**
+     * 选中的线路不在会员自己的订阅里（站长删了 / 换了，或者是以前从别处导进来的），就换成第一条。
+     * 会员选过运营商的，换成那一组的默认线路。
+     */
     private fun ensureSelection(subId: String) {
         val servers = MmkvManager.decodeServerList(subId)
-        val selected = MmkvManager.getSelectServer()
-        if (servers.isNotEmpty() && (selected == null || MmkvManager.decodeServerConfig(selected) == null)) {
-            MmkvManager.setSelectServer(servers.first())
-        }
+        if (servers.isEmpty() || isOwnLine(MmkvManager.getSelectServer(), servers) { MmkvManager.decodeServerConfig(it) != null }) return
+        MmkvManager.setSelectServer(servers.first())
+        FatbeeLineGroups.useDefaultLine()
     }
+
+    internal fun isOwnLine(selected: String?, servers: List<String>, exists: (String) -> Boolean): Boolean =
+        selected != null && selected in servers && exists(selected)
+
+    /** 回到前台要不要再同步一次。[syncedAt] 是上次同步成功的时间（开机以来的毫秒），0 = 还没成功过 */
+    internal fun isStale(syncedAt: Long, now: Long): Boolean = syncedAt <= 0L || now - syncedAt >= RESYNC_AFTER_MS
+
+    private const val RESYNC_AFTER_MS = 10 * 60_000L
 }

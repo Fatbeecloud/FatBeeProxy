@@ -11,6 +11,7 @@
 package com.v2ray.ang.fatbee
 
 import android.content.Context
+import android.os.SystemClock
 import com.google.gson.JsonParser
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.BuildConfig
@@ -52,11 +53,14 @@ object FatbeeUpdate {
 
     /** 自动检查最多几小时一次（App 一直开着不关的情况） */
     private const val AUTO_INTERVAL_MS = 6 * 60 * 60 * 1000L
+    /** 没读到（多半是当时没网）：过几分钟再打开 App 就可以再试 */
+    private const val RETRY_MS = 5 * 60 * 1000L
     private const val MAX_FILE_CHARS = 20_000
     private const val MAX_NOTES_CHARS = 600
 
+    /** 这个时间（开机以来的毫秒）以前不再自动查 */
     @Volatile
-    private var lastAutoAt = 0L
+    private var nextAutoAt = 0L
 
     private val client by lazy {
         OkHttpClient.Builder()
@@ -71,23 +75,28 @@ object FatbeeUpdate {
 
     /** 打开 App、回到 App 时调用：隔一段时间才真的去读一次。阻塞调用，要在后台线程里用 */
     fun autoCheck() {
-        val now = System.currentTimeMillis()
-        if (lastAutoAt != 0L && now - lastAutoAt in 0 until AUTO_INTERVAL_MS) return
-        lastAutoAt = now
-        check()
+        val now = SystemClock.elapsedRealtime()
+        if (now < nextAutoAt) return
+        nextAutoAt = now + autoWait(read = false)   // 正在查的时候不重复查
+        nextAutoAt = now + autoWait(read = load() != null)
     }
+
+    internal fun autoWait(read: Boolean): Long = if (read) AUTO_INTERVAL_MS else RETRY_MS
+
+    /** 读一次并记下来；没读到、看不懂是 null */
+    private fun load(): AppVersion? = runCatching { fetch() }
+        .onFailure { LogUtil.i(AppConfig.TAG, "FatBee: update check skipped: ${it.javaClass.simpleName}") }
+        .getOrNull()?.also { FatbeeNews.saveSiteVersion(it) }
 
     /**
      * 读一次版本文件并记下来。阻塞调用，要在后台线程里用。
      * 结果已经把面板那边的版本号也算进去了：只要 FatbeeNews.update 有东西就是 NEWER。
      */
     fun check(): Result {
-        val fetched = runCatching { fetch() }
-            .onFailure { LogUtil.i(AppConfig.TAG, "FatBee: update check skipped: ${it.javaClass.simpleName}") }
-        fetched.getOrNull()?.let { FatbeeNews.saveSiteVersion(it) }
+        val read = load() != null
         return when {
             FatbeeNews.update.value != null -> Result.NEWER
-            fetched.getOrNull() != null -> Result.UP_TO_DATE
+            read -> Result.UP_TO_DATE
             else -> Result.FAILED
         }
     }

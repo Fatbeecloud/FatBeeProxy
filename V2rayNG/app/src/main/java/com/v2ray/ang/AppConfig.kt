@@ -203,6 +203,9 @@ object AppConfig {
     /** fatbee: 通知上点了“换回去” */
     const val MSG_FATBEE_SWITCH_BACK = 91
 
+    /** fatbee: 线路列表刚更新过，正在连的那条要是变了就重连 */
+    const val MSG_FATBEE_LINES_UPDATED = 92
+
     /** Notification channel IDs and names. */
     // Use a new ID because Android does not let an app raise an existing channel's importance.
     const val RAY_NG_CHANNEL_ID = "CORE_M_CH_ID_V2"

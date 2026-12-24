@@ -214,6 +214,7 @@ class DemoMainActivity : BaseComponentActivity() {
                         rows = rows.mapIndexed { i, r -> r.copy(testDelayMillis = delays[i]) }
                         ui = ui.copy(isTesting = false)
                     }
+                    MainAction.RefreshGroups -> Unit
                     else -> toast("演示页：这个按钮不起作用")
                 }
             },

@@ -241,6 +241,8 @@ internal fun FatbeeMainContent(
         scope.launch(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeUpdate.autoCheck() } }
         scope.launch(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeAppNotices.autoRefresh() } }
         scope.launch(Dispatchers.IO) { runCatching { FatbeeLineGroups.autoRefresh() } }
+        // 后台定时更新过线路的，把手机里存的重新读出来（只读本机，不联网）
+        onAction(MainAction.RefreshGroups)
         // App 不在的时候自动换过线路：回来时首页要说一声
         FatbeeFailover.reload()
         // 后台的功能开关和文字也一样；后台关掉了“分应用”而会员正在用，就重连一次让它停下来
@@ -419,7 +421,9 @@ internal fun FatbeeMainContent(
                         FatbeeFailover.dismiss(context)
                         FatbeeLineGroups.pick(code)
                         FatbeePrefs.autoPickPending = false
-                        onAction(MainAction.SelectServer(first))   // 正在连着：跟点一条线路一样，重连到这条
+                        // 第一条正好就是正在用的：不算换线路，也重连一次，好让它查一遍通不通，不通就用下一条
+                        if (uiState.isRunning && first == uiState.selectedGuid) com.v2ray.ang.core.LauncherManager.restartService(context)
+                        else onAction(MainAction.SelectServer(first))   // 正在连着：跟点一条线路一样，重连到这条
                     },
                     onConnect = onToggle,
                     onTest = { onAction(MainAction.TestRealAllServers) },

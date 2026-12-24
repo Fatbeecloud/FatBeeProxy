@@ -87,6 +87,8 @@ class DiagnosticsActivity : BaseComponentActivity() {
         var report by remember { mutableStateOf<Diagnostics?>(null) }
         var busy by remember { mutableStateOf(false) }
         var error by remember { mutableStateOf<String?>(null) }
+        // 页面被系统重建后，勾还记着、检查结果要重新收集：没收集好之前按“没勾”算，按钮上写的和真发出去的才一样
+        val attach = agree && report != null
         val networkError = stringResource(R.string.fatbee_error_network)
         val subject = stringResource(R.string.fatbee_diag_subject)
         val heading = stringResource(R.string.fatbee_diag_heading)
@@ -108,7 +110,7 @@ class DiagnosticsActivity : BaseComponentActivity() {
             busy = true
             error = null
             // 只有勾了同意才带上；发出去的就是页面上显示的那一份，不再重新收集
-            val message = FatbeeDiagnostics.message(words, report.takeIf { agree }, heading)
+            val message = FatbeeDiagnostics.message(words, report.takeIf { attach }, heading)
             scope.launch {
                 try {
                     withContext(Dispatchers.IO) { FatbeeDiagnostics.send(source, subject, message) }
@@ -140,7 +142,7 @@ class DiagnosticsActivity : BaseComponentActivity() {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Checkbox(
-                        checked = agree, onCheckedChange = { agree = it }, enabled = report != null,
+                        checked = attach, onCheckedChange = { agree = it }, enabled = report != null,
                         colors = CheckboxDefaults.colors(checkedColor = Color(0xFFF5B800), checkmarkColor = Color(0xFF14130F)),
                     )
                     Text(stringResource(R.string.fatbee_diag_agree), fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
@@ -170,7 +172,7 @@ class DiagnosticsActivity : BaseComponentActivity() {
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF5B800), contentColor = Color(0xFF14130F)),
             ) {
                 Text(
-                    stringResource(if (agree) R.string.fatbee_diag_send_all else R.string.fatbee_diag_send_words),
+                    stringResource(if (attach) R.string.fatbee_diag_send_all else R.string.fatbee_diag_send_words),
                     fontWeight = FontWeight.Bold, fontSize = 15.sp,
                 )
             }

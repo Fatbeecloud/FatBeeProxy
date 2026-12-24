@@ -29,6 +29,9 @@ import java.security.MessageDigest
  */
 data class LineMark(val name: String, val id: String = "", val place: String = "")
 
+/** 正在连的线路跟手机里现在存的比：没变 / 只有端口变了 / 地址、密钥等变了 */
+enum class LineChange { NONE, PORT, OTHER }
+
 /**
  * 收藏的线路、最近用过的线路。认的是线路本身，不是名字：站长会改线路名，面板还可能把流量档位写进名字、每天变。
  * 只存在这部手机上，不传给面板。
@@ -111,6 +114,17 @@ object FatbeeLines {
         val place = listOf(p.configType.name, p.server, p.network, p.security, p.sni, p.host, p.path, p.serviceName, p.publicKey)
             .joinToString("|") { it.orEmpty() }
         return LineMark(p.remarks, id = digest("$place|${p.serverPort.orEmpty()}"), place = digest(place))
+    }
+
+    /** 只看连接用得到的，名字和标记不算 */
+    internal fun changeOf(using: ProfileItem, now: ProfileItem): LineChange {
+        val a = using.duplicateIdentity()
+        val b = now.duplicateIdentity()
+        return when {
+            a == b -> LineChange.NONE
+            a.copy(serverPort = b.serverPort) == b -> LineChange.PORT
+            else -> LineChange.OTHER
+        }
     }
 
     private fun digest(text: String): String =

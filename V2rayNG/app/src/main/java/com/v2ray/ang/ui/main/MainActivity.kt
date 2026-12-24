@@ -1,6 +1,7 @@
 package com.v2ray.ang.ui.main
 
 import android.content.Intent
+import android.os.SystemClock
 import androidx.appcompat.app.AlertDialog
 import com.v2ray.ang.fatbee.FatbeeAutoStart
 import com.v2ray.ang.fatbee.FatbeeFeatures
@@ -40,6 +41,7 @@ import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionInfoParser
+import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.ui.AboutActivity
 import com.v2ray.ang.ui.backup.BackupActivity
 import com.v2ray.ang.ui.base.HelperBaseComponentActivity
@@ -64,6 +66,7 @@ import com.v2ray.ang.ui.userasset.UserAssetActivity
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -140,6 +143,20 @@ class MainActivity : HelperBaseComponentActivity() {
 
     // ---------- fatbee: 跟 Xboard 面板同步 ----------
 
+    /** 上次同步成功的时间（开机以来的毫秒，手机睡着也算）；0 = 还没成功过 */
+    private var syncedAt = 0L
+    private var syncJob: Job? = null
+
+    /** App 一直没关、过了一阵才回来：线路、流量可能都变了，悄悄再同步一次 */
+    override fun onResume() {
+        super.onResume()
+        // 等这一轮回到前台的事都办完再看：从购买页回来时界面自己会同步，不用再来一次
+        window.decorView.post {
+            if (isFinishing || !FatbeeSession.isLoggedIn() || syncJob?.isActive == true) return@post
+            if (FatbeeSync.isStale(syncedAt, SystemClock.elapsedRealtime())) syncFatbee(quiet = true)
+        }
+    }
+
     private fun openLogin(message: String?) {
         startActivity(
             Intent(this, LoginActivity::class.java)
@@ -149,26 +166,35 @@ class MainActivity : HelperBaseComponentActivity() {
         finish()
     }
 
-    /** 每次打开 App：后台拿最新的流量 / 到期信息和节点（站长换了、加了、删了节点都会同步过来） */
-    private fun syncFatbee(showResult: Boolean = false) {
-        // 后台的功能开关和文字：跟节点同步分开拉，慢了、读不到都不耽误节点
-        lifecycleScope.launch(Dispatchers.IO) {
-            if (runCatching { FatbeeFeatures.refresh() }.getOrDefault(false)) LauncherManager.restartService(this@MainActivity)   // 没在连接就什么也不会发生
+    /**
+     * 每次打开 App：后台拿最新的流量 / 到期信息和节点（站长换了、加了、删了节点都会同步过来）。
+     * [quiet]：回到前台时顺手同步，什么提示都不弹
+     */
+    private fun syncFatbee(showResult: Boolean = false, quiet: Boolean = false) {
+        if (!quiet) {   // 回到前台时，界面自己会读这两样（见 FatbeeMainScreen 的 ON_RESUME）
+            // 后台的功能开关和文字：跟节点同步分开拉，慢了、读不到都不耽误节点
+            lifecycleScope.launch(Dispatchers.IO) {
+                if (runCatching { FatbeeFeatures.refresh() }.getOrDefault(false)) LauncherManager.restartService(this@MainActivity)   // 没在连接就什么也不会发生
+            }
+            // 线路页的推荐分组：读不到就不显示
+            lifecycleScope.launch(Dispatchers.IO) { runCatching { FatbeeLineGroups.refresh() } }
         }
-        // 线路页的推荐分组：读不到就不显示
-        lifecycleScope.launch(Dispatchers.IO) { runCatching { FatbeeLineGroups.refresh() } }
-        lifecycleScope.launch(Dispatchers.IO) {
+        syncJob = lifecycleScope.launch(Dispatchers.IO) {
             val result = FatbeeSync.sync()
             withContext(Dispatchers.Main) {
                 FatbeePrefs.syncDone.value = true
                 when (result) {
                     FatbeeSync.Result.SessionExpired -> openLogin(getString(R.string.fatbee_session_expired))
                     is FatbeeSync.Result.Ok -> {
+                        // 一条线路都没拿到（到期、流量用完、订阅没下载成）不算成功：下次回来马上再试，会员在网页续了费也能很快恢复
+                        if (result.nodeCount > 0) syncedAt = SystemClock.elapsedRealtime()
+                        // 正连着的那条换了地址、端口、密钥：让 VPN 服务自己比一比，变了就重连（没在连接就什么也不会发生）
+                        MessageHelper.sendMsg2Service(this@MainActivity, AppConfig.MSG_FATBEE_LINES_UPDATED, "")
                         val subId = FatbeeSession.subscriptionId
                         mainViewModel.setupGroupTab(forceRefresh = true).invokeOnCompletion {
                             if (subId != null) runOnUiThread { mainViewModel.onAction(MainAction.SelectGroup(subId)) }
                         }
-                        if (result.nodeCount == 0) toast(R.string.fatbee_no_nodes, long = true)
+                        if (result.nodeCount == 0 && !quiet) toast(R.string.fatbee_no_nodes, long = true)
                         else if (showResult) toast(R.string.fatbee_refreshed)
                     }
                     is FatbeeSync.Result.Failed -> if (showResult) toast(R.string.fatbee_error_network) // 网络不好就先用上次的节点

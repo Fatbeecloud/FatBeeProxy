@@ -120,4 +120,15 @@ class FatbeeLinesTest {
         assertEquals(com.v2ray.ang.R.string.fatbee_ticket_need_message, needed("连接问题", ""))
         assertEquals(null, needed("连接问题", "慢"))
     }
+
+    /** 同步后要不要重连：改名不用；密钥、地址变了要；只有端口变了的另算（面板可能每次随机给一个） */
+    @Test
+    fun reconnectOnlyWhenTheLineItselfChanged() {
+        val using = line("香港 01 🟢", "a.example.com")
+        assertEquals(LineChange.NONE, FatbeeLines.changeOf(using, line("香港 改名 🔴", "a.example.com").apply { addedTime = 1L; subscriptionId = "x" }))
+        assertEquals(LineChange.PORT, FatbeeLines.changeOf(using, line("香港 01 🟢", "a.example.com", port = "20001")))
+        assertEquals(LineChange.OTHER, FatbeeLines.changeOf(using, line("香港 01 🟢", "a.example.com", password = "新的密钥")))
+        assertEquals(LineChange.OTHER, FatbeeLines.changeOf(using, line("香港 01 🟢", "b.example.com")))
+        assertEquals(LineChange.OTHER, FatbeeLines.changeOf(using, line("香港 01 🟢", "b.example.com", port = "20001")))
+    }
 }

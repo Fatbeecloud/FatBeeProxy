@@ -69,6 +69,8 @@ class FeatureActivity : BaseComponentActivity() {
         /** 这一页里的功能，按顺序。全被后台关掉时“我的”页不显示入口 */
         val LISTED = listOf(Feature.AUTO_START, Feature.AUTO_CONNECT, Feature.FAILOVER, Feature.KILL_SWITCH, Feature.TRAY_SPEED)
         private const val EXTRA_PAGE = "fatbee_feature_page"
+        private const val STATE_ASKING = "asking"
+        private const val STATE_KILL_SWITCH = "kill_switch_page"
     }
 
     /** 会员点了要 VPN 权限的开关、系统正在问他的时候，记着是哪个开关 */
@@ -80,6 +82,17 @@ class FeatureActivity : BaseComponentActivity() {
         super.onCreate(savedInstanceState)
         // 调试版截图用：直接打开断网保护的说明
         if (BuildConfig.DEBUG && intent.getStringExtra(EXTRA_PAGE) == "kill") killSwitchPage = true
+        savedInstanceState?.let { saved ->
+            asking = saved.getString(STATE_ASKING)?.let { name -> Feature.entries.firstOrNull { it.name == name } }
+            killSwitchPage = saved.getBoolean(STATE_KILL_SWITCH, killSwitchPage)
+        }
+    }
+
+    /** 系统在问 VPN 权限、或者会员去了系统设置的时候，这一页可能被系统收走重建：记着问到哪个开关、停在哪一页 */
+    override fun onSaveInstanceState(outState: android.os.Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_ASKING, asking?.name)
+        outState.putBoolean(STATE_KILL_SWITCH, killSwitchPage)
     }
 
     override fun onResume() {

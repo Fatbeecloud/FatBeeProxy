@@ -25,6 +25,7 @@ import com.v2ray.ang.fatbee.FatbeeFailover
 import com.v2ray.ang.fatbee.FatbeeKillSwitch
 import com.v2ray.ang.fatbee.FatbeeLineGroups
 import com.v2ray.ang.fatbee.FatbeeLines
+import com.v2ray.ang.fatbee.LineChange
 import com.v2ray.ang.fatbee.Probe
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.NotificationManager
@@ -342,6 +343,20 @@ object CoreServiceManager {
         return ok
     }
 
+    /**
+     * 线路列表刚更新过：正在连的这条要是换了地址、密钥，或者选中的已经是另一条，就重连一次，跟会员自己换线路一样。
+     * 只有端口变了的，先看现在还通不通：端口写成一段范围的线路，面板每次给的端口是随机挑的，旧端口照样能用。
+     */
+    private fun reconnectIfLineChanged() {
+        val using = currentConfig ?: return
+        if (!isRunning()) return
+        val now = MmkvManager.getSelectServer()?.let { MmkvManager.decodeServerConfig(it) } ?: return
+        val change = FatbeeLines.changeOf(using, now)
+        if (change == LineChange.NONE || change == LineChange.PORT && probeForFailover() != Probe.FAIL) return
+        LogUtil.i(AppConfig.TAG, "FatBee: the line in use was updated ($change), reconnecting")
+        getService()?.let { LauncherManager.restartService(it) }
+    }
+
     /** 怎么都连不上：跟会员自己点断开一样，干净地停掉 */
     internal fun stopForFailover() {
         serviceControl?.get()?.stopService()
@@ -579,6 +594,9 @@ object CoreServiceManager {
                         }
                     }
                 }
+
+                // fatbee: 测试连接最多要十几秒，不占着广播；VPN 服务在前台，进程不会被收走
+                AppConfig.MSG_FATBEE_LINES_UPDATED -> CoroutineScope(Dispatchers.IO).launch { reconnectIfLineChanged() }
 
                 AppConfig.MSG_MEASURE_DELAY -> {
                     if (isOrderedBroadcast) resultCode = Activity.RESULT_OK

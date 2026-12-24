@@ -540,7 +540,8 @@ private fun ChooseStep(
 ) {
     val available = ShopLogic.currencies(d.summary, d.cnyMethods, d.packs.isNotEmpty())
     // 分档做成页面顶上的按钮（站长 12-11 定）：高端排最前，进页面先看到高端，会员可以点到标准
-    val columns = ShopLogic.tabs(ShopLogic.columns(d.plans, d.summary, currency, d.layout))
+    val currentPlan = d.account?.planId
+    val columns = ShopLogic.tabs(ShopLogic.columns(ShopLogic.plansFor(d.plans, d.layout, english, currentPlan), d.summary, currency, d.layout))
     // 没有流量包在卖就没有“按流量”这一页；只有流量包在卖就直接是这一页
     val hasPacks = d.packs.isNotEmpty()
     val byPack = hasPacks && (packMode || columns.isEmpty())
@@ -552,7 +553,6 @@ private fun ChooseStep(
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val shown = if (tabbed) listOfNotNull(columns.getOrNull(tab) ?: columns.firstOrNull()) else columns
     val addon = ShopLogic.addonFor(d.account, currency, System.currentTimeMillis() / 1000)
-    val currentPlan = d.account?.planId
 
     Column(Modifier.fillMaxSize()) {
         Column(
@@ -615,7 +615,7 @@ private fun ChooseStep(
                 Text(stringResource(R.string.fatbee_pack_left, gbText(it)), fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
-            d.layout?.banner?.let { b ->
+            d.layout?.banner?.takeUnless { it.ended(english, System.currentTimeMillis()) }?.let { b ->
                 Spacer(Modifier.height(10.dp))
                 Surface(color = HoneyPale, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp)) {

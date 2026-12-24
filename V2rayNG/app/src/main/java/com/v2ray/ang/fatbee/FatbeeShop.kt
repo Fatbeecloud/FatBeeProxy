@@ -113,7 +113,8 @@ data class BuyLayout(
     /** 买流量包自动用的优惠码（只用来照站长写的大小写显示） */
     val autoPromoCode: String? = null,
 ) {
-    data class Tier(val nameZh: String, val nameEn: String, val groups: List<Int>, val dark: Boolean, val planIds: List<Int> = emptyList())
+    /** zhOnly = 后台勾了“只在中文页显示” */
+    data class Tier(val nameZh: String, val nameEn: String, val groups: List<Int>, val dark: Boolean, val planIds: List<Int> = emptyList(), val zhOnly: Boolean = false)
     /** custom = 站长改过；改过又清空 = 不显示 */
     data class CustomText(val custom: Boolean, val text: String)
     data class PackTier(
@@ -129,7 +130,11 @@ data class BuyLayout(
         fun points(english: Boolean): List<String> =
             if (english) pointsEn.ifEmpty { pointsZh } else pointsZh.ifEmpty { pointsEn }
     }
-    data class Banner(val titleZh: String, val titleEn: String, val textZh: String, val textEn: String, val code: String)
+    /** [untilAt]：后台填的“最后一天”结束的时刻（Unix 秒），没填是 null */
+    data class Banner(val titleZh: String, val titleEn: String, val textZh: String, val textEn: String, val code: String, val untilAt: Long? = null) {
+        /** 过了最后一天就不显示。只管中文界面，英文的没有截止日（和网页一样） */
+        fun ended(english: Boolean, nowMs: Long): Boolean = !english && untilAt != null && nowMs >= untilAt * 1000
+    }
 }
 
 /** 算价结果（/fatbee/wallet/quote），金额都是分 */
@@ -427,14 +432,14 @@ object FatbeeShop {
         val tiers = d.arr("tiers")?.mapNotNull { el ->
             val o = el.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
             val (zh, en) = o.bi("name")
-            BuyLayout.Tier(zh, en, o.ints("groups"), o.str("style") == "dark", o.ints("plan_ids"))
+            BuyLayout.Tier(zh, en, o.ints("groups"), o.str("style") == "dark", o.ints("plan_ids"), o.bool("zh_only"))
         }.orEmpty()
         val banner = d.obj("banner")?.takeIf { it.bool("enabled") }?.let { b ->
             val (tz, te) = b.bi("title")
             val (xz, xe) = b.bi("text")
             val code = b.str("code")?.trim().orEmpty()
             if (tz.isEmpty() && te.isEmpty() && xz.isEmpty() && xe.isEmpty() && code.isEmpty()) null
-            else BuyLayout.Banner(tz, te, xz, xe, code)
+            else BuyLayout.Banner(tz, te, xz, xe, code, b.long("until_at")?.takeIf { it > 0 })
         }
         val notes = d.arr("method_notes")?.mapNotNull { el ->
             val o = el.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null

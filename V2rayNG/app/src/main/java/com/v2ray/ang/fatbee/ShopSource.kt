@@ -99,6 +99,10 @@ object ShopLogic {
 
     data class Column(val tier: BuyLayout.Tier?, val plans: List<ShopPlan>)
 
+    /** 这个语言的界面上能出现的套餐：英文界面去掉“只在中文页显示”那几档的。会员正在用的（[mine]）总是留着，不然没法续费（和网页一样） */
+    fun plansFor(plans: List<ShopPlan>, layout: BuyLayout?, english: Boolean, mine: Int?): List<ShopPlan> =
+        if (!english) plans else plans.filter { it.id == mine || PackLogic.tierOf(it.id, it.groupId, layout)?.zhOnly != true }
+
     /**
      * 套餐分档排列（和网页一样）：按后台“购买页”的档位分组（站长点名的套餐优先，再看权限组），档里按流量从小到大、再按最低价；
      * 不属于任何档的放最后；没设档位就一列按原顺序。只放这个币种有价格的套餐。
