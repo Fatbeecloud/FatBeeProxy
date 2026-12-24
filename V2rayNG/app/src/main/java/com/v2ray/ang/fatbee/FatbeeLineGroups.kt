@@ -39,6 +39,7 @@ data class ShownGroup<T>(val group: LineGroup, val rows: List<T>)
  *
  * 会员点一下运营商，就用这一组的第一条（站长在后台填 1 的那条），直接点连接就行。之后每次重新连接都按最新的第一条来，
  * 直到会员自己点了别的线路；再点一次运营商又恢复。正在连着的时候不会因为站长改了优先级而断开。
+ * 第一条连不上，就用这一组的下一条（见 [FailoverRunner.afterConnect]）。
  */
 object FatbeeLineGroups {
     private const val KEY_GROUPS = "line_groups"
@@ -77,6 +78,7 @@ object FatbeeLineGroups {
     fun pick(code: String) {
         kv.encode(KEY_PICKED, code)
         kv.encode(KEY_FOLLOW_AT, System.currentTimeMillis())
+        FatbeeFailover.forgetSwitchBack()
         _picked.value = code
         _following.value = true
     }
@@ -150,9 +152,18 @@ object FatbeeLineGroups {
         _saved.value = stored()
     }
 
-    /** 自动换线用：会员选的那一组里有哪些线路（编号）。没选过组、没有分组就是空的 */
-    fun preferredLines(): Set<String> =
-        ofGroup(stored(), kv.decodeString(KEY_PICKED), memberLines()) { it.second }.map { it.first }.toSet()
+    /** 线路列表更新后叫：面板每天换名字上的标记、站长会改优先级，跟着重读一次。后台定时更新时 App 没打开，也靠它拿到最新的第一条 */
+    fun follow(subscriptionId: String) {
+        if (subscriptionId == FatbeeSession.subscriptionId) runCatching { autoRefresh() }
+    }
+
+    /** 自动换线用：会员选的那一组里有哪些线路（编号），按优先级。没选过组、没有分组就是空的 */
+    fun preferredLines(): List<String> =
+        ofGroup(stored(), kv.decodeString(KEY_PICKED), memberLines()) { it.second }.map { it.first }
+
+    /** 选中的这条是按会员选的运营商定的（包括从第一条换到了下一条的），不是他自己挑的 */
+    fun chosenByGroup(selected: String?): Boolean =
+        kv.decodeLong(KEY_FOLLOW_AT, 0L) > 0L && selected in preferredLines()
 
     /** 退出登录：别的账号能用的线路不一样，分组清掉（选了哪一组按手机记，留着） */
     fun clear() {

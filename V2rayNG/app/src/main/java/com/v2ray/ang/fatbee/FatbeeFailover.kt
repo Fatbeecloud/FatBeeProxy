@@ -95,6 +95,11 @@ object FatbeeFailover {
         return guid
     }
 
+    /** 会员重新选了运营商：以前点过的“换回去”就不算了，新的第一条连不上还是要换到下一条 */
+    fun forgetSwitchBack() {
+        kv.removeValueForKey(KEY_BACK_AT)
+    }
+
     private fun pastSwitches(): List<Long> =
         kv.decodeString(KEY_HISTORY).orEmpty().split(',').mapNotNull { it.toLongOrNull() }
 
@@ -209,7 +214,8 @@ object FatbeeFailover {
         override fun selected(): String? = MmkvManager.getSelectServer()
         override fun select(guid: String) = MmkvManager.setSelectServer(guid)
         override fun lines(): List<String> = memberLines()
-        override fun preferred(): Set<String> = FatbeeLineGroups.preferredLines()
+        override fun preferred(): List<String> = FatbeeLineGroups.preferredLines()
+        override fun byGroup(): Boolean = FatbeeLineGroups.chosenByGroup(selected())
         override suspend fun measure(guids: List<String>): Map<String, Long> = FatbeeProbeService.measure(service, guids)
 
         override fun history(): List<Long> = pastSwitches()
