@@ -96,11 +96,12 @@ class DiagnosticsActivity : BaseComponentActivity() {
 
         val missing = stringResource(R.string.fatbee_ticket_need_message)
         val field = remember { FocusRequester() }
+        var needWords by remember { mutableStateOf(false) }
 
         fun send() {
             // 按钮不锁死：没写就说缺什么，光标跳过去，什么也不发
             if (words.isBlank()) {
-                error = missing
+                needWords = true
                 field.requestFocus()
                 return
             }
@@ -127,8 +128,10 @@ class DiagnosticsActivity : BaseComponentActivity() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
             )
             OutlinedTextField(
-                value = words, onValueChange = { words = it.take(2000); error = null },
+                value = words, onValueChange = { words = it.take(2000); needWords = false },
                 placeholder = { Text(stringResource(R.string.fatbee_diag_hint)) },
+                // 写在输入框下面：键盘一弹出来，页面底部就被挡住了
+                isError = needWords, supportingText = if (needWords) ({ Text(missing, fontSize = 13.sp) }) else null,
                 shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 110.dp).focusRequester(field),
             )
             FeatureCard {
