@@ -232,6 +232,10 @@
         <activity
             android:name=".fatbee.AppNoticesActivity"
             android:exported="false" />
+        <!-- fatbee: 更多功能（开机启动、自动连接等开关） -->
+        <activity
+            android:name=".fatbee.FeatureActivity"
+            android:exported="false" />
         <activity
             android:name=".fatbee.TicketActivity"
             android:exported="false"

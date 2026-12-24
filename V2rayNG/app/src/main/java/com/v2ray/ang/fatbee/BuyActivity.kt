@@ -237,7 +237,7 @@ private fun BuyScreen(
             val loaded = withContext(Dispatchers.IO) {
                 val summary = source.summary()
                 val methods = if ("CNY" in summary.currencies) runCatching { source.paymentMethods() }.getOrDefault(emptyList()) else emptyList()
-                Loaded(summary, source.plans(), source.layout(), source.account(), methods, source.dataPacks())
+                Loaded(summary, source.plans(), source.layout(), source.account(), methods, if (FatbeeFeatures.show(Feature.DATA_PACKS)) source.dataPacks() else emptyList())
             }
             data = loaded
             val available = ShopLogic.currencies(loaded.summary, loaded.cnyMethods, loaded.packs.isNotEmpty())

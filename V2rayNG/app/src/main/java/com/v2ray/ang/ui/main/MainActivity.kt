@@ -2,7 +2,11 @@ package com.v2ray.ang.ui.main
 
 import android.content.Intent
 import androidx.appcompat.app.AlertDialog
+import com.v2ray.ang.fatbee.FatbeeAutoStart
+import com.v2ray.ang.fatbee.FatbeeFeatures
 import com.v2ray.ang.fatbee.FatbeeSession
+import com.v2ray.ang.fatbee.Feature
+import com.v2ray.ang.fatbee.FeatureActivity
 import com.v2ray.ang.fatbee.FatbeeSync
 import com.v2ray.ang.fatbee.LoginActivity
 import com.v2ray.ang.fatbee.FatbeePrefs
@@ -18,6 +22,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.v2ray.ang.AngApplication
 import com.v2ray.ang.AppConfig
@@ -58,8 +63,11 @@ import com.v2ray.ang.ui.userasset.UserAssetActivity
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 class MainActivity : HelperBaseComponentActivity() {
 
@@ -110,6 +118,22 @@ class MainActivity : HelperBaseComponentActivity() {
 
         checkAndRequestPermission(PermissionType.POST_NOTIFICATIONS) {}
         syncFatbee()
+        // 全新打开才自动连；转屏、换语言重建页面时不连（会员可能刚手动断开）
+        if (savedInstanceState == null) autoConnect()
+    }
+
+    /** 会员开了“打开软件自动连接”：等连接状态问清楚、跟面板同步完（最多等 5 秒，网络不好也不干等），再连 */
+    private fun autoConnect() {
+        if (!FatbeeFeatures.isOn(Feature.AUTO_CONNECT)) return
+        lifecycleScope.launch {
+            delay(1_500)
+            withTimeoutOrNull(5_000) { FatbeePrefs.syncDone.first { it } }
+            // 刚登录、还在替会员挑最快的线路：先不连，挑完由会员自己点
+            if (FatbeePrefs.autoPickPending || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@launch
+            val verdict = FatbeeAutoStart.onOpen(this@MainActivity, mainViewModel.uiState.value.isRunning)
+            LogUtil.i(AppConfig.TAG, "FatBee: auto connect $verdict")
+            if (verdict == FatbeeAutoStart.Verdict.START) startV2Ray()
+        }
     }
 
     // ---------- fatbee: 跟 Xboard 面板同步 ----------
@@ -125,6 +149,10 @@ class MainActivity : HelperBaseComponentActivity() {
 
     /** 每次打开 App：后台拿最新的流量 / 到期信息和节点（站长换了、加了、删了节点都会同步过来） */
     private fun syncFatbee(showResult: Boolean = false) {
+        // 后台的功能开关和文字：跟节点同步分开拉，慢了、读不到都不耽误节点
+        lifecycleScope.launch(Dispatchers.IO) {
+            if (runCatching { FatbeeFeatures.refresh() }.getOrDefault(false)) LauncherManager.restartService(this@MainActivity)   // 没在连接就什么也不会发生
+        }
         lifecycleScope.launch(Dispatchers.IO) {
             val result = FatbeeSync.sync()
             withContext(Dispatchers.Main) {
@@ -151,6 +179,7 @@ class MainActivity : HelperBaseComponentActivity() {
             FbScreen.PerAppProxy -> Intent(this, PerAppProxyActivity::class.java)
             FbScreen.Settings -> Intent(this, SettingsActivity::class.java)
             FbScreen.Routing -> Intent(this, RoutingSettingActivity::class.java)
+            FbScreen.Features -> Intent(this, FeatureActivity::class.java)
         }
         settingsActivityLauncher.launch(intent)
     }

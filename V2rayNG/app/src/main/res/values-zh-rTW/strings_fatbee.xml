@@ -332,4 +332,13 @@
     <string name="fatbee_pay_tip_low">建議用**%1$s**；%2$s要加 %3$s 手續費。</string>
     <string name="fatbee_pay_tip_over">%1$s單筆只支援 %2$s 元以下。這筆請到網頁購買，或聯絡客服。</string>
     <string name="fatbee_pay_on_web">到網頁購買</string>
+
+    <!-- 1.4.0：更多功能（开机启动、自动连接） -->
+    <string name="fatbee_features">更多功能</string>
+    <string name="fatbee_features_desc">開機啟動、自動連線等開關</string>
+    <string name="fatbee_feature_needs_permission">要先允許 VPN 連線，這個開關才能打開</string>
+    <string name="fatbee_auto_start">開機自動啟動</string>
+    <string name="fatbee_auto_start_desc">手機開機後自動連上你上次選的線路。有些手機還要在系統設定裡允許本軟體「自動啟動」。</string>
+    <string name="fatbee_auto_connect">打開軟體自動連線</string>
+    <string name="fatbee_auto_connect_desc">一打開軟體就連上你上次選的線路，不用再點。</string>
 </resources>

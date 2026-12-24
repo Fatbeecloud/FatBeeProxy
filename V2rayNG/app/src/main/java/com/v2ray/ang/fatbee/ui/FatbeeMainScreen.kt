@@ -28,6 +28,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.enums.Language
 import com.v2ray.ang.fatbee.FatbeeConfig
+import com.v2ray.ang.fatbee.FatbeeFeatures
 import com.v2ray.ang.fatbee.FatbeeMode
 import com.v2ray.ang.fatbee.FatbeeNews
 import com.v2ray.ang.fatbee.FatbeeText
@@ -230,6 +231,10 @@ internal fun FatbeeMainContent(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         scope.launch(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeUpdate.autoCheck() } }
         scope.launch(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeAppNotices.autoRefresh() } }
+        // 后台的功能开关和文字也一样；后台关掉了“分应用”而会员正在用，就重连一次让它停下来
+        scope.launch(Dispatchers.IO) {
+            if (runCatching { FatbeeFeatures.autoRefresh() }.getOrDefault(false)) com.v2ray.ang.core.LauncherManager.restartService(context)
+        }
     }
     // 上次一键升级下载的安装包：已经装上新版了就删掉（约 70 MB）
     LaunchedEffect(Unit) {
@@ -1284,7 +1289,7 @@ private fun NodeLine(
 // ============================== 我的 ==============================
 
 /** “我的”页要打开的原版页面，由 MainActivity 负责打开（返回时它会处理需要重连的设置） */
-internal enum class FbScreen { PerAppProxy, Settings, Routing }
+internal enum class FbScreen { PerAppProxy, Settings, Routing, Features }
 
 @Composable
 private fun MeTab(
@@ -1304,6 +1309,7 @@ private fun MeTab(
     val admin by FatbeePrefs.adminUnlocked.collectAsState()
     val mode by FatbeeMode.mode.collectAsState()
     val directSites by com.v2ray.ang.fatbee.DirectSites.sites.collectAsState()
+    val features by FatbeeFeatures.config.collectAsState()
     val account = AccountName.display(info?.email?.takeIf { it.isNotBlank() } ?: FatbeeSession.account)
     var dialog by remember { mutableStateOf<String?>(null) }
 
@@ -1376,6 +1382,11 @@ private fun MeTab(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             MeLine(stringResource(R.string.fatbee_per_app), "›", subtitle = stringResource(R.string.fatbee_per_app_desc)) { onOpen(FbScreen.PerAppProxy) }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            // 开机启动、自动连接这些开关都在这一页；后台把里面的功能全关掉就不显示这一行
+            if (com.v2ray.ang.fatbee.FeatureActivity.LISTED.any(features::show)) {
+                MeLine(stringResource(R.string.fatbee_features), "›", subtitle = stringResource(R.string.fatbee_features_desc)) { onOpen(FbScreen.Features) }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
             MeLine(stringResource(R.string.fatbee_language), "$langName ›") { dialog = "lang" }
         }
         if (update != null) {
