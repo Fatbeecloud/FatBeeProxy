@@ -132,7 +132,7 @@ object FatbeeLineGroups {
     }
 
     /** 用名字跟手机里的线路对上：完全一样才算，对不上的跳过；一条都对不上的组不显示 */
-    internal fun <T> match(groups: List<LineGroup>, rows: List<T>, nameOf: (T) -> String): List<ShownGroup<T>> {
+    internal fun <T : Any> match(groups: List<LineGroup>, rows: List<T>, nameOf: (T) -> String): List<ShownGroup<T>> {
         val byName = rows.groupBy(nameOf)
         return groups.map { g -> ShownGroup(g, g.lines.mapNotNull { byName[it]?.firstOrNull() }) }.filter { it.rows.isNotEmpty() }
     }
