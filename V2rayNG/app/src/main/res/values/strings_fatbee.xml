@@ -396,7 +396,7 @@
     <string name="fatbee_favorite_remove">Remove from favorites</string>
 
     <!-- 1.4.0：分应用 -->
-    <string name="fatbee_split_enable">Use split by app</string>
+    <string name="fatbee_split_enable">On</string>
     <string name="fatbee_split_bypass">Checked apps stay off</string>
     <string name="fatbee_split_state_off">Off: every app uses the line. Check an app to turn this on.</string>
     <string name="fatbee_split_state_none">No app is checked, so every app uses the line.</string>

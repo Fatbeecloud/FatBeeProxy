@@ -1291,6 +1291,7 @@ private fun RecommendedCard(
         Spacer(Modifier.height(8.dp))
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(3.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             shown.forEach { g ->
                 val on = g.group.code == current.group.code
