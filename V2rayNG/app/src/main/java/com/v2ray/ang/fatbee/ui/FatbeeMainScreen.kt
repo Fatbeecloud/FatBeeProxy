@@ -36,6 +36,7 @@ import com.v2ray.ang.fatbee.FatbeeLines
 import com.v2ray.ang.fatbee.Feature
 import com.v2ray.ang.fatbee.featureDesc
 import com.v2ray.ang.fatbee.featureTitle
+import com.v2ray.ang.fatbee.featureWords
 import com.v2ray.ang.fatbee.ShownGroup
 import com.v2ray.ang.fatbee.FatbeeMode
 import com.v2ray.ang.fatbee.FatbeeNews
@@ -755,8 +756,11 @@ private fun LineSwitchedCard(from: String, to: String, onBack: () -> Unit, onOk:
         shape = RoundedCornerShape(16.dp), color = HoneyPale,
     ) {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
-            Text(stringResource(R.string.fatbee_failover_title, to), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2E00))
-            Text(stringResource(R.string.fatbee_failover_text, from, to), fontSize = 12.5.sp, lineHeight = 18.sp, color = Color(0xFF3D2E00))
+            // 跟通知用的是同一份字，后台能改（failover.notice_title、failover.notice）
+            val features by FatbeeFeatures.config.collectAsState()
+            val names = mapOf("from" to from, "to" to to)
+            Text(featureWords(features, Feature.FAILOVER, "notice_title", stringResource(R.string.fatbee_failover_title, to), names - "from"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2E00))
+            Text(featureWords(features, Feature.FAILOVER, "notice", stringResource(R.string.fatbee_failover_text, from, to), names), fontSize = 12.5.sp, lineHeight = 18.sp, color = Color(0xFF3D2E00))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onBack) { Text(stringResource(R.string.fatbee_failover_back), color = Ink, fontWeight = FontWeight.Bold) }
                 TextButton(onClick = onOk) { Text(stringResource(R.string.fatbee_failover_ok), color = Ink, fontWeight = FontWeight.Bold) }
@@ -1156,8 +1160,8 @@ private fun NodesTab(
         if (browsing && (liked.isNotEmpty() || used.isNotEmpty())) {
             item {
                 Card(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
-                    // 收藏的标题后台能改（favorites.title），空着用内置的
-                    listOf(featureTitle(features, Feature.FAVORITES) to liked, stringResource(R.string.fatbee_recent_lines) to used).filter { it.second.isNotEmpty() }.forEach { (title, lines) ->
+                    // 两个小标题后台都能改（favorites.title、favorites.recent），空着用内置的
+                    listOf(featureTitle(features, Feature.FAVORITES) to liked, featureWords(features, Feature.FAVORITES, "recent", stringResource(R.string.fatbee_recent_lines)) to used).filter { it.second.isNotEmpty() }.forEach { (title, lines) ->
                         Text(title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         lines.forEach { row ->
                             NodeLine(

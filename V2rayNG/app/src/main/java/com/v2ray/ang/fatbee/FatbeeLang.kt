@@ -10,6 +10,7 @@
  */
 package com.v2ray.ang.fatbee
 
+import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import java.util.Locale
 
@@ -25,6 +26,12 @@ object FatbeeLang {
     }
 
     fun current(): Lang = of(AppCompatDelegate.getApplicationLocales().get(0) ?: Locale.getDefault())
+
+    /**
+     * VPN 服务里用这个：那个进程没有页面，[current] 问不到会员在 App 里选的语言。
+     * 服务自己的 context 已经按会员选的语言设好了，跟 getString 拿到的是同一种。
+     */
+    fun of(context: Context): Lang = of(context.resources.configuration.locales[0])
 
     /** 中文里的繁体：文字写法是 Hant，或者地区是台湾、香港、澳门 */
     internal fun of(locale: Locale): Lang {

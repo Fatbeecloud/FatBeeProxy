@@ -200,6 +200,19 @@ object FatbeeFeatures {
     /** 标题、说明：后台写了就用后台的，没写返回 null（用 App 内置的） */
     fun text(config: AppFeatureConfig, f: Feature, part: String): String? = config.text(f, part, FatbeeLang.current())
 
+    /**
+     * 后台写的一段字，把 {to} 这样的代号换成 [values] 里的；没写返回 null（用 App 内置的）。
+     * VPN 服务里用，每次现读手机里存的那份。
+     */
+    fun words(f: Feature, part: String, lang: FatbeeLang.Lang, values: Map<String, String> = emptyMap()): String? =
+        stored().text(f, part, lang)?.let { fill(it, values) }
+
+    private val CODE = Regex("\\{([a-z]+)\\}")
+
+    /** 只换认识的代号，只换一遍：站长写的别的 { } 和 %、线路名里碰巧有的 {to} 都照原样显示 */
+    internal fun fill(text: String, values: Map<String, String>): String =
+        CODE.replace(text) { values[it.groupValues[1]] ?: it.value }
+
     /** 调试版演示页用：直接摆一份后台设置，不存 */
     internal fun demo(config: AppFeatureConfig) {
         _config.value = config

@@ -124,7 +124,7 @@ class FeatureActivity : BaseComponentActivity() {
         BackHandler(enabled = killSwitchPage) { killSwitchPage = false }
         if (killSwitchPage) {
             FeaturePage(featureTitle(config, Feature.KILL_SWITCH), onBack = { killSwitchPage = false }) {
-                KillSwitchGuide(remember(changed) { FatbeeKillSwitch.last() }, onOpen = ::openSystemVpnSettings)
+                KillSwitchGuide(config, remember(changed) { FatbeeKillSwitch.last() }, onOpen = ::openSystemVpnSettings)
             }
             return
         }
@@ -168,6 +168,11 @@ internal fun featureTitle(config: AppFeatureConfig, f: Feature, builtIn: Int = b
 internal fun featureDesc(config: AppFeatureConfig, f: Feature, builtIn: Int = builtIn(f).second): String =
     FatbeeFeatures.text(config, f, "desc") ?: stringResource(builtIn)
 
+/** 功能页面里的别的字：后台写了用后台的（{to} 这样的代号换成 values 里的），没写用内置的 */
+@Composable
+internal fun featureWords(config: AppFeatureConfig, f: Feature, part: String, builtIn: String, values: Map<String, String> = emptyMap()): String =
+    FatbeeFeatures.text(config, f, part)?.let { FatbeeFeatures.fill(it, values) } ?: builtIn
+
 /** 带返回键和标题的一页 */
 @Composable
 internal fun FeaturePage(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
@@ -198,7 +203,7 @@ internal fun FeatureCard(content: @Composable () -> Unit) {
 
 /** 断网保护：先说清楚开了会怎样、怎么关，再给去系统设置的按钮 */
 @Composable
-private fun KillSwitchGuide(state: FatbeeKillSwitch.State, onOpen: () -> Unit) {
+private fun KillSwitchGuide(config: AppFeatureConfig, state: FatbeeKillSwitch.State, onOpen: () -> Unit) {
     val app = stringResource(R.string.app_name)
     val stateText = when (state) {
         FatbeeKillSwitch.State.LOCKDOWN -> R.string.fatbee_kill_switch_on
@@ -223,9 +228,9 @@ private fun KillSwitchGuide(state: FatbeeKillSwitch.State, onOpen: () -> Unit) {
     }
     FeatureCard {
         GuideText(stringResource(R.string.fatbee_kill_switch_how_title), bold = true)
-        GuideText(stringResource(R.string.fatbee_kill_switch_how, app))
+        GuideText(featureWords(config, Feature.KILL_SWITCH, "steps", stringResource(R.string.fatbee_kill_switch_how, app), mapOf("app" to app)))
         GuideText(stringResource(R.string.fatbee_kill_switch_undo_title), bold = true)
-        GuideText(stringResource(R.string.fatbee_kill_switch_undo))
+        GuideText(featureWords(config, Feature.KILL_SWITCH, "undo", stringResource(R.string.fatbee_kill_switch_undo), mapOf("app" to app)))
     }
     Button(
         onClick = onOpen,

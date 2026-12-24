@@ -65,6 +65,30 @@ class FatbeeFeaturesTest {
     }
 
     @Test
+    fun placeholders() {
+        val names = mapOf("from" to "香港 01", "to" to "东京 {from} 01")
+        assertEquals("香港 01 断了，已换到 东京 {from} 01。", FatbeeFeatures.fill("{from} 断了，已换到 {to}。", names), "只换一遍，线路名里的代号不再换")
+        assertEquals("东京 {from} 01 100% %s {别的} {app} { to }", FatbeeFeatures.fill("{to} 100% %s {别的} {app} { to }", names), "不认识的和 % 照原样，不出错")
+        assertEquals("换好了", FatbeeFeatures.fill("换好了", names), "没写代号就不显示名字")
+        assertEquals("\$1 价格\\", FatbeeFeatures.fill("{to} 价格\\", mapOf("to" to "\$1")), "名字里的特殊符号照原样")
+        assertEquals("{to}", FatbeeFeatures.fill("{to}", emptyMap()))
+    }
+
+    @Test
+    fun moreTextsFromPanel() {
+        val c = FatbeeFeatures.parse("""{"data":{"features":{},"texts":{
+            "favorites.recent":{"zh":"刚用过的","zh_hant":"","en":""},
+            "kill_switch.steps":{"zh":"1. 点 {app}\n2. 打开","zh_hant":"","en":""},
+            "failover.notice":{"zh":"","zh_hant":"{from} 斷了","en":""}}}}""")!!
+        assertEquals("刚用过的", c.text(Feature.FAVORITES, "recent", FatbeeLang.Lang.ZH_CN))
+        assertNull(c.text(Feature.FAVORITES, "recent", FatbeeLang.Lang.EN))
+        assertEquals("1. 点 {app}\n2. 打开", c.text(Feature.KILL_SWITCH, "steps", FatbeeLang.Lang.ZH_CN), "换行留着")
+        assertNull(c.text(Feature.FAILOVER, "notice", FatbeeLang.Lang.ZH_CN), "简体空着：用内置的，不拿繁体顶替")
+        assertEquals("{from} 斷了", c.text(Feature.FAILOVER, "notice", FatbeeLang.Lang.ZH_TW))
+        assertNull(c.text(Feature.SPLIT_APPS, "note", FatbeeLang.Lang.ZH_CN))
+    }
+
+    @Test
     fun badAnswersMeanBuiltIn() {
         listOf("", "<html>", "[]", "{}", """{"data":null}""", """{"data":[]}""").forEach { assertNull(FatbeeFeatures.parse(it), it) }
         // PHP 的空数组是 []，当成什么都没写

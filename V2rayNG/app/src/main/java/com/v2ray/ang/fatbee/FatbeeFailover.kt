@@ -181,10 +181,19 @@ object FatbeeFailover {
             return ok
         }
 
+        /** 后台写的通知文字；没写是 null */
+        private fun words(part: String, values: Map<String, String> = emptyMap()): String? =
+            FatbeeFeatures.words(Feature.FAILOVER, part, FatbeeLang.of(service), values)
+
         override fun giveUp() {
             LogUtil.w(AppConfig.TAG, "FatBee: line lost and cannot reconnect, stopping")
             CoreServiceManager.stopForFailover()
-            show(service, service.getString(R.string.fatbee_failover_gave_up_title), service.getString(R.string.fatbee_failover_gave_up_text), back = false)
+            show(
+                service,
+                words("failed_title") ?: service.getString(R.string.fatbee_failover_gave_up_title),
+                words("failed") ?: service.getString(R.string.fatbee_failover_gave_up_text),
+                back = false,
+            )
         }
 
         override fun selected(): String? = MmkvManager.getSelectServer()
@@ -209,8 +218,8 @@ object FatbeeFailover {
             kv.encode(KEY_LAST, JsonUtil.toJson(change))
             show(
                 service,
-                service.getString(R.string.fatbee_failover_title, change.to),
-                service.getString(R.string.fatbee_failover_text, change.from, change.to),
+                words("notice_title", mapOf("to" to change.to)) ?: service.getString(R.string.fatbee_failover_title, change.to),
+                words("notice", mapOf("from" to change.from, "to" to change.to)) ?: service.getString(R.string.fatbee_failover_text, change.from, change.to),
                 back = true,
             )
             MessageHelper.sendMsg2UI(service, AppConfig.MSG_FATBEE_LINE_CHANGED, "")
