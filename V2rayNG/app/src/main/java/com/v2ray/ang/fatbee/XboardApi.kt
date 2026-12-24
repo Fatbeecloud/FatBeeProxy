@@ -13,6 +13,7 @@ package com.v2ray.ang.fatbee
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.v2ray.ang.BuildConfig
 import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -248,10 +249,13 @@ object XboardApi {
         return execute(request, ::parseLogin)
     }
 
+    /** 同步线路时读的那几个接口。调试版可以改连电脑上的假面板（见 DemoMainActivity 的 --es mock）；正式版永远是真面板 */
+    private val syncPanel: String get() = FatbeeAppNotices.debugPanel?.takeIf { BuildConfig.DEBUG } ?: FatbeeConfig.PANEL_URL
+
     @Throws(IOException::class)
     fun getSubscribe(authData: String): SubscribeInfo {
         val request = Request.Builder()
-            .url("${FatbeeConfig.PANEL_URL}/api/v1/user/getSubscribe")
+            .url("$syncPanel/api/v1/user/getSubscribe")
             .get()
             .header("Accept", "application/json")
             .header("Content-Language", language())
@@ -383,7 +387,7 @@ object XboardApi {
     @Throws(IOException::class)
     fun fetchNotices(authData: String): List<Notice> {
         val request = Request.Builder()
-            .url("${FatbeeConfig.PANEL_URL}/api/v1/user/notice/fetch?current=1")
+            .url("$syncPanel/api/v1/user/notice/fetch?current=1")
             .get()
             .header("Accept", "application/json")
             .header("Content-Language", language())
@@ -396,7 +400,7 @@ object XboardApi {
     @Throws(IOException::class)
     fun lockedServers(authData: String): List<LockedServer> {
         val request = Request.Builder()
-            .url("${FatbeeConfig.PANEL_URL}/api/v1/user/server/locked")
+            .url("$syncPanel/api/v1/user/server/locked")
             .get()
             .header("Accept", "application/json")
             .header("Content-Language", language())
@@ -422,7 +426,7 @@ object XboardApi {
     /** 面板后台“APP 设置”里的安卓版本号和下载地址；没填就返回 null */
     @Throws(IOException::class)
     fun getAndroidVersion(subscriptionToken: String): AppVersion? {
-        val url = "${FatbeeConfig.PANEL_URL}/api/v1/client/app/getVersion".toHttpUrl().newBuilder()
+        val url = "$syncPanel/api/v1/client/app/getVersion".toHttpUrl().newBuilder()
             .addQueryParameter("token", subscriptionToken)
             .build()
         val request = Request.Builder().url(url).get().header("Accept", "application/json").build()
