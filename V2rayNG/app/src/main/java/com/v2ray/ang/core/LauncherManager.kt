@@ -10,6 +10,7 @@ import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.fatbee.FatbeeAutoStart
+import com.v2ray.ang.fatbee.FatbeeLineGroups
 import com.v2ray.ang.fatbee.FatbeeSession
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
@@ -53,6 +54,7 @@ object LauncherManager {
 
         if (guid != null) {
             MmkvManager.setSelectServer(guid)
+            FatbeeLineGroups.unfollow()   // fatbee: 指明了要连哪条（自动化软件），跟会员自己挑了线路一样
         }
 
         try {

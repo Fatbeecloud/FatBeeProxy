@@ -172,6 +172,7 @@ class FailoverRunner(private val host: FailoverHost) {
         const val WINDOW_MS = 60 * 60_000L
         const val MAX_IN_WINDOW = 3
         const val BACK_PAUSE_MS = 30 * 60_000L
+        const val AWAY_MS = 30 * 60_000L
 
         /** 会不会换得太勤。时间比现在还晚的记录（会员往回调过手机时间）不算 */
         internal fun maySwitch(history: List<Long>, backAt: Long, now: Long): Boolean {
@@ -180,6 +181,10 @@ class FailoverRunner(private val host: FailoverHost) {
             if (recent.size >= MAX_IN_WINDOW) return false
             return recent.none { now - it < MIN_GAP_MS }
         }
+
+        /** 自动换走之后多久内，重新连接还用换到的那条。[since] 是会员后来自己做主的时间（选运营商、点“换回去”），在那之前换的不算 */
+        internal fun staysAway(switchedAt: Long, since: Long, now: Long): Boolean =
+            switchedAt > since && now - switchedAt in 0 until AWAY_MS
 
         /** 要试的线路，最多 [MAX_TRIES] 条：测通的里面，推荐组里快的在前，再是其他快的。留一个名额给组外的，免得整组都不行时没得换 */
         internal fun rank(delays: Map<String, Long>, preferred: Set<String> = emptySet()): List<String> {

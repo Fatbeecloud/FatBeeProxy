@@ -1,12 +1,15 @@
 package com.v2ray.ang.fatbee
 
 import android.util.Log
+import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import com.v2ray.ang.AngApplication
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.dto.entities.SubscriptionCache
@@ -18,7 +21,9 @@ import com.v2ray.ang.extension.toast
 import com.v2ray.ang.fatbee.ui.FatbeeMainContent
 import com.v2ray.ang.ui.base.BaseComponentActivity
 import com.v2ray.ang.ui.main.MainAction
+import com.v2ray.ang.ui.main.MainRepository
 import com.v2ray.ang.ui.main.MainUiState
+import com.v2ray.ang.ui.main.MainViewModel
 import com.v2ray.ang.ui.main.ServerRowUiModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -30,6 +35,7 @@ import kotlinx.coroutines.launch
  *   am start -n com.fatbeecloud.app.debug/com.v2ray.ang.fatbee.DemoMainActivity --es scene <场景>
  * 场景：normal 正常 / low 流量不到一成 / testing 测速中 / tested 测完 / expired 到期 / nodata 流量用完 / trial 试用 / pack 流量包会员 / addon 包月又有流量包 / autopick 首次自动选线路
  * / stars 收藏和最近用过 / renamed 接着 stars 打开：线路都改了名
+ * / live 点“连接”、选线路都是真的（走正式的连接流程），线路用 --es seed 摆的假线路；接着上次的状态打开就不带 seed，加 --ez idle true 只摆线路不连
  * 加 --es mock http://10.0.2.2:8765：“今日促销/公告”和一键升级改连电脑上的假面板 / 假官网
  * （fatbee-release/mock-server.py），用来真点一遍公告页、升级弹窗、下载和核对。
  */
@@ -88,7 +94,42 @@ class DemoMainActivity : BaseComponentActivity() {
         MmkvManager.encodeServerList(guids.toMutableList(), subId)
         FatbeeFeatures.choose(Feature.FAILOVER, true)
         FatbeeFeatures.choose(Feature.TRAY_SPEED, true)
-        LauncherManager.startService(this, guids.first())
+        if (intent.getBooleanExtra("idle", false)) MmkvManager.setSelectServer(guids.first()) else LauncherManager.startService(this, guids.first())
+    }
+
+    private val model: MainViewModel by viewModels { MainViewModel.Factory(application, MainRepository(application as AngApplication)) }
+
+    /** scene live：界面、连接状态、换线都走正式的那一套，只是不登录、不碰面板，线路是假的 */
+    @Composable
+    private fun LiveContent() {
+        remember {
+            intent.getStringExtra("mock")?.let {
+                FatbeeAppNotices.debugPanel = it
+                FatbeeUpdate.debugSite = it
+            }
+            intent.getStringExtra("seed")?.let(::seed)
+            FatbeePrefs.autoPickPending = false
+            model.onAction(MainAction.Initialize)
+            FatbeeSession.subscriptionId?.let { id -> model.setupGroupTab(forceRefresh = true).invokeOnCompletion { runOnUiThread { model.onAction(MainAction.SelectGroup(id)) } } }
+            true
+        }
+        val ui by model.uiState.collectAsState()
+        val group by remember(ui.selectedGroupId) { model.serverGroupState(ui.selectedGroupId) }.collectAsState()
+        FatbeeMainContent(
+            uiState = ui, rows = group.rows, statusText = model.formatStatus(ui.status), info = info("normal"), locked = emptyList(),
+            startTab = intent.getIntExtra("tab", 1),
+            onAction = { a ->
+                when (a) {
+                    is MainAction.SelectServer -> if (a.guid != ui.selectedGuid) {
+                        model.updateSelectedGuid(a.guid)
+                        LauncherManager.restartService(this)
+                    }
+                    MainAction.ToggleService -> if (ui.isRunning) LauncherManager.stopService(this) else LauncherManager.startService(this)
+                    else -> model.onAction(a)
+                }
+            },
+            onRefresh = {}, onOpen = {}, onLogout = {},
+        )
     }
 
     /**
@@ -119,6 +160,7 @@ class DemoMainActivity : BaseComponentActivity() {
     @Composable
     override fun ScreenContent() {
         val scene = intent.getStringExtra("scene") ?: "normal"
+        if (scene == "live") return LiveContent()
         val scope = rememberCoroutineScope()
         // renamed：站长改了线路名（服务器没变），上次收藏的应当还在，跟着变成新名字
         val shown = if (scene == "trial") names.take(2) else if (scene == "renamed") newNames else names

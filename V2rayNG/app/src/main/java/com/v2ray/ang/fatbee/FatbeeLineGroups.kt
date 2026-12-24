@@ -16,6 +16,7 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.fatbee.XboardApi.str
+import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,10 +36,15 @@ data class ShownGroup<T>(val group: LineGroup, val rows: List<T>)
  * 线路页最上面的“推荐线路”（站长 2026-12-24）：电信 / 联通 / 移动 / 通用。
  * 哪条线路进哪组由站长在后台给每条线路选，读面板 GET /api/v1/fatbee/line-groups（要登录），不从线路名字里猜。
  * 404、出错、没有分组：什么都不显示，线路页跟以前一模一样。
+ *
+ * 会员点一下运营商，就用这一组的第一条（站长在后台填 1 的那条），直接点连接就行。之后每次重新连接都按最新的第一条来，
+ * 直到会员自己点了别的线路；再点一次运营商又恢复。正在连着的时候不会因为站长改了优先级而断开。
  */
 object FatbeeLineGroups {
     private const val KEY_GROUPS = "line_groups"
     private const val KEY_PICKED = "line_group_picked"
+    /** 会员点运营商的时间；0 = 没点过，或者后来自己挑了线路 */
+    private const val KEY_FOLLOW_AT = "line_group_follow_at"
     private const val RESUME_INTERVAL_MS = 60_000L
 
     private val kv by lazy { MMKV.mmkvWithID("fatbee_prefs", MMKV.MULTI_PROCESS_MODE) }
@@ -54,13 +60,58 @@ object FatbeeLineGroups {
     /** 会员上次选的组（记在这部手机上）；没选过是 null */
     val picked: StateFlow<String?> get() = _picked.asStateFlow()
 
+    private val _saved by lazy { MutableStateFlow(stored()) }
+    /** 手机里存着的分组：这次没读到，就还是上次的。算默认线路用它，跟 VPN 服务那边用的是同一份 */
+    val saved: StateFlow<List<LineGroup>> get() = _saved.asStateFlow()
+
+    private val _following by lazy { MutableStateFlow(kv.decodeLong(KEY_FOLLOW_AT, 0L) > 0L) }
+    /** 现在是不是在用会员选的那一组的默认线路；自己挑了线路就不是 */
+    val following: StateFlow<Boolean> get() = _following.asStateFlow()
+
     @Volatile
     private var lastAt = 0L
 
+    private fun stored(): List<LineGroup> = kv.decodeString(KEY_GROUPS)?.let(::parse).orEmpty()
+
+    /** 会员选了运营商：从现在起用这一组的第一条 */
     fun pick(code: String) {
         kv.encode(KEY_PICKED, code)
+        kv.encode(KEY_FOLLOW_AT, System.currentTimeMillis())
         _picked.value = code
+        _following.value = true
     }
+
+    /** 会员自己挑了线路：一直用他挑的，直到他重新选运营商 */
+    fun unfollow() {
+        kv.removeValueForKey(KEY_FOLLOW_AT)
+        _following.value = false
+    }
+
+    /**
+     * 下次连接默认用哪条，返回线路编号。没选过运营商、自己挑了线路、那一组没有了、一条都对不上，都是 null（照旧用选中的那条）。
+     * 刚被“线路断了自动换”换走的，先不换回那条断的（见 [FatbeeFailover.switchedAway]）。
+     * [lines] 是手机里的线路：编号和名字。界面和 VPN 服务都问这一处，显示的和真连的才会一样。
+     */
+    fun defaultLine(groups: List<LineGroup>, lines: List<Pair<String, String>>): String? {
+        val since = kv.decodeLong(KEY_FOLLOW_AT, 0L)
+        if (since <= 0L || FatbeeFailover.switchedAway(since)) return null
+        return ofGroup(groups, kv.decodeString(KEY_PICKED), lines) { it.second }.firstOrNull()?.first
+    }
+
+    /** 新连一次之前叫（在 VPN 服务的进程里）：站长改过优先级的话，换成最新的第一条。出什么错都不能耽误连接 */
+    fun useDefaultLine() {
+        runCatching {
+            val guid = defaultLine(stored(), memberLines()) ?: return
+            if (guid == MmkvManager.getSelectServer()) return
+            LogUtil.i(AppConfig.TAG, "FatBee: using the default line of the picked group")
+            MmkvManager.setSelectServer(guid)
+        }.onFailure { LogUtil.w(AppConfig.TAG, "FatBee: default line not applied", it) }
+    }
+
+    /** 会员套餐里的线路：编号和名字 */
+    private fun memberLines(): List<Pair<String, String>> =
+        FatbeeSession.subscriptionId?.let { MmkvManager.decodeServerList(it) }.orEmpty()
+            .mapNotNull { id -> MmkvManager.decodeServerConfig(id)?.let { id to it.remarks } }
 
     /** 回到前台时调用：1 分钟内只真的拉一次。阻塞调用，要在后台线程里用 */
     fun autoRefresh() {
@@ -96,30 +147,34 @@ object FatbeeLineGroups {
         _groups.value = fresh.orEmpty()
         // 存一份给“自动换线”用（它在另一个进程里，线路断的时候也拉不到）。只是一时没读到的，留着上次那份
         if (fresh != null && fresh.isNotEmpty()) kv.encode(KEY_GROUPS, text) else if (fresh != null || missing) kv.removeValueForKey(KEY_GROUPS)
+        _saved.value = stored()
     }
 
-    /** 自动换线用：会员选的那一组里有哪些线路名。没选过组、没有分组就是空的 */
-    fun preferredNames(): Set<String> {
-        val code = kv.decodeString(KEY_PICKED) ?: return emptySet()
-        return kv.decodeString(KEY_GROUPS)?.let(::parse).orEmpty().firstOrNull { it.code == code }?.lines.orEmpty().toSet()
-    }
+    /** 自动换线用：会员选的那一组里有哪些线路（编号）。没选过组、没有分组就是空的 */
+    fun preferredLines(): Set<String> =
+        ofGroup(stored(), kv.decodeString(KEY_PICKED), memberLines()) { it.second }.map { it.first }.toSet()
 
     /** 退出登录：别的账号能用的线路不一样，分组清掉（选了哪一组按手机记，留着） */
     fun clear() {
         kv.removeValueForKey(KEY_GROUPS)
         _groups.value = emptyList()
+        _saved.value = emptyList()
         lastAt = 0L
     }
 
-    /** 调试版演示页用：直接摆出来，不存 */
+    /** 调试版演示页用：直接摆出来，不存；会员当作还没选过运营商 */
     internal fun demo(list: List<LineGroup>, head: LineGroupsHead = LineGroupsHead()) {
+        unfollow()
+        kv.removeValueForKey(KEY_PICKED)
+        _picked.value = null
         _head.value = head
         _groups.value = list
+        _saved.value = list
     }
 
     // ---------- 规则（单独拿出来，方便单元测试） ----------
 
-    /** 看不懂返回 null。顺序照面板给的；没有代码的组、没有名字的线路跳过 */
+    /** 看不懂返回 null。组和线路的顺序都照面板给的（面板已经按站长填的优先级排好）；没有代码的组、没有名字的线路跳过 */
     internal fun parse(text: String): List<LineGroup>? {
         val data = runCatching { JsonParser.parseString(text).asJsonObject.get("data") }.getOrNull()
             ?.takeIf { it.isJsonObject }?.asJsonObject ?: return null
@@ -146,11 +201,23 @@ object FatbeeLineGroups {
         return LineGroupsHead(part("title"), part("desc"))
     }
 
-    /** 用名字跟手机里的线路对上：完全一样才算，对不上的跳过；一条都对不上的组不显示 */
+    /**
+     * 用名字跟手机里的线路对上，对不上的跳过；一条都对不上的组不显示。先认完全一样的。
+     * 面板每天会换名字后面的流量标记（🟢🟡🔴）、加减 👑⭐，分组和线路又不是同一刻读的，所以去掉标记后一样、
+     * 而且只有一条的也算，不然第一条会被当成没有了、错用第二条。这条线要是分组里另有名字对得上，就不算。
+     */
     internal fun <T : Any> match(groups: List<LineGroup>, rows: List<T>, nameOf: (T) -> String): List<ShownGroup<T>> {
         val byName = rows.groupBy(nameOf)
-        return groups.map { g -> ShownGroup(g, g.lines.mapNotNull { byName[it]?.firstOrNull() }) }.filter { it.rows.isNotEmpty() }
+        val named = groups.flatMap { it.lines }.toSet()
+        val byWords = rows.filter { nameOf(it) !in named }.groupBy { FatbeeLines.plain(nameOf(it)) }
+        fun find(name: String): T? = byName[name]?.first()
+            ?: FatbeeLines.plain(name).takeIf { it.isNotEmpty() }?.let { byWords[it]?.singleOrNull() }
+        return groups.map { g -> ShownGroup(g, g.lines.mapNotNull(::find).distinct()) }.filter { it.rows.isNotEmpty() }
     }
+
+    /** 某一组里手机上有的线路，按优先级；第一条就是默认线路 */
+    internal fun <T : Any> ofGroup(groups: List<LineGroup>, code: String?, rows: List<T>, nameOf: (T) -> String): List<T> =
+        match(groups, rows, nameOf).firstOrNull { it.group.code == code }?.rows.orEmpty()
 
     /** 现在显示哪一组：会员上次选的；没选过、或者那组没有了，就第一组 */
     internal fun <T> current(shown: List<ShownGroup<T>>, picked: String?): ShownGroup<T>? =

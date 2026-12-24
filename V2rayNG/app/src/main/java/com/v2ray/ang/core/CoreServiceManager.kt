@@ -9,6 +9,7 @@ import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.system.OsConstants
 import androidx.core.content.ContextCompat
 import com.v2ray.ang.AppConfig
@@ -22,6 +23,7 @@ import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.fatbee.FatbeeFailover
 import com.v2ray.ang.fatbee.FatbeeKillSwitch
+import com.v2ray.ang.fatbee.FatbeeLineGroups
 import com.v2ray.ang.fatbee.FatbeeLines
 import com.v2ray.ang.fatbee.Probe
 import com.v2ray.ang.handler.MmkvManager
@@ -69,6 +71,10 @@ object CoreServiceManager {
     @Volatile
     private var coreRuns = 0
 
+    /** fatbee: 会员连着的时候换了线路、改了设置，要停一下再连：到这个时间之前起来的算“重连”，接着用选中的线路 */
+    @Volatile
+    private var keepLineUntil = 0L
+
     /** Tun descriptor the core was started with, null in the proxy only and root run modes. */
     private var currentVpnInterface: ParcelFileDescriptor? = null
 
@@ -113,6 +119,10 @@ object CoreServiceManager {
         }
 
         try {
+            // fatbee: 会员选过运营商的，新连一次就用那一组最新的第一条；重连不换
+            val reconnecting = SystemClock.elapsedRealtime() < keepLineUntil
+            keepLineUntil = 0L
+            if (!reconnecting) FatbeeLineGroups.useDefaultLine()
             doStartCoreLoop(service, vpnInterface)
             // fatbee: 记下系统的“断网保护”开没开（“更多功能”里要显示）；开始看着线路，断了自动换（开关默认关）
             FatbeeKillSwitch.remember(service)
@@ -546,6 +556,7 @@ object CoreServiceManager {
                     if (isOrderedBroadcast) resultCode = Activity.RESULT_OK
 
                     val pendingResult = goAsync()
+                    keepLineUntil = SystemClock.elapsedRealtime() + 10_000L
                     CoroutineScope(Dispatchers.Default).launch {
                         try {
                             serviceControl.stopService()

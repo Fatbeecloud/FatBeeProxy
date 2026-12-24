@@ -938,6 +938,7 @@ class MainViewModel(
         _uiState.update { state ->
             state.copy(
                 isRunning = running,
+                selectedGuid = dataSource.getSelectServer() ?: state.selectedGuid,   // fatbee: 服务那边可能换过线路（见 FatbeeLineGroups.useDefaultLine）
                 isTesting = testRequests.isTesting,
                 status = if (!clearTestingText && state.isRunning == running) state.status
                 else if (running) MainStatus.Connected else MainStatus.Disconnected

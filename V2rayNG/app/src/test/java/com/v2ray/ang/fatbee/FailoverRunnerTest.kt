@@ -71,6 +71,18 @@ class FailoverRunnerTest {
     private fun Fake.steps(n: Int): List<String?> = runBlocking { FailoverRunner(this@steps).let { r -> List(n) { r.step() } } }
 
     @Test
+    fun staysOnTheNewLineForAWhileAfterSwitching() {
+        val min = 60_000L
+        val now = 100 * min
+        fun away(switchedAt: Long, since: Long) = FailoverRunner.staysAway(switchedAt, since, now)
+        assertTrue(away(now - min, 10 * min), "默认线路刚断过：重新连接先不连回去")
+        assertFalse(away(now - 30 * min, 10 * min), "过了半小时，又用默认线路")
+        assertFalse(away(now - min, now - 1), "换线之后会员重新选了运营商，或点了“换回去”")
+        assertFalse(away(0L, 10 * min), "没自动换过")
+        assertFalse(away(now + min, 10 * min), "手机时间往回调过，不当真")
+    }
+
+    @Test
     fun switchesToFastestAfterTwoFailures() {
         val f = Fake()
         assertEquals(listOf(null, "c"), f.steps(2), "第一次不通先不动")

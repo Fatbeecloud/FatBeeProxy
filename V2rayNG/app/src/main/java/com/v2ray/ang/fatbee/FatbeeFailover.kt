@@ -95,6 +95,16 @@ object FatbeeFailover {
         return guid
     }
 
+    private fun pastSwitches(): List<Long> =
+        kv.decodeString(KEY_HISTORY).orEmpty().split(',').mapNotNull { it.toLongOrNull() }
+
+    /**
+     * 会员选了运营商（[pickedAt]）之后，默认线路刚断过、已经自动换到别的线路：这时断开重连，先接着用换到的这条，
+     * 免得又连上那条断的、再等一轮自动换。会员点了“换回去”或者重新选了运营商，就不算。
+     */
+    fun switchedAway(pickedAt: Long): Boolean =
+        FailoverRunner.staysAway(pastSwitches().lastOrNull() ?: 0L, maxOf(pickedAt, kv.decodeLong(KEY_BACK_AT, 0L)), System.currentTimeMillis())
+
     /** 会员套餐里的线路（面板只把会员能用的线路放进订阅） */
     private fun memberLines(): List<String> =
         FatbeeSession.subscriptionId?.let { MmkvManager.decodeServerList(it) }.orEmpty()
@@ -199,15 +209,10 @@ object FatbeeFailover {
         override fun selected(): String? = MmkvManager.getSelectServer()
         override fun select(guid: String) = MmkvManager.setSelectServer(guid)
         override fun lines(): List<String> = memberLines()
-        override fun preferred(): Set<String> {
-            val names = FatbeeLineGroups.preferredNames()
-            return if (names.isEmpty()) emptySet() else memberLines().filter { nameOf(it) in names }.toSet()
-        }
+        override fun preferred(): Set<String> = FatbeeLineGroups.preferredLines()
         override suspend fun measure(guids: List<String>): Map<String, Long> = FatbeeProbeService.measure(service, guids)
 
-        override fun history(): List<Long> =
-            kv.decodeString(KEY_HISTORY).orEmpty().split(',').mapNotNull { it.toLongOrNull() }
-
+        override fun history(): List<Long> = pastSwitches()
         override fun backAt(): Long = kv.decodeLong(KEY_BACK_AT, 0L)
 
         override fun switched(from: String, to: String) {
