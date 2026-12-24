@@ -56,7 +56,8 @@ object FatbeeSync {
             if (isOtherAccount(FatbeeSession.account, typedAccount)) forgetAccount(AngApplication.application)
             FatbeeSession.saveLogin(auth, typedAccount)
         }
-        FatbeePrefs.autoPickPending = true
+        // 同一个账号过期重登、上次选的线路还在：接着用，不替他挑最快的
+        FatbeePrefs.autoPickPending = MmkvManager.getSelectServer()?.let(FatbeeSelection::isOwn) != true
         return sync()
     }
 

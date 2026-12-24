@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.v2ray.ang.AngApplication
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.dto.entities.SubscriptionCache
@@ -76,6 +77,15 @@ class DemoMainActivity : BaseComponentActivity() {
         )
     }
 
+    /** --es tasker 编号（或 default）：替自动化软件发一次“连接”，带的东西跟它存下的一样（adb 发不了这种参数） */
+    private fun tasker(guid: String) {
+        val setting = android.os.Bundle().apply {
+            putBoolean(AppConfig.TASKER_EXTRA_BUNDLE_SWITCH, true)
+            putString(AppConfig.TASKER_EXTRA_BUNDLE_GUID, if (guid == "default") AppConfig.TASKER_DEFAULT_GUID else guid)
+        }
+        sendBroadcast(android.content.Intent(this, com.v2ray.ang.receiver.TaskerReceiver::class.java).putExtra(AppConfig.TASKER_EXTRA_BUNDLE, setting))
+    }
+
     /**
      * --es seed 18081,18082：只在模拟器里用。摆几条指向电脑本机（10.0.2.2）SOCKS 的假线路并连上第一条，
      * 用来实测“自动换线”“通知栏网速”“开机启动”这些要真连接的功能。不碰真账号，也不连我们的线路和面板。
@@ -108,6 +118,7 @@ class DemoMainActivity : BaseComponentActivity() {
                 FatbeeUpdate.debugSite = it
             }
             intent.getStringExtra("seed")?.let(::seed)
+            intent.getStringExtra("tasker")?.let(::tasker)
             FatbeePrefs.autoPickPending = false
             model.onAction(MainAction.Initialize)
             FatbeeSession.subscriptionId?.let { id -> model.setupGroupTab(forceRefresh = true).invokeOnCompletion { runOnUiThread { model.onAction(MainAction.SelectGroup(id)) } } }
