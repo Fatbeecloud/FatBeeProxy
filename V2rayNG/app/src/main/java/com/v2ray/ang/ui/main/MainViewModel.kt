@@ -145,6 +145,10 @@ class MainViewModel(
             }
 
             MainServiceEvent.StateStopSuccess -> updateRunningState(false)
+            MainServiceEvent.LineChanged -> {
+                refreshSelectedGuid()
+                com.v2ray.ang.fatbee.FatbeeFailover.reload()
+            }
             is MainServiceEvent.MeasureDelayResult -> {
                 if (!uiState.value.isRunning || !testRequests.completeCurrent(event.requestId)) return
                 _uiState.update { it.copy(isTesting = testRequests.isTesting, status = MainStatus.ConnectionTest(event.result)) }

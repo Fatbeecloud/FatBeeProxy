@@ -87,6 +87,7 @@ class DemoMainActivity : BaseComponentActivity() {
             }
             // 推荐线路：除了 --es scene nogroups，都摆出四个组（线路名跟演示线路对得上的才显示）
             FatbeeLineGroups.demo(if (scene == "nogroups") emptyList() else demoGroups())
+            FatbeeFailover.demo(if (scene == "switched") LineSwitch(names[0], names[2], System.currentTimeMillis()) else null)
             FatbeePrefs.autoPickPending = scene == "autopick"
             FatbeePrefs.syncDone.value = scene == "autopick"
             true

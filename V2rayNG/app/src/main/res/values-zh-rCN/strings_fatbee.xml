@@ -349,4 +349,16 @@
     <string name="fatbee_group_unicom">联通推荐</string>
     <string name="fatbee_group_mobile">移动推荐</string>
     <string name="fatbee_group_general">通用推荐</string>
+
+    <!-- 1.4.0：线路断了自动换 -->
+    <string name="fatbee_failover">线路断了自动换</string>
+    <string name="fatbee_failover_desc">你用的线路不通时，先重连原来的；还不通，就换到你套餐里另一条能用的，并告诉你换到了哪条，随时可以换回去。</string>
+    <string name="fatbee_failover_channel">线路变动</string>
+    <string name="fatbee_failover_title">已自动换到 %1$s</string>
+    <string name="fatbee_failover_text">%1$s 连不通，现在用的是 %2$s。</string>
+    <string name="fatbee_failover_back">换回去</string>
+    <string name="fatbee_failover_ok">知道了</string>
+    <string name="fatbee_failover_back_gone">原来那条线路已经不在你的套餐里了</string>
+    <string name="fatbee_failover_gave_up_title">已断开连接</string>
+    <string name="fatbee_failover_gave_up_text">线路断了，重连没成功。打开软件换一条线路再连。</string>
 </resources>

@@ -28,6 +28,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.enums.Language
 import com.v2ray.ang.fatbee.FatbeeConfig
+import com.v2ray.ang.fatbee.FatbeeFailover
 import com.v2ray.ang.fatbee.FatbeeFeatures
 import com.v2ray.ang.fatbee.FatbeeLang
 import com.v2ray.ang.fatbee.FatbeeLineGroups
@@ -235,6 +236,8 @@ internal fun FatbeeMainContent(
         scope.launch(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeUpdate.autoCheck() } }
         scope.launch(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeAppNotices.autoRefresh() } }
         scope.launch(Dispatchers.IO) { runCatching { FatbeeLineGroups.autoRefresh() } }
+        // App 不在的时候自动换过线路：回来时首页要说一声
+        FatbeeFailover.reload()
         // 后台的功能开关和文字也一样；后台关掉了“分应用”而会员正在用，就重连一次让它停下来
         scope.launch(Dispatchers.IO) {
             if (runCatching { FatbeeFeatures.autoRefresh() }.getOrDefault(false)) com.v2ray.ang.core.LauncherManager.restartService(context)
@@ -351,6 +354,7 @@ internal fun FatbeeMainContent(
                     onToggle = { onAction(MainAction.ToggleService) },
                     onTestCurrent = { onAction(MainAction.TestCurrentServer) },
                     onOpenNodes = { tab = FbTab.Nodes },
+                    onSelect = { guid -> onAction(MainAction.SelectServer(guid)) },
                     latestNotice = notices.firstOrNull(),
                     hasUnread = (notices.maxOfOrNull { it.id } ?: 0L) > seenId,
                     onOpenNotices = {
@@ -366,7 +370,10 @@ internal fun FatbeeMainContent(
                     rows = rows,
                     selectedGuid = uiState.selectedGuid,
                     isTesting = uiState.isTesting,
-                    onSelect = { guid -> onAction(MainAction.SelectServer(guid)) },
+                    onSelect = { guid ->
+                        FatbeeFailover.dismiss(context)   // 会员自己选了线路，“已自动换线”的提示就不用留了
+                        onAction(MainAction.SelectServer(guid))
+                    },
                     onTest = { onAction(MainAction.TestRealAllServers) },
                     onRefresh = onRefresh,
                 )
@@ -432,6 +439,7 @@ private fun HomeTab(
     onToggle: () -> Unit,
     onTestCurrent: () -> Unit,
     onOpenNodes: () -> Unit,
+    onSelect: (String) -> Unit,
     latestNotice: Notice?,
     hasUnread: Boolean,
     onOpenNotices: () -> Unit,
@@ -508,6 +516,18 @@ private fun HomeTab(
                 else -> stringResource(R.string.fatbee_disconnected)
             }
             Text(sub, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+        }
+
+        val switched by FatbeeFailover.last.collectAsState()
+        switched?.let { change ->
+            LineSwitchedCard(
+                from = change.from, to = change.to,
+                onBack = {
+                    val guid = FatbeeFailover.takeBack(context)
+                    if (guid != null) onSelect(guid) else context.toast(R.string.fatbee_failover_back_gone, long = true)
+                },
+                onOk = { FatbeeFailover.dismiss(context) },
+            )
         }
 
         AccountWarning(info) { BuyActivity.open(context) }
@@ -720,6 +740,24 @@ private fun SmallAction(text: String, modifier: Modifier = Modifier, highlight: 
             color = if (highlight) Ink else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
         )
+    }
+}
+
+/** 原来的线路断了，已经自动换到别的线路：说清楚换到哪条，给“换回去” */
+@Composable
+private fun LineSwitchedCard(from: String, to: String, onBack: () -> Unit, onOk: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(16.dp), color = HoneyPale,
+    ) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
+            Text(stringResource(R.string.fatbee_failover_title, to), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3D2E00))
+            Text(stringResource(R.string.fatbee_failover_text, from, to), fontSize = 12.5.sp, lineHeight = 18.sp, color = Color(0xFF3D2E00))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onBack) { Text(stringResource(R.string.fatbee_failover_back), color = Ink, fontWeight = FontWeight.Bold) }
+                TextButton(onClick = onOk) { Text(stringResource(R.string.fatbee_failover_ok), color = Ink, fontWeight = FontWeight.Bold) }
+            }
+        }
     }
 }
 

@@ -350,4 +350,16 @@
     <string name="fatbee_group_unicom">China Unicom</string>
     <string name="fatbee_group_mobile">China Mobile</string>
     <string name="fatbee_group_general">Any network</string>
+
+    <!-- 1.4.0：线路断了自动换 -->
+    <string name="fatbee_failover">Switch lines if one drops</string>
+    <string name="fatbee_failover_desc">If your line stops working, the app reconnects it first. If that fails, it moves to another line in your plan that works, tells you which one, and lets you switch back.</string>
+    <string name="fatbee_failover_channel">Line changes</string>
+    <string name="fatbee_failover_title">Switched to %1$s</string>
+    <string name="fatbee_failover_text">%1$s stopped working, so you are now on %2$s.</string>
+    <string name="fatbee_failover_back">Switch back</string>
+    <string name="fatbee_failover_ok">Got it</string>
+    <string name="fatbee_failover_back_gone">That line is no longer in your plan</string>
+    <string name="fatbee_failover_gave_up_title">Disconnected</string>
+    <string name="fatbee_failover_gave_up_text">The line stopped working and could not be reconnected. Open the app and choose another line.</string>
 </resources>

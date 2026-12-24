@@ -58,7 +58,7 @@ class FeatureActivity : BaseComponentActivity() {
 
     companion object {
         /** 这一页里的功能，按顺序。全被后台关掉时“我的”页不显示入口 */
-        val LISTED = listOf(Feature.AUTO_START, Feature.AUTO_CONNECT)
+        val LISTED = listOf(Feature.AUTO_START, Feature.AUTO_CONNECT, Feature.FAILOVER)
     }
 
     /** 会员点了要 VPN 权限的开关、系统正在问他的时候，记着是哪个开关 */
@@ -108,6 +108,7 @@ class FeatureActivity : BaseComponentActivity() {
 private fun builtIn(f: Feature): Pair<Int, Int> = when (f) {
     Feature.AUTO_START -> R.string.fatbee_auto_start to R.string.fatbee_auto_start_desc
     Feature.AUTO_CONNECT -> R.string.fatbee_auto_connect to R.string.fatbee_auto_connect_desc
+    Feature.FAILOVER -> R.string.fatbee_failover to R.string.fatbee_failover_desc
     else -> R.string.fatbee_features to R.string.fatbee_features_desc
 }
 

@@ -297,6 +297,12 @@
                 android:value="test" />
         </service>
 
+        <!-- fatbee: 自动换线时测别的线路。只给 App 自己绑定，放在单独的进程里，不影响正在用的连接 -->
+        <service
+            android:name=".fatbee.FatbeeProbeService"
+            android:exported="false"
+            android:process=":tasks" />
+
         <service
             android:name=".service.SubscriptionUpdateService"
             android:exported="false"
