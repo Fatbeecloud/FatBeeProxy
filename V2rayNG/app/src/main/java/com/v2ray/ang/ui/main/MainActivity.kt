@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.appcompat.app.AlertDialog
 import com.v2ray.ang.fatbee.FatbeeAutoStart
 import com.v2ray.ang.fatbee.FatbeeFeatures
+import com.v2ray.ang.fatbee.FatbeeLineGroups
 import com.v2ray.ang.fatbee.FatbeeSession
 import com.v2ray.ang.fatbee.Feature
 import com.v2ray.ang.fatbee.FeatureActivity
@@ -153,6 +154,8 @@ class MainActivity : HelperBaseComponentActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             if (runCatching { FatbeeFeatures.refresh() }.getOrDefault(false)) LauncherManager.restartService(this@MainActivity)   // 没在连接就什么也不会发生
         }
+        // 线路页的推荐分组：读不到就不显示
+        lifecycleScope.launch(Dispatchers.IO) { runCatching { FatbeeLineGroups.refresh() } }
         lifecycleScope.launch(Dispatchers.IO) {
             val result = FatbeeSync.sync()
             withContext(Dispatchers.Main) {

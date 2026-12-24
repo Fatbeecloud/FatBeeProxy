@@ -61,6 +61,14 @@ class DemoMainActivity : BaseComponentActivity() {
         )
     }
 
+    private fun demoGroups(): List<LineGroup> = listOf(
+        LineGroup("telecom", PanelText("电信推荐", "電信推薦", "China Telecom"), PanelText("家里、手机用电信网络的，先试这几条。", "家裡、手機用電信網路的，先試這幾條。", "On China Telecom? Try these lines first."), listOf(names[0], names[2], names[5])),
+        LineGroup("unicom", PanelText("联通推荐", "聯通推薦", "China Unicom"), PanelText(), listOf(names[1], names[3])),
+        LineGroup("mobile", PanelText("移动推荐", "移動推薦", "China Mobile"), PanelText(), listOf(names[0], names[1])),
+        // 名字留空：用 App 内置的“通用推荐”；第二条名字对不上，会跳过
+        LineGroup("general", PanelText(), PanelText(), listOf(names[4], "对不上的线路")),
+    )
+
     @Composable
     override fun ScreenContent() {
         val scene = intent.getStringExtra("scene") ?: "normal"
@@ -77,6 +85,8 @@ class DemoMainActivity : BaseComponentActivity() {
                 FatbeeAppNotices.debugPanel = it
                 FatbeeUpdate.debugSite = it
             }
+            // 推荐线路：除了 --es scene nogroups，都摆出四个组（线路名跟演示线路对得上的才显示）
+            FatbeeLineGroups.demo(if (scene == "nogroups") emptyList() else demoGroups())
             FatbeePrefs.autoPickPending = scene == "autopick"
             FatbeePrefs.syncDone.value = scene == "autopick"
             true

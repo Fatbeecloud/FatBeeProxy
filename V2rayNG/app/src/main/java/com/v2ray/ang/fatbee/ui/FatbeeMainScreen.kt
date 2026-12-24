@@ -29,6 +29,9 @@ import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.enums.Language
 import com.v2ray.ang.fatbee.FatbeeConfig
 import com.v2ray.ang.fatbee.FatbeeFeatures
+import com.v2ray.ang.fatbee.FatbeeLang
+import com.v2ray.ang.fatbee.FatbeeLineGroups
+import com.v2ray.ang.fatbee.ShownGroup
 import com.v2ray.ang.fatbee.FatbeeMode
 import com.v2ray.ang.fatbee.FatbeeNews
 import com.v2ray.ang.fatbee.FatbeeText
@@ -231,6 +234,7 @@ internal fun FatbeeMainContent(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         scope.launch(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeUpdate.autoCheck() } }
         scope.launch(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeAppNotices.autoRefresh() } }
+        scope.launch(Dispatchers.IO) { runCatching { FatbeeLineGroups.autoRefresh() } }
         // 后台的功能开关和文字也一样；后台关掉了“分应用”而会员正在用，就重连一次让它停下来
         scope.launch(Dispatchers.IO) {
             if (runCatching { FatbeeFeatures.autoRefresh() }.getOrDefault(false)) com.v2ray.ang.core.LauncherManager.restartService(context)
@@ -1047,15 +1051,15 @@ private fun NodesTab(
 
     val categories = remember(rows) { rows.map { protocolCategory(it) }.distinct() }
     val shown = remember(rows, query, filter) {
-        val tested = rows.any { it.testDelayMillis != 0L }
         rows
             .filter { filter.isEmpty() || protocolCategory(it) == filter }
             .filter { query.isBlank() || it.remarks.contains(query.trim(), ignoreCase = true) }
-            .let { list ->
-                // 测过速就按快慢排（连不上的放最后），没测过保持站长后台的顺序
-                if (!tested) list else list.sortedBy { if (it.testDelayMillis > 0) it.testDelayMillis else Long.MAX_VALUE }
-            }
+            .let { bySpeed(it, tested = rows.any { row -> row.testDelayMillis != 0L }) }
     }
+    // 推荐线路：后台给每条线路选了“什么优化最好”，按电信 / 联通 / 移动 / 通用分组。没有分组就整块不显示
+    val groups by FatbeeLineGroups.groups.collectAsState()
+    val picked by FatbeeLineGroups.picked.collectAsState()
+    val recommended = remember(groups, rows) { FatbeeLineGroups.match(groups, rows) { it.profile.remarks } }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -1084,6 +1088,16 @@ private fun NodesTab(
             }
         }
         item { UsageStrip(info) }
+        // 搜索、按类型筛选时先收起来，直接看结果
+        if (recommended.isNotEmpty() && query.isBlank() && filter.isEmpty()) {
+            item { RecommendedCard(recommended, picked, selectedGuid, onPick = FatbeeLineGroups::pick, onSelect = onSelect) }
+            item {
+                Text(
+                    stringResource(R.string.fatbee_all_lines), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 20.dp, top = 10.dp, bottom = 2.dp),
+                )
+            }
+        }
         item {
             OutlinedTextField(
                 value = query,
@@ -1179,6 +1193,63 @@ private fun NodesTab(
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
+            )
+        }
+    }
+}
+
+/** 测过速就按快慢排（连不上的放最后），没测过保持站长后台的顺序 */
+private fun bySpeed(rows: List<ServerRowUiModel>, tested: Boolean): List<ServerRowUiModel> =
+    if (!tested) rows else rows.sortedBy { if (it.testDelayMillis > 0) it.testDelayMillis else Long.MAX_VALUE }
+
+/** 推荐线路：上面一排切换组，下面是这一组的线路，点了就用，跟下面“全部线路”里点是一回事 */
+@Composable
+private fun RecommendedCard(
+    shown: List<ShownGroup<ServerRowUiModel>>,
+    picked: String?,
+    selectedGuid: String?,
+    onPick: (String) -> Unit,
+    onSelect: (String) -> Unit,
+) {
+    val current = FatbeeLineGroups.current(shown, picked) ?: return
+    val lang = FatbeeLang.current()
+    Card(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+        Text(stringResource(R.string.fatbee_recommended), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(3.dp),
+        ) {
+            shown.forEach { g ->
+                val on = g.group.code == current.group.code
+                Box(
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                        .background(if (on) Honey else Color.Transparent)
+                        .clickable { onPick(g.group.code) }
+                        .padding(vertical = 8.dp, horizontal = 2.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        g.group.title.pick(lang) ?: FatbeeLineGroups.builtInTitle(g.group.code)?.let { stringResource(it) } ?: g.group.code,
+                        fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        color = if (on) Ink else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
+        current.group.desc.pick(lang)?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(it, fontSize = 12.5.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(2.dp))
+        bySpeed(current.rows, tested = shown.any { g -> g.rows.any { it.testDelayMillis != 0L } }).forEachIndexed { i, row ->
+            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            NodeLine(
+                selected = row.guid == selectedGuid,
+                title = row.remarks,
+                subtitle = protocolLabel(row),
+                delay = row.testDelayMillis,
+                onClick = { onSelect(row.guid) },
             )
         }
     }

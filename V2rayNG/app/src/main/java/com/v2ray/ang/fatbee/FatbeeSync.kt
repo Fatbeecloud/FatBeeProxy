@@ -105,6 +105,7 @@ object FatbeeSync {
         FatbeePrefs.lockedServers.value = emptyList()
         FatbeeTickets.clear()
         FatbeeAppNotices.clear()
+        FatbeeLineGroups.clear()
     }
 
     /** App 自己管理的那一条订阅：没有就新建，有就更新链接（面板重置订阅后链接会变） */

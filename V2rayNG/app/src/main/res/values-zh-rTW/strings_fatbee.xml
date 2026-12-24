@@ -341,4 +341,12 @@
     <string name="fatbee_auto_start_desc">手機開機後自動連上你上次選的線路。有些手機還要在系統設定裡允許本軟體「自動啟動」。</string>
     <string name="fatbee_auto_connect">打開軟體自動連線</string>
     <string name="fatbee_auto_connect_desc">一打開軟體就連上你上次選的線路，不用再點。</string>
+
+    <!-- 1.4.0：线路页的推荐分组（组名后台能改，这里是后台没写时用的） -->
+    <string name="fatbee_recommended">推薦線路</string>
+    <string name="fatbee_all_lines">全部線路</string>
+    <string name="fatbee_group_telecom">電信推薦</string>
+    <string name="fatbee_group_unicom">聯通推薦</string>
+    <string name="fatbee_group_mobile">移動推薦</string>
+    <string name="fatbee_group_general">通用推薦</string>
 </resources>
