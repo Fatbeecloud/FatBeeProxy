@@ -81,7 +81,7 @@ class DemoMainActivity : BaseComponentActivity() {
      * 用来实测“自动换线”“通知栏网速”“开机启动”这些要真连接的功能。不碰真账号，也不连我们的线路和面板。
      */
     private fun seed(ports: String) {
-        FatbeeAppNotices.debugPanel = "http://10.0.2.2:1"
+        if (FatbeeAppNotices.debugPanel == null) FatbeeAppNotices.debugPanel = "http://10.0.2.2:1"
         val subId = "demo-sub"
         FatbeeSession.saveLogin("Bearer demo", "demo")
         MmkvManager.encodeSubscription(subId, SubscriptionItem(remarks = "demo", enabled = false))
@@ -160,6 +160,11 @@ class DemoMainActivity : BaseComponentActivity() {
     @Composable
     override fun ScreenContent() {
         val scene = intent.getStringExtra("scene") ?: "normal"
+        remember {
+            // 以前摆过假线路的，会留着假的登录；没带假面板地址就把它去掉，免得拿它去问真面板。真登录的不动
+            if (intent.getStringExtra("mock") == null && intent.getStringExtra("seed") == null && FatbeeSession.authData == "Bearer demo") FatbeeSession.clear()
+            true
+        }
         if (scene == "live") return LiveContent()
         val scope = rememberCoroutineScope()
         // renamed：站长改了线路名（服务器没变），上次收藏的应当还在，跟着变成新名字
