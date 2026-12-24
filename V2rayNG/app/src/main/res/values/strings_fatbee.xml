@@ -433,4 +433,9 @@
     <string name="fatbee_diag_failed">cannot reach</string>
     <string name="fatbee_diag_cellular">mobile data</string>
     <string name="fatbee_diag_other_network">other</string>
+
+    <!-- 发送按钮不锁死：没写的，点了说缺什么（跟 Mac 版一样的话） -->
+    <string name="fatbee_ticket_need_subject">Add a subject first.</string>
+    <string name="fatbee_ticket_need_message">Describe the problem first.</string>
+    <string name="fatbee_ticket_need_both">Add a subject and describe the problem first.</string>
 </resources>

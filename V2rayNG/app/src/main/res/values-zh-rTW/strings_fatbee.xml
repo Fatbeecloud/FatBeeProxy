@@ -432,4 +432,9 @@
     <string name="fatbee_diag_failed">連不上</string>
     <string name="fatbee_diag_cellular">行動數據</string>
     <string name="fatbee_diag_other_network">其他</string>
+
+    <!-- 发送按钮不锁死：没写的，点了说缺什么（跟 Mac 版一样的话） -->
+    <string name="fatbee_ticket_need_subject">還沒寫標題。</string>
+    <string name="fatbee_ticket_need_message">還沒寫遇到的問題。</string>
+    <string name="fatbee_ticket_need_both">還沒寫標題和遇到的問題。</string>
 </resources>

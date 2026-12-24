@@ -25,6 +25,9 @@ import okhttp3.Request
 /** 一组推荐线路。lines 是线路名，跟订阅里的完全一样 */
 data class LineGroup(val code: String, val title: PanelText, val desc: PanelText, val lines: List<String>)
 
+/** 整块推荐区的标题和说明，后台能改；标题空着用内置的，说明空着不显示 */
+data class LineGroupsHead(val title: PanelText = PanelText(), val desc: PanelText = PanelText())
+
 /** 面板给的组和手机里的线路对上之后，要显示的一组 */
 data class ShownGroup<T>(val group: LineGroup, val rows: List<T>)
 
@@ -43,6 +46,9 @@ object FatbeeLineGroups {
     private val _groups = MutableStateFlow<List<LineGroup>>(emptyList())
     /** 这次打开 App 读到的分组；还没读到、读不到都是空的 */
     val groups: StateFlow<List<LineGroup>> get() = _groups.asStateFlow()
+
+    private val _head = MutableStateFlow(LineGroupsHead())
+    val head: StateFlow<LineGroupsHead> get() = _head.asStateFlow()
 
     private val _picked by lazy { MutableStateFlow(kv.decodeString(KEY_PICKED)) }
     /** 会员上次选的组（记在这部手机上）；没选过是 null */
@@ -86,6 +92,7 @@ object FatbeeLineGroups {
             null
         }
         val fresh = text?.let(::parse)
+        _head.value = text?.let(::parseHead) ?: LineGroupsHead()
         _groups.value = fresh.orEmpty()
         // 存一份给“自动换线”用（它在另一个进程里，线路断的时候也拉不到）。只是一时没读到的，留着上次那份
         if (fresh != null && fresh.isNotEmpty()) kv.encode(KEY_GROUPS, text) else if (fresh != null || missing) kv.removeValueForKey(KEY_GROUPS)
@@ -105,7 +112,8 @@ object FatbeeLineGroups {
     }
 
     /** 调试版演示页用：直接摆出来，不存 */
-    internal fun demo(list: List<LineGroup>) {
+    internal fun demo(list: List<LineGroup>, head: LineGroupsHead = LineGroupsHead()) {
+        _head.value = head
         _groups.value = list
     }
 
@@ -129,6 +137,13 @@ object FatbeeLineGroups {
                 lines = lines,
             )
         }.distinctBy { it.code }
+    }
+
+    /** 整块的标题和说明（面板 2026-12-24 加的）；没有就是空的 */
+    internal fun parseHead(text: String): LineGroupsHead {
+        val data = runCatching { JsonParser.parseString(text).asJsonObject.get("data").asJsonObject }.getOrNull() ?: return LineGroupsHead()
+        fun part(key: String) = FatbeeFeatures.textOf(data.get(key)?.takeIf { it.isJsonObject }?.asJsonObject)
+        return LineGroupsHead(part("title"), part("desc"))
     }
 
     /** 用名字跟手机里的线路对上：完全一样才算，对不上的跳过；一条都对不上的组不显示 */

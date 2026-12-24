@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
  * 不连面板、不连任何线路。打开方式（adb）：
  *   am start -n com.fatbeecloud.app.debug/com.v2ray.ang.fatbee.DemoMainActivity --es scene <场景>
  * 场景：normal 正常 / low 流量不到一成 / testing 测速中 / tested 测完 / expired 到期 / nodata 流量用完 / trial 试用 / pack 流量包会员 / addon 包月又有流量包 / autopick 首次自动选线路
+ * / stars 收藏和最近用过 / renamed 接着 stars 打开：线路都改了名
  * 加 --es mock http://10.0.2.2:8765：“今日促销/公告”和一键升级改连电脑上的假面板 / 假官网
  * （fatbee-release/mock-server.py），用来真点一遍公告页、升级弹窗、下载和核对。
  */
@@ -34,11 +35,12 @@ class DemoMainActivity : BaseComponentActivity() {
     private val gib = 1073741824L
 
     private fun row(i: Int, name: String, delay: Long = 0L): ServerRowUiModel {
-        val p = ProfileItem(configType = EConfigType.VLESS, remarks = name, server = "demo.invalid", serverPort = "443").apply { security = "reality" }
+        val p = ProfileItem(configType = EConfigType.VLESS, remarks = name, server = "demo-$i.invalid", serverPort = "443").apply { security = "reality" }
         return ServerRowUiModel("demo-$i", p, name, "", "VLESS", delay, "")
     }
 
     private val names = listOf("🇭🇰 香港 01 · 演示", "🇭🇰 香港 02 · 演示", "🇯🇵 东京 01 · 演示", "🇸🇬 新加坡 01 · 演示", "🇺🇸 洛杉矶 01 · 演示", "🇺🇸 圣何塞 02 · 演示")
+    private val newNames = listOf("🇭🇰👑 香港 01 · 演示 🟢", "🇭🇰 香港 B · 演示", "🇯🇵 日本 A · 演示", "🇸🇬 新加坡 01 · 演示 🔴", "🇺🇸 美西 A · 演示", "🇺🇸 圣何塞 02 · 演示")
     private val delays = listOf(86L, 132L, 61L, 148L, 203L, -1L)
 
     private fun info(scene: String): SubscribeInfo {
@@ -98,7 +100,8 @@ class DemoMainActivity : BaseComponentActivity() {
     override fun ScreenContent() {
         val scene = intent.getStringExtra("scene") ?: "normal"
         val scope = rememberCoroutineScope()
-        val shown = if (scene == "trial") names.take(2) else names
+        // renamed：站长改了线路名（服务器没变），上次收藏的应当还在，跟着变成新名字
+        val shown = if (scene == "trial") names.take(2) else if (scene == "renamed") newNames else names
         var rows by remember { mutableStateOf(shown.mapIndexed { i, n -> row(i, n, if (scene == "tested") delays[i] else 0L) }) }
         var ui by remember { mutableStateOf(MainUiState(selectedGuid = if (scene == "autopick") null else "demo-0", isTesting = scene == "testing")) }
         remember {
@@ -116,9 +119,12 @@ class DemoMainActivity : BaseComponentActivity() {
             FatbeeLineGroups.demo(if (scene == "nogroups") emptyList() else demoGroups())
             intent.getStringExtra("seed")?.let(::seed)
             if (scene != "keep") FatbeeFailover.demo(if (scene == "switched") LineSwitch(names[0], names[2], System.currentTimeMillis()) else null)
-            FatbeeLines.demo(if (scene == "stars") listOf(names[2], names[4]) else emptyList(), emptyList())
-            // “最近用过”走连接成功时真正的记录方法：页面一打开就会按手机里存的重新读
-            if (scene == "stars") listOf(names[1], names[3], names[0]).forEach { FatbeeLines.used(it) }
+            // stars：照旧版的样子只存名字，页面打开后自动转成认线路；renamed、keep 用上次留下的
+            when (scene) {
+                "stars" -> FatbeeLines.demo(listOf(names[2], names[4]), listOf(names[0], names[3], names[1]))
+                "renamed", "keep" -> Unit
+                else -> FatbeeLines.demo(emptyList(), emptyList())
+            }
             FatbeePrefs.autoPickPending = scene == "autopick"
             FatbeePrefs.syncDone.value = scene == "autopick"
             true

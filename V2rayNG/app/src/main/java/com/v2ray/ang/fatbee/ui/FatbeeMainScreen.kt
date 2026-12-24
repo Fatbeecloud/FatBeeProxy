@@ -1107,12 +1107,20 @@ private fun NodesTab(
     val starsOn = features.show(Feature.FAVORITES)
     val favorites by FatbeeLines.favorites.collectAsState()
     val recent by FatbeeLines.recent.collectAsState()
-    LaunchedEffect(Unit) { FatbeeLines.reload() }
+    // 先读最新的（可能是别的进程写的），再跟现在的线路对一遍：改了名的跟着改
+    LaunchedEffect(rows.map { it.guid }) {
+        withContext(Dispatchers.IO) {
+            FatbeeLines.reload()
+            FatbeeLines.follow(rows.map { it.profile })
+        }
+    }
     val (liked, used) = remember(starsOn, favorites, recent, rows, selectedGuid) {
         if (!starsOn) emptyList<ServerRowUiModel>() to emptyList<ServerRowUiModel>()
-        else FatbeeLines.shown(favorites, recent, rows, rows.firstOrNull { it.guid == selectedGuid }?.profile?.remarks) { it.profile.remarks }
+        else FatbeeLines.shown(favorites, recent, rows, rows.firstOrNull { it.guid == selectedGuid }) { FatbeeLines.mark(it.profile) }
     }
-    val star: (ServerRowUiModel) -> Boolean? = { if (starsOn) it.profile.remarks in favorites else null }
+    val starred = remember(liked) { liked.map { it.guid }.toSet() }
+    val star: (ServerRowUiModel) -> Boolean? = { if (starsOn) it.guid in starred else null }
+    val onStar: (ServerRowUiModel) -> Unit = { row -> FatbeeLines.toggleFavorite(row.profile, rows.map { it.profile }) }
     val browsing = query.isBlank() && filter.isEmpty()   // 搜索、按类型筛选时先收起上面两块，直接看结果
 
     LazyColumn(
@@ -1143,7 +1151,7 @@ private fun NodesTab(
         }
         item { UsageStrip(info) }
         if (recommended.isNotEmpty() && browsing) {
-            item { RecommendedCard(recommended, picked, selectedGuid, star, onPick = FatbeeLineGroups::pick, onSelect = onSelect) }
+            item { RecommendedCard(recommended, picked, selectedGuid, star, onStar, onPick = FatbeeLineGroups::pick, onSelect = onSelect) }
         }
         if (browsing && (liked.isNotEmpty() || used.isNotEmpty())) {
             item {
@@ -1154,7 +1162,7 @@ private fun NodesTab(
                         lines.forEach { row ->
                             NodeLine(
                                 selected = row.guid == selectedGuid, title = row.remarks, subtitle = protocolLabel(row), delay = row.testDelayMillis,
-                                star = star(row), onStar = { FatbeeLines.toggleFavorite(row.profile.remarks) }, onClick = { onSelect(row.guid) },
+                                star = star(row), onStar = { onStar(row) }, onClick = { onSelect(row.guid) },
                             )
                         }
                     }
@@ -1226,7 +1234,7 @@ private fun NodesTab(
                         subtitle = protocolLabel(row),
                         delay = row.testDelayMillis,
                         star = star(row),
-                        onStar = { FatbeeLines.toggleFavorite(row.profile.remarks) },
+                        onStar = { onStar(row) },
                         onClick = { onSelect(row.guid) },
                     )
                 }
@@ -1282,13 +1290,19 @@ private fun RecommendedCard(
     picked: String?,
     selectedGuid: String?,
     star: (ServerRowUiModel) -> Boolean?,
+    onStar: (ServerRowUiModel) -> Unit,
     onPick: (String) -> Unit,
     onSelect: (String) -> Unit,
 ) {
     val current = FatbeeLineGroups.current(shown, picked) ?: return
     val lang = FatbeeLang.current()
     Card(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
-        Text(stringResource(R.string.fatbee_recommended), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        val head by FatbeeLineGroups.head.collectAsState()
+        Text(head.title.pick(lang) ?: stringResource(R.string.fatbee_recommended), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        head.desc.pick(lang)?.let {
+            Spacer(Modifier.height(4.dp))
+            Text(it, fontSize = 12.5.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Spacer(Modifier.height(8.dp))
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(3.dp),
@@ -1325,7 +1339,7 @@ private fun RecommendedCard(
                 subtitle = protocolLabel(row),
                 delay = row.testDelayMillis,
                 star = star(row),
-                onStar = { FatbeeLines.toggleFavorite(row.profile.remarks) },
+                onStar = { onStar(row) },
                 onClick = { onSelect(row.guid) },
             )
         }

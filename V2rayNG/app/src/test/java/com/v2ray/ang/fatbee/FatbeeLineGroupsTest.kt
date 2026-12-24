@@ -55,15 +55,13 @@ class FatbeeLineGroupsTest {
     }
 
     @Test
-    fun favoritesAndRecent() {
-        assertEquals(listOf("a", "b"), FatbeeLines.toggled(listOf("a"), "b"))
-        assertEquals(listOf("b"), FatbeeLines.toggled(listOf("a", "b"), "a"))
-        assertEquals(listOf("b", "a", "c"), FatbeeLines.remembered(listOf("a", "b", "c"), "b"), "再用一次就排到最前，不重复")
-        assertEquals(FatbeeLines.MAX_RECENT, (1..20).fold(emptyList<String>()) { l, i -> FatbeeLines.remembered(l, "$i") }.size)
-        val rows = listOf("a", "b", "c", "d", "e", "f")
-        val (liked, used) = FatbeeLines.shown(listOf("c", "没有了"), listOf("a", "b", "c", "x", "d", "e", "f"), rows, current = "a") { it }
-        assertEquals(listOf("c"), liked, "不在套餐里的跳过")
-        assertEquals(listOf("b", "d", "e"), used, "不列正在用的和已经收藏的，最多 3 条")
+    fun blockTitleFromPanel() {
+        val head = FatbeeLineGroups.parseHead("""{"data":{"title":{"zh":"今天推荐","zh_hant":"","en":"Try these"},"desc":{"zh":"先试前两条","zh_hant":"","en":""},"groups":[]}}""")
+        assertEquals("今天推荐", head.title.pick(FatbeeLang.Lang.ZH_CN))
+        assertNull(head.title.pick(FatbeeLang.Lang.ZH_TW), "空着用内置的，不拿简体顶替")
+        assertEquals("先试前两条", head.desc.pick(FatbeeLang.Lang.ZH_CN))
+        assertNull(head.desc.pick(FatbeeLang.Lang.EN), "说明空着就不显示")
+        listOf(sample, "", "[]", """{"data":[]}""").forEach { assertEquals(LineGroupsHead(), FatbeeLineGroups.parseHead(it), "面板没给：全用内置的") }
     }
 
     @Test

@@ -42,8 +42,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** 一次自动换线。记的是线路名字：订阅更新后线路编号会变，名字不会 */
-data class LineSwitch(val from: String, val to: String, val at: Long)
+/** 一次自动换线。from、to 是给会员看的名字；fromId、fromPlace 是原来那条线路的记号（见 [LineMark]），改了名也换得回去 */
+data class LineSwitch(val from: String, val to: String, val at: Long, val fromId: String? = null, val fromPlace: String? = null)
 
 /**
  * “当前线路断了自动换”的手机这一头：规矩在 [FailoverRunner]，这里负责查、换、记、告诉会员。
@@ -88,7 +88,9 @@ object FatbeeFailover {
     fun takeBack(context: Context): String? {
         val change = stored() ?: return null
         dismiss(context)
-        val guid = memberLines().firstOrNull { MmkvManager.decodeServerConfig(it)?.remarks == change.from } ?: return null
+        val guids = memberLines()
+        val was = LineMark(change.from, change.fromId.orEmpty(), change.fromPlace.orEmpty())
+        val guid = guids.getOrNull(FatbeeLines.find(was, guids.map(::markOf))) ?: return null
         kv.encode(KEY_BACK_AT, System.currentTimeMillis())
         return guid
     }
@@ -96,6 +98,8 @@ object FatbeeFailover {
     /** 会员套餐里的线路（面板只把会员能用的线路放进订阅） */
     private fun memberLines(): List<String> =
         FatbeeSession.subscriptionId?.let { MmkvManager.decodeServerList(it) }.orEmpty()
+
+    private fun markOf(guid: String): LineMark = MmkvManager.decodeServerConfig(guid)?.let(FatbeeLines::mark) ?: LineMark("")
 
     private fun nameOf(guid: String?): String = guid?.let { MmkvManager.decodeServerConfig(it)?.remarks }.orEmpty()
 
@@ -198,7 +202,8 @@ object FatbeeFailover {
         override fun backAt(): Long = kv.decodeLong(KEY_BACK_AT, 0L)
 
         override fun switched(from: String, to: String) {
-            val change = LineSwitch(nameOf(from), nameOf(to), System.currentTimeMillis())
+            val was = markOf(from)
+            val change = LineSwitch(was.name, nameOf(to), System.currentTimeMillis(), was.id, was.place)
             LogUtil.i(AppConfig.TAG, "FatBee: line switched automatically")
             kv.encode(KEY_HISTORY, (history() + change.at).takeLast(FailoverRunner.MAX_IN_WINDOW).joinToString(","))
             kv.encode(KEY_LAST, JsonUtil.toJson(change))

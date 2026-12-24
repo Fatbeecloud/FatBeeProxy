@@ -42,6 +42,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -92,7 +94,16 @@ class DiagnosticsActivity : BaseComponentActivity() {
             report = withContext(Dispatchers.IO) { FatbeeDiagnostics.collect(applicationContext, running) }
         }
 
+        val missing = stringResource(R.string.fatbee_ticket_need_message)
+        val field = remember { FocusRequester() }
+
         fun send() {
+            // 按钮不锁死：没写就说缺什么，光标跳过去，什么也不发
+            if (words.isBlank()) {
+                error = missing
+                field.requestFocus()
+                return
+            }
             busy = true
             error = null
             // 只有勾了同意才带上；发出去的就是页面上显示的那一份，不再重新收集
@@ -116,9 +127,9 @@ class DiagnosticsActivity : BaseComponentActivity() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
             )
             OutlinedTextField(
-                value = words, onValueChange = { words = it.take(2000) },
+                value = words, onValueChange = { words = it.take(2000); error = null },
                 placeholder = { Text(stringResource(R.string.fatbee_diag_hint)) },
-                shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 110.dp),
+                shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 110.dp).focusRequester(field),
             )
             FeatureCard {
                 Row(
@@ -150,7 +161,7 @@ class DiagnosticsActivity : BaseComponentActivity() {
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) }
             Button(
                 onClick = ::send,
-                enabled = !busy && words.isNotBlank(),
+                enabled = !busy,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(50.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF5B800), contentColor = Color(0xFF14130F)),
