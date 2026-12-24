@@ -361,4 +361,22 @@
     <string name="fatbee_failover_back_gone">原来那条线路已经不在你的套餐里了</string>
     <string name="fatbee_failover_gave_up_title">已断开连接</string>
     <string name="fatbee_failover_gave_up_text">线路断了，重连没成功。打开软件换一条线路再连。</string>
+
+    <!-- 1.4.0：断网保护（开关在手机系统里，这里只做说明） -->
+    <string name="fatbee_kill_switch">断网保护</string>
+    <string name="fatbee_kill_switch_desc">线路一断，其他软件先没网，等连上再恢复。要在手机系统里打开。</string>
+    <string name="fatbee_kill_switch_what">打开后，线路一断，手机上其他软件就不能用平时的网络，等重新连上才恢复。这个开关是安卓系统自带的，要在系统设置里开和关。</string>
+    <string name="fatbee_kill_switch_on">上次连接时：已打开</string>
+    <string name="fatbee_kill_switch_half">上次连接时：只开了“始终开启的 VPN”，还没有屏蔽</string>
+    <string name="fatbee_kill_switch_off">上次连接时：没打开</string>
+    <string name="fatbee_kill_switch_risk_title">开之前先看清楚</string>
+    <string name="fatbee_kill_switch_risk_1">你自己点断开、套餐到期、流量用完、线路都不通的时候，其他软件全都没网，包括付款要用的浏览器。本软件自己还能上网，可以换线路、联系客服。</string>
+    <string name="fatbee_kill_switch_risk_2">你设成“不走线路”的软件会一直没网。</string>
+    <string name="fatbee_kill_switch_risk_3">家里的打印机、投屏这些可能用不了。</string>
+    <string name="fatbee_kill_switch_how_title">怎么打开</string>
+    <string name="fatbee_kill_switch_how">1. 点下面的按钮，打开系统的 VPN 设置。\n2. 点 %1$s 旁边的齿轮。\n3. 打开“始终开启的 VPN”。\n4. 再打开“屏蔽未使用 VPN 的所有连接”。\n每个牌子的手机叫法不太一样，有的手机没有这个开关。</string>
+    <string name="fatbee_kill_switch_undo_title">怎么关掉</string>
+    <string name="fatbee_kill_switch_undo">到同一个地方把两个开关都关掉就恢复了。手机突然上不了网时，先来看这里。</string>
+    <string name="fatbee_kill_switch_open">打开系统 VPN 设置</string>
+    <string name="fatbee_kill_switch_no_page">这部手机打不开 VPN 设置页，请到系统设置里搜“VPN”</string>
 </resources>

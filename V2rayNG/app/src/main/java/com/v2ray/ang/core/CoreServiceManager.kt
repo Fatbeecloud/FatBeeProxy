@@ -21,6 +21,7 @@ import com.v2ray.ang.enums.BrowserDialerMode
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.fatbee.FatbeeFailover
+import com.v2ray.ang.fatbee.FatbeeKillSwitch
 import com.v2ray.ang.fatbee.Probe
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.NotificationManager
@@ -112,7 +113,8 @@ object CoreServiceManager {
 
         try {
             doStartCoreLoop(service, vpnInterface)
-            // fatbee: 连上之后开始看着线路，断了自动换（开关默认关）
+            // fatbee: 记下系统的“断网保护”开没开（“更多功能”里要显示）；开始看着线路，断了自动换（开关默认关）
+            FatbeeKillSwitch.remember(service)
             FatbeeFailover.start(service)
             return true
         } catch (e: Exception) {

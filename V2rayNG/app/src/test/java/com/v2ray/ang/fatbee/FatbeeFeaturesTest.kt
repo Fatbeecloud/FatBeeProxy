@@ -75,6 +75,13 @@ class FatbeeFeaturesTest {
         assertNull(FatbeeFeatures.splitStep(show = true, on = true, paused = false))
     }
 
+    @Test
+    fun killSwitchState() {
+        assertEquals(FatbeeKillSwitch.State.LOCKDOWN, FatbeeKillSwitch.of(alwaysOn = true, lockdown = true))
+        assertEquals(FatbeeKillSwitch.State.ALWAYS_ON, FatbeeKillSwitch.of(alwaysOn = true, lockdown = false))
+        assertEquals(FatbeeKillSwitch.State.OFF, FatbeeKillSwitch.of(alwaysOn = false, lockdown = false))
+    }
+
     private fun decide(
         on: Boolean = true, loggedIn: Boolean = true, hasLine: Boolean = true, hasPermission: Boolean = true,
         running: Boolean = false, usable: Boolean = true,

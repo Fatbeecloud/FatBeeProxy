@@ -361,4 +361,22 @@
     <string name="fatbee_failover_back_gone">原來那條線路已經不在你的方案裡了</string>
     <string name="fatbee_failover_gave_up_title">已中斷連線</string>
     <string name="fatbee_failover_gave_up_text">線路斷了，重連沒成功。打開軟體換一條線路再連。</string>
+
+    <!-- 1.4.0：断网保护（开关在手机系统里，这里只做说明） -->
+    <string name="fatbee_kill_switch">斷網保護</string>
+    <string name="fatbee_kill_switch_desc">線路一斷，其他軟體先沒網，等連上再恢復。要在手機系統裡打開。</string>
+    <string name="fatbee_kill_switch_what">打開後，線路一斷，手機上其他軟體就不能用平時的網路，等重新連上才恢復。這個開關是安卓系統自帶的，要在系統設定裡開和關。</string>
+    <string name="fatbee_kill_switch_on">上次連線時：已打開</string>
+    <string name="fatbee_kill_switch_half">上次連線時：只開了「永久連線的 VPN」，還沒有封鎖</string>
+    <string name="fatbee_kill_switch_off">上次連線時：沒打開</string>
+    <string name="fatbee_kill_switch_risk_title">開之前先看清楚</string>
+    <string name="fatbee_kill_switch_risk_1">你自己點中斷、方案到期、流量用完、線路都不通的時候，其他軟體全都沒網，包括付款要用的瀏覽器。本軟體自己還能上網，可以換線路、聯絡客服。</string>
+    <string name="fatbee_kill_switch_risk_2">你設成「不走線路」的軟體會一直沒網。</string>
+    <string name="fatbee_kill_switch_risk_3">家裡的印表機、投影這些可能用不了。</string>
+    <string name="fatbee_kill_switch_how_title">怎麼打開</string>
+    <string name="fatbee_kill_switch_how">1. 點下面的按鈕，打開系統的 VPN 設定。\n2. 點 %1$s 旁邊的齒輪。\n3. 打開「永久連線的 VPN」。\n4. 再打開「封鎖不使用 VPN 的連線」。\n每個牌子的手機叫法不太一樣，有的手機沒有這個開關。</string>
+    <string name="fatbee_kill_switch_undo_title">怎麼關掉</string>
+    <string name="fatbee_kill_switch_undo">到同一個地方把兩個開關都關掉就恢復了。手機突然上不了網時，先來看這裡。</string>
+    <string name="fatbee_kill_switch_open">打開系統 VPN 設定</string>
+    <string name="fatbee_kill_switch_no_page">這部手機打不開 VPN 設定頁，請到系統設定裡搜尋「VPN」</string>
 </resources>

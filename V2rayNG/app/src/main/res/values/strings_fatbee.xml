@@ -362,4 +362,22 @@
     <string name="fatbee_failover_back_gone">That line is no longer in your plan</string>
     <string name="fatbee_failover_gave_up_title">Disconnected</string>
     <string name="fatbee_failover_gave_up_text">The line stopped working and could not be reconnected. Open the app and choose another line.</string>
+
+    <!-- 1.4.0：断网保护（开关在手机系统里，这里只做说明） -->
+    <string name="fatbee_kill_switch">Kill switch</string>
+    <string name="fatbee_kill_switch_desc">If the line drops, other apps lose internet until it is back. Turned on in Android settings.</string>
+    <string name="fatbee_kill_switch_what">With this on, if your line drops, other apps on the phone cannot use your normal connection until you are connected again. The switch belongs to Android, so you turn it on and off in system settings.</string>
+    <string name="fatbee_kill_switch_on">When you last connected: on</string>
+    <string name="fatbee_kill_switch_half">When you last connected: only Always-on VPN was on, so traffic is not blocked yet</string>
+    <string name="fatbee_kill_switch_off">When you last connected: off</string>
+    <string name="fatbee_kill_switch_risk_title">Read this first</string>
+    <string name="fatbee_kill_switch_risk_1">If you disconnect, your plan ends, you run out of data or no line works, all other apps lose internet, including the browser you pay with. This app itself stays online, so you can still change lines or contact support.</string>
+    <string name="fatbee_kill_switch_risk_2">Apps you set to stay off the line will have no internet at all.</string>
+    <string name="fatbee_kill_switch_risk_3">Printers, casting and other devices on your home network may stop working.</string>
+    <string name="fatbee_kill_switch_how_title">How to turn it on</string>
+    <string name="fatbee_kill_switch_how">1. Tap the button below to open Android VPN settings.\n2. Tap the gear next to %1$s.\n3. Turn on “Always-on VPN”.\n4. Turn on “Block connections without VPN”.\nNames differ a little between phones, and some phones do not have this switch.</string>
+    <string name="fatbee_kill_switch_undo_title">How to turn it off</string>
+    <string name="fatbee_kill_switch_undo">Go to the same place and turn both switches off. If your phone suddenly has no internet, check here first.</string>
+    <string name="fatbee_kill_switch_open">Open Android VPN settings</string>
+    <string name="fatbee_kill_switch_no_page">This phone has no VPN settings page to open. Look for “VPN” in system settings.</string>
 </resources>

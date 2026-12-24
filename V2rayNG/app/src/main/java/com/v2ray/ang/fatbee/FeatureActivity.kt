@@ -10,7 +10,10 @@
  */
 package com.v2ray.ang.fatbee
 
+import android.content.Intent
 import android.net.VpnService
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -19,12 +22,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,6 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.ui.base.BaseComponentActivity
@@ -58,12 +65,31 @@ class FeatureActivity : BaseComponentActivity() {
 
     companion object {
         /** 这一页里的功能，按顺序。全被后台关掉时“我的”页不显示入口 */
-        val LISTED = listOf(Feature.AUTO_START, Feature.AUTO_CONNECT, Feature.FAILOVER)
+        val LISTED = listOf(Feature.AUTO_START, Feature.AUTO_CONNECT, Feature.FAILOVER, Feature.KILL_SWITCH)
+        private const val EXTRA_PAGE = "fatbee_feature_page"
     }
 
     /** 会员点了要 VPN 权限的开关、系统正在问他的时候，记着是哪个开关 */
     private var asking: Feature? = null
     private var changed by mutableIntStateOf(0)
+    private var killSwitchPage by mutableStateOf(false)
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        // 调试版截图用：直接打开断网保护的说明
+        if (BuildConfig.DEBUG && intent.getStringExtra(EXTRA_PAGE) == "kill") killSwitchPage = true
+    }
+
+    override fun onResume() {
+        super.onResume()
+        changed++   // 从系统设置回来，断网保护的状态可能变了
+    }
+
+    /** 系统的 VPN 设置页。安卓没有办法直接跳到某个开关，也不让 App 替会员打开 */
+    private fun openSystemVpnSettings() {
+        runCatching { startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
+            .onFailure { toast(R.string.fatbee_kill_switch_no_page, long = true) }
+    }
 
     private val askVpn = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         val feature = asking ?: return@registerForActivityResult
@@ -92,10 +118,22 @@ class FeatureActivity : BaseComponentActivity() {
     @Composable
     override fun ScreenContent() {
         val config by FatbeeFeatures.config.collectAsState()
+        BackHandler(enabled = killSwitchPage) { killSwitchPage = false }
+        if (killSwitchPage) {
+            FeaturePage(featureTitle(config, Feature.KILL_SWITCH), onBack = { killSwitchPage = false }) {
+                KillSwitchGuide(remember(changed) { FatbeeKillSwitch.last() }, onOpen = ::openSystemVpnSettings)
+            }
+            return
+        }
         FeaturePage(stringResource(R.string.fatbee_features), onBack = { finish() }) {
             FeatureCard {
                 LISTED.filter(config::show).forEachIndexed { i, feature ->
                     if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    if (feature == Feature.KILL_SWITCH) {
+                        // 真正的开关在手机系统里，这里只带会员去看说明
+                        LinkLine(featureTitle(config, feature), featureDesc(config, feature)) { killSwitchPage = true }
+                        return@forEachIndexed
+                    }
                     val on = remember(changed, config) { config.isOn(feature, FatbeeFeatures.chosen(feature)) }
                     SwitchLine(featureTitle(config, feature), featureDesc(config, feature), on) { toggle(feature, it) }
                 }
@@ -109,6 +147,7 @@ private fun builtIn(f: Feature): Pair<Int, Int> = when (f) {
     Feature.AUTO_START -> R.string.fatbee_auto_start to R.string.fatbee_auto_start_desc
     Feature.AUTO_CONNECT -> R.string.fatbee_auto_connect to R.string.fatbee_auto_connect_desc
     Feature.FAILOVER -> R.string.fatbee_failover to R.string.fatbee_failover_desc
+    Feature.KILL_SWITCH -> R.string.fatbee_kill_switch to R.string.fatbee_kill_switch_desc
     else -> R.string.fatbee_features to R.string.fatbee_features_desc
 }
 
@@ -146,6 +185,67 @@ internal fun FeatureCard(content: @Composable () -> Unit) {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { content() }
+    }
+}
+
+/** 断网保护：先说清楚开了会怎样、怎么关，再给去系统设置的按钮 */
+@Composable
+private fun KillSwitchGuide(state: FatbeeKillSwitch.State, onOpen: () -> Unit) {
+    val app = stringResource(R.string.app_name)
+    val stateText = when (state) {
+        FatbeeKillSwitch.State.LOCKDOWN -> R.string.fatbee_kill_switch_on
+        FatbeeKillSwitch.State.ALWAYS_ON -> R.string.fatbee_kill_switch_half
+        FatbeeKillSwitch.State.OFF -> R.string.fatbee_kill_switch_off
+        FatbeeKillSwitch.State.UNKNOWN -> null
+    }
+    FeatureCard {
+        GuideText(stringResource(R.string.fatbee_kill_switch_what))
+        stateText?.let { GuideText(stringResource(it), bold = true) }
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(20.dp), color = Color(0xFFFFF4CC),
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            val ink = Color(0xFF3D2E00)
+            GuideText(stringResource(R.string.fatbee_kill_switch_risk_title), bold = true, color = ink)
+            listOf(R.string.fatbee_kill_switch_risk_1, R.string.fatbee_kill_switch_risk_2, R.string.fatbee_kill_switch_risk_3)
+                .forEach { GuideText("• " + stringResource(it), color = ink) }
+        }
+    }
+    FeatureCard {
+        GuideText(stringResource(R.string.fatbee_kill_switch_how_title), bold = true)
+        GuideText(stringResource(R.string.fatbee_kill_switch_how, app))
+        GuideText(stringResource(R.string.fatbee_kill_switch_undo_title), bold = true)
+        GuideText(stringResource(R.string.fatbee_kill_switch_undo))
+    }
+    Button(
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(50.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF5B800), contentColor = Color(0xFF14130F)),
+    ) { Text(stringResource(R.string.fatbee_kill_switch_open), fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+}
+
+@Composable
+private fun GuideText(text: String, bold: Boolean = false, color: Color = MaterialTheme.colorScheme.onSurface) {
+    Text(
+        text, fontSize = 14.sp, lineHeight = 21.sp, color = color,
+        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(vertical = 5.dp),
+    )
+}
+
+@Composable
+internal fun LinkLine(title: String, desc: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            if (desc.isNotBlank()) {
+                Text(desc, fontSize = 12.5.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
     }
 }
 
