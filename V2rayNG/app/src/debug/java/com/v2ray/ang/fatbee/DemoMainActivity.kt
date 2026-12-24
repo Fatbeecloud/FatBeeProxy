@@ -7,7 +7,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.core.LauncherManager
+import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.enums.EConfigType
+import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.fatbee.ui.FatbeeMainContent
 import com.v2ray.ang.ui.base.BaseComponentActivity
@@ -61,6 +64,27 @@ class DemoMainActivity : BaseComponentActivity() {
         )
     }
 
+    /**
+     * --es seed 18081,18082：只在模拟器里用。摆几条指向电脑本机（10.0.2.2）SOCKS 的假线路并连上第一条，
+     * 用来实测“自动换线”“通知栏网速”“开机启动”这些要真连接的功能。不碰真账号，也不连我们的线路和面板。
+     */
+    private fun seed(ports: String) {
+        FatbeeAppNotices.debugPanel = "http://10.0.2.2:1"
+        val subId = "demo-sub"
+        FatbeeSession.saveLogin("Bearer demo", "demo")
+        MmkvManager.encodeSubscription(subId, SubscriptionItem(remarks = "demo", enabled = false))
+        FatbeeSession.subscriptionId = subId
+        val guids = ports.split(",").map { port ->
+            MmkvManager.encodeServerConfig(
+                "demo-$port", ProfileItem(configType = EConfigType.SOCKS, remarks = "测试线 $port", server = "10.0.2.2", serverPort = port, subscriptionId = subId),
+            )
+        }
+        MmkvManager.encodeServerList(guids.toMutableList(), subId)
+        FatbeeFeatures.choose(Feature.FAILOVER, true)
+        FatbeeFeatures.choose(Feature.TRAY_SPEED, true)
+        LauncherManager.startService(this, guids.first())
+    }
+
     private fun demoGroups(): List<LineGroup> = listOf(
         LineGroup("telecom", PanelText("电信推荐", "電信推薦", "China Telecom"), PanelText("家里、手机用电信网络的，先试这几条。", "家裡、手機用電信網路的，先試這幾條。", "On China Telecom? Try these lines first."), listOf(names[0], names[2], names[5])),
         LineGroup("unicom", PanelText("联通推荐", "聯通推薦", "China Unicom"), PanelText(), listOf(names[1], names[3])),
@@ -87,7 +111,8 @@ class DemoMainActivity : BaseComponentActivity() {
             }
             // 推荐线路：除了 --es scene nogroups，都摆出四个组（线路名跟演示线路对得上的才显示）
             FatbeeLineGroups.demo(if (scene == "nogroups") emptyList() else demoGroups())
-            FatbeeFailover.demo(if (scene == "switched") LineSwitch(names[0], names[2], System.currentTimeMillis()) else null)
+            intent.getStringExtra("seed")?.let(::seed)
+            if (scene != "keep") FatbeeFailover.demo(if (scene == "switched") LineSwitch(names[0], names[2], System.currentTimeMillis()) else null)
             if (scene == "stars") FatbeeLines.demo(listOf(names[2], names[4]), listOf(names[0], names[3], names[1])) else FatbeeLines.demo(emptyList(), emptyList())
             FatbeePrefs.autoPickPending = scene == "autopick"
             FatbeePrefs.syncDone.value = scene == "autopick"

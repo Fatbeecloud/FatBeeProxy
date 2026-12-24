@@ -47,7 +47,7 @@ object FatbeeDiagnostics {
 
         val out = mutableListOf<Pair<String, String>>()
         fun add(label: Int, value: String) = out.add(context.getString(label) to scrub(value))
-        add(R.string.fatbee_diag_app, "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+        add(R.string.fatbee_diag_app, "${BuildConfig.VERSION_NAME} (${BuildConfig.FATBEE_VERSION_CODE})")
         add(R.string.fatbee_diag_phone, "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, ${Locale.getDefault().toLanguageTag()}")
         add(R.string.fatbee_diag_network, network(context))
         add(R.string.fatbee_diag_panel, if (panel) "OK, $panelMs ms" else context.getString(R.string.fatbee_diag_failed))
