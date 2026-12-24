@@ -58,6 +58,7 @@ class MainRepository(
 
                 AppConfig.MSG_STATE_STOP_SUCCESS -> MainServiceEvent.StateStopSuccess
                 AppConfig.MSG_FATBEE_LINE_CHANGED -> MainServiceEvent.LineChanged
+                AppConfig.MSG_FATBEE_LINES_UPDATED -> MainServiceEvent.LinesUpdated
                 AppConfig.MSG_MEASURE_DELAY_RESULT -> safeIntent
                     .serializable<ConnectionTestResult>("content")
                     ?.let { MainServiceEvent.MeasureDelayResult(it, requestId) }
@@ -115,7 +116,9 @@ class MainRepository(
 
     override fun getSelectServer(): String? = MmkvManager.getSelectServer()
 
-    override fun setSelectServer(guid: String) = MmkvManager.setSelectServer(guid)
+    override fun setSelectServer(guid: String) {
+        MmkvManager.setSelectServer(guid)
+    }
 
     override fun getConfirmRemove(): Boolean =
         MmkvManager.decodeSettingsBool(AppConfig.PREF_CONFIRM_REMOVE, false)

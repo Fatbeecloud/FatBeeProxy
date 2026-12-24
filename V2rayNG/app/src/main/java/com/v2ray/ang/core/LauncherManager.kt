@@ -11,6 +11,7 @@ import com.v2ray.ang.extension.toast
 import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.fatbee.FatbeeAutoStart
 import com.v2ray.ang.fatbee.FatbeeLineGroups
+import com.v2ray.ang.fatbee.FatbeeSelection
 import com.v2ray.ang.fatbee.FatbeeSession
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
@@ -35,8 +36,9 @@ object LauncherManager {
             context.toast(R.string.fatbee_toggle_open_first)
             return false
         }
+        FatbeeSelection.repair()
         if (MmkvManager.getSelectServer().isNullOrEmpty()) {
-            context.toast(R.string.app_tile_first_use)
+            context.toast(R.string.fatbee_no_nodes_short)
             return false
         }
         try {
@@ -52,9 +54,18 @@ object LauncherManager {
     fun startService(context: Context, guid: String? = null) {
         LogUtil.i(AppConfig.TAG, "LauncherManager: startService from ${context::class.java.simpleName}")
 
+        // fatbee: 指明了要连哪条（自动化软件以前存下的）：要登录着，还得是会员自己的线路，不然不连，选中的也不动
         if (guid != null) {
-            MmkvManager.setSelectServer(guid)
-            FatbeeLineGroups.unfollow()   // fatbee: 指明了要连哪条（自动化软件），跟会员自己挑了线路一样
+            if (!FatbeeSession.isLoggedIn()) {
+                context.toast(R.string.fatbee_toggle_login_first)
+                return
+            }
+            if (!FatbeeSelection.isOwn(guid) || !MmkvManager.setSelectServer(guid)) {
+                LogUtil.w(AppConfig.TAG, "FatBee: the requested line is not the member's, not connecting")
+                context.toast(R.string.toast_config_file_invalid)
+                return
+            }
+            FatbeeLineGroups.unfollow()   // 跟会员自己挑了线路一样
         }
 
         try {
@@ -87,10 +98,12 @@ object LauncherManager {
         // Note: isRunning check is removed here to avoid loading Native libraries in the UI process.
         // The check is performed in CoreServiceManager when the service starts in the daemon process.
 
+        // fatbee: 不管从哪里连（首页、磁贴、小组件、开机、重连），都只连会员自己的线路
+        FatbeeSelection.repair()
         val guid = MmkvManager.getSelectServer()
             ?: run {
                 LogUtil.e(AppConfig.TAG, "LauncherManager: No server selected")
-                error(context.getString(R.string.app_tile_first_use))
+                error(context.getString(R.string.fatbee_no_nodes_short))
             }
 
         val config = MmkvManager.decodeServerConfig(guid)

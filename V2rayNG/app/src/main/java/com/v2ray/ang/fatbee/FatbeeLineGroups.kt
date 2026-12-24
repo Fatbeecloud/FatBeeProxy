@@ -110,6 +110,10 @@ object FatbeeLineGroups {
         }.onFailure { LogUtil.w(AppConfig.TAG, "FatBee: default line not applied", it) }
     }
 
+    /** 更新线路时，选中的那条没有了：选过运营商的，用这些新线路里的默认线路；没选过是 null */
+    internal fun defaultAmong(lines: List<SavedLine>): String? =
+        runCatching { defaultLine(stored(), lines.map { it.first to it.second.remarks }) }.getOrNull()
+
     /** 会员套餐里的线路：编号和名字 */
     private fun memberLines(): List<Pair<String, String>> =
         FatbeeSession.subscriptionId?.let { MmkvManager.decodeServerList(it) }.orEmpty()
@@ -125,7 +129,8 @@ object FatbeeLineGroups {
     /** 拉一次。阻塞调用，要在后台线程里用 */
     fun refresh() {
         lastAt = System.currentTimeMillis()
-        val token = if (BuildConfig.DEBUG && FatbeeAppNotices.debugPanel != null) "Bearer demo" else FatbeeSession.authData
+        fun auth() = if (BuildConfig.DEBUG && FatbeeAppNotices.debugPanel != null) "Bearer demo" else FatbeeSession.authData
+        val token = auth()
         val panel = FatbeeAppNotices.debugPanel?.takeIf { BuildConfig.DEBUG } ?: FatbeeConfig.PANEL_URL
         if (token.isNullOrBlank() || panel.isBlank()) return
         var missing = false
@@ -145,11 +150,14 @@ object FatbeeLineGroups {
             null
         }
         val fresh = text?.let(::parse)
-        _head.value = text?.let(::parseHead) ?: LineGroupsHead()
-        _groups.value = fresh.orEmpty()
-        // 存一份给“自动换线”用（它在另一个进程里，线路断的时候也拉不到）。只是一时没读到的，留着上次那份
-        if (fresh != null && fresh.isNotEmpty()) kv.encode(KEY_GROUPS, text) else if (fresh != null || missing) kv.removeValueForKey(KEY_GROUPS)
-        _saved.value = stored()
+        // 等面板回话的时候会员退出了、换了账号，就不存
+        FatbeeSession.ifStill(token, ::auth) {
+            _head.value = text?.let(::parseHead) ?: LineGroupsHead()
+            _groups.value = fresh.orEmpty()
+            // 存一份给“自动换线”用（它在另一个进程里，线路断的时候也拉不到）。只是一时没读到的，留着上次那份
+            if (fresh != null && fresh.isNotEmpty()) kv.encode(KEY_GROUPS, text) else if (fresh != null || missing) kv.removeValueForKey(KEY_GROUPS)
+            _saved.value = stored()
+        }
     }
 
     /** 线路列表更新后叫：面板每天换名字上的标记、站长会改优先级，跟着重读一次。后台定时更新时 App 没打开，也靠它拿到最新的第一条 */

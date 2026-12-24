@@ -28,7 +28,7 @@ object FatbeeAutoStart {
     fun onBoot(context: Context): Verdict = decide(
         on = FatbeeFeatures.isOn(Feature.AUTO_START),
         loggedIn = FatbeeSession.isLoggedIn(),
-        hasLine = !MmkvManager.getSelectServer().isNullOrEmpty(),
+        hasLine = FatbeeSelection.repair().let { !MmkvManager.getSelectServer().isNullOrEmpty() },
         hasPermission = hasPermission(context),
         running = false,
         usable = true,

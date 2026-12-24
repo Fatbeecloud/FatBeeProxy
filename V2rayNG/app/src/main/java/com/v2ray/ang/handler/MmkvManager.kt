@@ -21,6 +21,7 @@ import com.v2ray.ang.dto.entities.AssetUrlCache
 import com.v2ray.ang.dto.entities.AssetUrlItem
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.extension.isGroupType
+import com.v2ray.ang.fatbee.FatbeeSelection
 import com.v2ray.ang.dto.entities.RulesetItem
 import com.v2ray.ang.dto.entities.ServerAffiliationInfo
 import com.v2ray.ang.dto.entities.SubscriptionCache
@@ -76,6 +77,9 @@ object MmkvManager {
     private val subStorage by lazy { MMKV.mmkvWithID(ID_SUB, MMKV.MULTI_PROCESS_MODE) }
     private val assetStorage by lazy { MMKV.mmkvWithID(ID_ASSET, MMKV.MULTI_PROCESS_MODE) }
     private val settingsStorage by lazy { MMKV.mmkvWithID(ID_SETTING, MMKV.MULTI_PROCESS_MODE) }
+
+    /** fatbee: 先看再改“选中的线路”用：这期间线路不会被别的进程换掉 */
+    internal fun <T> withProfiles(block: () -> T): T = withProfileIndexLock(block)
 
     private inline fun <T> withProfileIndexLock(block: () -> T): T {
         return synchronized(mainStorage) {
@@ -179,11 +183,20 @@ object MmkvManager {
     /**
      * Sets the selected server GUID.
      *
+     * fatbee: a subscription update gives every server a new GUID, so a stale one is refused.
+     *
      * @param guid The server GUID.
+     * @return True if the server still exists and is now selected.
      */
-    fun setSelectServer(guid: String) {
+    fun setSelectServer(guid: String): Boolean =
         withProfileIndexLock {
-            mainStorage.encode(KEY_SELECTED_SERVER, guid)
+            decodeServerConfig(guid) != null && mainStorage.encode(KEY_SELECTED_SERVER, guid)
+        }
+
+    /** fatbee: nothing is selected any more; the servers themselves are kept. */
+    fun clearSelectServer() {
+        withProfileIndexLock {
+            mainStorage.remove(KEY_SELECTED_SERVER)
         }
     }
 
@@ -304,16 +317,22 @@ object MmkvManager {
      * @param rawConfigs Optional raw configuration payloads keyed by profile GUID.
      * @param subscriptionId The destination subscription ID.
      * @param append Whether to append to the existing group index.
+     * @param choose fatbee: picks the selected server among the new ones (GUIDs in list order), null keeps the selection.
      */
     internal fun saveServerProfiles(
         profiles: Map<String, ProfileItem>,
         rawConfigs: Map<String, String>,
         subscriptionId: String,
         append: Boolean,
+        choose: ((FatbeeSelection.SelectedLine, List<Pair<String, ProfileItem>>) -> String?)? = null,
     ) {
         if (profiles.isEmpty()) return
 
         withProfileIndexLock {
+            // fatbee: 下载途中会员退出登录、订阅已经删掉的，不能再把线路写回来
+            if (!append && subscriptionId.isNotEmpty() && decodeSubscription(subscriptionId) == null) {
+                throw ProfileStorageException("Subscription was removed")
+            }
             val replacedServers = if (append) {
                 emptyList()
             } else {
@@ -328,7 +347,16 @@ object MmkvManager {
             } else {
                 null
             }
-            val replacementSelection = ProfileReplacement.findSelectedReplacement(
+            val replacementSelection = if (choose != null && !append) {
+                choose(
+                    FatbeeSelection.SelectedLine(
+                        guid = previousSelection,
+                        config = selectedProfile ?: previousSelection?.let { decodeServerConfig(it) },
+                        replaced = previousSelection in replacedServers,
+                    ),
+                    profiles.toList().asReversed(),   // 存进列表时是倒着放的
+                )
+            } else ProfileReplacement.findSelectedReplacement(
                 profiles = profiles,
                 currentSelection = previousSelection,
                 selectedProfile = selectedProfile,
@@ -666,13 +694,27 @@ object MmkvManager {
      * @param subid The subscription ID.
      */
     fun removeSubscription(subid: String) {
-        subStorage.remove(subid)
-        val subsList = decodeSubsList()
-        subsList.remove(subid)
-        encodeSubsList(subsList)
+        // fatbee: 跟 saveServerProfiles 用同一把锁：正在更新的线路要么一起删掉，要么存不进来
+        withProfileIndexLock {
+            subStorage.remove(subid)
+            val subsList = decodeSubsList()
+            subsList.remove(subid)
+            encodeSubsList(subsList)
 
-        removeServerViaSubid(subid)
+            removeServerViaSubid(subid)
+        }
     }
+
+    /**
+     * fatbee: changes a stored subscription in place. Does nothing once it has been removed,
+     * so a late update cannot bring a deleted subscription back.
+     */
+    fun editSubscription(subid: String, change: (SubscriptionItem) -> Unit): Boolean =
+        withProfileIndexLock {
+            val item = decodeSubscription(subid) ?: return@withProfileIndexLock false
+            change(item)
+            subStorage.encode(subid, JsonUtil.toJson(item))
+        }
 
     /**
      * Encodes the subscription.

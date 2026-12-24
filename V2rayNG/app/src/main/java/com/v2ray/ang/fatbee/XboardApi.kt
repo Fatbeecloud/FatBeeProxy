@@ -166,7 +166,7 @@ object XboardApi {
             .add("password", password)
             .build()
         val request = Request.Builder()
-            .url("${FatbeeConfig.PANEL_URL}/api/v1/passport/auth/login")
+            .url("$syncPanel/api/v1/passport/auth/login")
             .post(body)
             .header("Accept", "application/json")
             .header("Content-Language", language())
@@ -249,7 +249,7 @@ object XboardApi {
         return execute(request, ::parseLogin)
     }
 
-    /** 同步线路时读的那几个接口。调试版可以改连电脑上的假面板（见 DemoMainActivity 的 --es mock）；正式版永远是真面板 */
+    /** 登录和同步线路用的那几个接口。调试版可以改连电脑上的假面板（见 DemoMainActivity 的 --es mock）；正式版永远是真面板 */
     private val syncPanel: String get() = FatbeeAppNotices.debugPanel?.takeIf { BuildConfig.DEBUG } ?: FatbeeConfig.PANEL_URL
 
     @Throws(IOException::class)

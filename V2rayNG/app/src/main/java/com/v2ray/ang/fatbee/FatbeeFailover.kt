@@ -212,7 +212,10 @@ object FatbeeFailover {
         }
 
         override fun selected(): String? = MmkvManager.getSelectServer()
-        override fun select(guid: String) = MmkvManager.setSelectServer(guid)
+        /** 测的这十几秒里线路更新过、编号作废了的，选不上，原来选中的不变 */
+        override fun select(guid: String) {
+            MmkvManager.setSelectServer(guid)
+        }
         override fun lines(): List<String> = memberLines()
         override fun preferred(): List<String> = FatbeeLineGroups.preferredLines()
         override fun byGroup(): Boolean = FatbeeLineGroups.chosenByGroup(selected())

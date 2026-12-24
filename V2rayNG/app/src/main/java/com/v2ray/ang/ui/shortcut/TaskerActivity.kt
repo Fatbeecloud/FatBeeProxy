@@ -31,7 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
-import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.ui.base.BaseComponentActivity
 import com.v2ray.ang.ui.compose.AppTopBar
 import com.v2ray.ang.ui.compose.NavigationBarsBottomPadding
@@ -49,18 +48,13 @@ class TaskerActivity : BaseComponentActivity() {
     private val items = mutableListOf<TaskerItem>()
 
     private val switchState = mutableStateOf(false)
-    private val selectedPosition = mutableStateOf(-1)
+    private val selectedPosition = mutableStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // fatbee: 只留“默认”（App 里选中的那条）。线路每次更新都换编号，存下某一条第二天就失效；别处导进来的更不能连
         items.add(TaskerItem(label = "Default", guid = AppConfig.TASKER_DEFAULT_GUID))
-
-        MmkvManager.decodeAllServerList().forEach { key ->
-            MmkvManager.decodeServerConfig(key)?.let { config ->
-                items.add(TaskerItem(label = config.remarks, guid = key))
-            }
-        }
 
         init()
     }
@@ -86,7 +80,7 @@ class TaskerActivity : BaseComponentActivity() {
                 return
             } else {
                 switchState.value = switch
-                selectedPosition.value = items.indexOfFirst { it.guid == guid.toString() }
+                selectedPosition.value = items.indexOfFirst { it.guid == guid.toString() }.coerceAtLeast(0)
             }
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to initialize Tasker settings", e)

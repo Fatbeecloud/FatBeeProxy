@@ -6,6 +6,7 @@ import androidx.appcompat.app.AlertDialog
 import com.v2ray.ang.fatbee.FatbeeAutoStart
 import com.v2ray.ang.fatbee.FatbeeFeatures
 import com.v2ray.ang.fatbee.FatbeeLineGroups
+import com.v2ray.ang.fatbee.FatbeeSelection
 import com.v2ray.ang.fatbee.FatbeeSession
 import com.v2ray.ang.fatbee.Feature
 import com.v2ray.ang.fatbee.FeatureActivity
@@ -118,6 +119,7 @@ class MainActivity : HelperBaseComponentActivity() {
             openLogin(null)
             return
         }
+        FatbeeSelection.repair()   // 以前导进来的别人的线路，不再当成选中的显示出来
         mainViewModel.onAction(MainAction.Initialize)
         com.v2ray.ang.helper.NotificationHelper.renameServiceChannel(this)
 
@@ -426,10 +428,14 @@ class MainActivity : HelperBaseComponentActivity() {
 
     private fun setSelectServer(guid: String) {
         val selected = mainViewModel.uiState.value.selectedGuid
-        if (guid != selected) {
-            mainViewModel.updateSelectedGuid(guid)
-            LauncherManager.restartService(this)
-        }
+        if (guid == selected) return
+        // fatbee: 点的这一下正好碰上线路更新、编号作废了：在新列表里找回同一条；已经下架了就只刷新列表，连接不动
+        val before = MmkvManager.getSelectServer()
+        val now = FatbeeSelection.select(guid, mainViewModel.shownProfile(guid))
+        if (now != guid) mainViewModel.onAction(MainAction.RefreshGroups)
+        if (now == null) return
+        mainViewModel.refreshSelectedGuid()
+        if (now != before) LauncherManager.restartService(this)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {

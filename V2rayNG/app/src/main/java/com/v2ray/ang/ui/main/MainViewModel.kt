@@ -149,6 +149,10 @@ class MainViewModel(
                 refreshSelectedGuid()
                 com.v2ray.ang.fatbee.FatbeeFailover.reload()
             }
+            MainServiceEvent.LinesUpdated -> {
+                com.v2ray.ang.fatbee.FatbeeLines.reload()
+                setupGroupTab(forceRefresh = true)
+            }
             is MainServiceEvent.MeasureDelayResult -> {
                 if (!uiState.value.isRunning || !testRequests.completeCurrent(event.requestId)) return
                 _uiState.update { it.copy(isTesting = testRequests.isTesting, status = MainStatus.ConnectionTest(event.result)) }
@@ -784,6 +788,9 @@ class MainViewModel(
         dataSource.setSelectServer(guid)
         _uiState.update { it.copy(selectedGuid = guid) }
     }
+
+    /** fatbee: 界面上这一行现在的内容；线路更新后编号作废了，靠它在新列表里找回同一条 */
+    fun shownProfile(guid: String) = groupUiFlows.values.firstNotNullOfOrNull { group -> group.value.servers.firstOrNull { it.guid == guid }?.profile }
 
     fun refreshSelectedGuid() {
         _uiState.update { it.copy(selectedGuid = dataSource.getSelectServer()) }

@@ -10,6 +10,8 @@
  */
 package com.v2ray.ang.fatbee
 
+import androidx.core.content.ContextCompat
+import com.v2ray.ang.util.Utils
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -51,22 +53,19 @@ class NoImportTest {
         }
     }
 
-    /** 以前导进来的线路还选着：同步后换回会员自己的 */
+    /** 能被别的软件叫到的广播入口只有这两个：开机（系统才发得出来）和自动化软件。磁贴、小组件、断开都只收自己人的 */
     @Test
-    fun onlyOwnLinesStaySelected() {
-        val own = listOf("a", "b")
-        assertTrue(FatbeeSync.isOwnLine("b", own) { true })
-        assertFalse(FatbeeSync.isOwnLine("别人的", own) { true })
-        assertFalse(FatbeeSync.isOwnLine("b", own) { false })
-        assertFalse(FatbeeSync.isOwnLine(null, own) { true })
+    fun otherAppsCannotStopTheVpn() {
+        val open = elements("src/main/AndroidManifest.xml", "receiver").filter { it.getAttribute("android:exported") == "true" }.map { it.getAttribute("android:name") }
+        assertEquals(listOf(".receiver.BootReceiver", ".receiver.TaskerReceiver"), open)
+        assertEquals(ContextCompat.RECEIVER_NOT_EXPORTED, Utils.receiverFlags())
     }
 
-    /** 回到前台：10 分钟以内不重复同步；上次没成功的马上再试 */
+    /** 自动化软件的设置页只有“默认”，不列手机里的线路 */
     @Test
-    fun syncAgainAfterTenMinutes() {
-        val at = 5_000L
-        assertFalse(FatbeeSync.isStale(at, at + 10 * 60_000L - 1))
-        assertTrue(FatbeeSync.isStale(at, at + 10 * 60_000L))
-        assertTrue(FatbeeSync.isStale(0L, at))
+    fun automationPageListsNoLines() {
+        val page = File("src/main/java/com/v2ray/ang/ui/shortcut/TaskerActivity.kt").readText()
+        assertTrue("TASKER_DEFAULT_GUID" in page)
+        assertFalse("decodeAllServerList" in page || "decodeServerList" in page || "decodeServerConfig" in page)
     }
 }

@@ -25,6 +25,9 @@ import com.v2ray.ang.fatbee.FatbeeFailover
 import com.v2ray.ang.fatbee.FatbeeKillSwitch
 import com.v2ray.ang.fatbee.FatbeeLineGroups
 import com.v2ray.ang.fatbee.FatbeeLines
+import com.v2ray.ang.fatbee.FatbeePrefs
+import com.v2ray.ang.fatbee.FatbeeSelection
+import com.v2ray.ang.fatbee.FatbeeSession
 import com.v2ray.ang.fatbee.LineChange
 import com.v2ray.ang.fatbee.Probe
 import com.v2ray.ang.handler.MmkvManager
@@ -123,6 +126,8 @@ object CoreServiceManager {
             // fatbee: 会员选过运营商的，新连一次就用那一组最新的第一条；重连不换
             val reconnecting = SystemClock.elapsedRealtime() < keepLineUntil
             keepLineUntil = 0L
+            // 系统自己拉起来的（始终开启的 VPN）不经过 LauncherManager，这里也看一眼是不是会员自己的线路
+            FatbeeSelection.repair()
             if (!reconnecting) FatbeeLineGroups.useDefaultLine()
             doStartCoreLoop(service, vpnInterface)
             // fatbee: 记下系统的“断网保护”开没开（“更多功能”里要显示）；开始看着线路，断了自动换（开关默认关）
@@ -350,7 +355,12 @@ object CoreServiceManager {
     private fun reconnectIfLineChanged() {
         val using = currentConfig ?: return
         if (!isRunning()) return
-        val now = MmkvManager.getSelectServer()?.let { MmkvManager.decodeServerConfig(it) } ?: return
+        val now = MmkvManager.getSelectServer()?.let { MmkvManager.decodeServerConfig(it) }
+        if (now == null) {
+            // 正连着的是别处导进来的（或者上一个账号的），会员自己又一条线路都没有：断开，不接着用
+            if (using.subscriptionId != FatbeeSession.subscriptionId && !FatbeePrefs.usesOriginalUi()) stopForFailover()
+            return
+        }
         val change = FatbeeLines.changeOf(using, now)
         if (change == LineChange.NONE || change == LineChange.PORT && probeForFailover() != Probe.FAIL) return
         LogUtil.i(AppConfig.TAG, "FatBee: the line in use was updated ($change), reconnecting")

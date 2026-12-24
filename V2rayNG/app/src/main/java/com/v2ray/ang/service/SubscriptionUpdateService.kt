@@ -16,6 +16,7 @@ import com.v2ray.ang.fatbee.FatbeeConfig
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.helper.NotificationHelper
 import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.CompletableDeferred
@@ -132,7 +133,9 @@ class SubscriptionUpdateService : Service() {
         )
 
         if (forcedUpdate || MmkvManager.decodeSettingsBool(AppConfig.PREF_UPDATE_SUBSCRIPTION, false)) {
-            AngConfigManager.updateConfigViaSub(sub)
+            val result = AngConfigManager.updateConfigViaSub(sub)
+            // fatbee: 线路都换了新编号，开着的界面要跟着刷新，不然点到的是作废的那条
+            if (result.configCount > 0) MessageHelper.sendMsg2UI(this, AppConfig.MSG_FATBEE_LINES_UPDATED, "")
         }
 
         if (MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_TEST_AFTER_UPDATE_SUBSCRIPTION, false)) {

@@ -45,7 +45,7 @@ object RealShop : ShopSource {
     override fun account(): SubscribeInfo? {
         val auth = FatbeeSession.authData ?: throw XboardException("Not signed in", 403)
         return try {
-            XboardApi.getSubscribe(auth).also { FatbeeSession.saveInfo(it) }
+            XboardApi.getSubscribe(auth).also { FatbeeSession.ifStill(auth) { FatbeeSession.saveInfo(it) } }
         } catch (e: IOException) {
             if (e is XboardException && e.isUnauthorized) throw e
             FatbeeSession.lastInfo()
