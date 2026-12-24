@@ -56,6 +56,15 @@ class FatbeeFeaturesTest {
     }
 
     @Test
+    fun favoritesTitleFromPanel() {
+        val c = FatbeeFeatures.parse("""{"data":{"features":{},"texts":{"favorites.title":{"zh":"我常用的","zh_hant":"","en":"My lines"}}},"platform":"android"}""")!!
+        assertEquals("我常用的", c.text(Feature.FAVORITES, "title", FatbeeLang.Lang.ZH_CN))
+        assertNull(c.text(Feature.FAVORITES, "title", FatbeeLang.Lang.ZH_TW), "繁体空着：用内置的繁体，不拿简体顶替")
+        assertEquals("My lines", c.text(Feature.FAVORITES, "title", FatbeeLang.Lang.EN))
+        assertNull(FatbeeFeatures.parse("""{"data":{"features":{},"texts":{}},"platform":"android"}""")!!.text(Feature.FAVORITES, "title", FatbeeLang.Lang.ZH_CN))
+    }
+
+    @Test
     fun badAnswersMeanBuiltIn() {
         listOf("", "<html>", "[]", "{}", """{"data":null}""", """{"data":[]}""").forEach { assertNull(FatbeeFeatures.parse(it), it) }
         // PHP 的空数组是 []，当成什么都没写

@@ -154,8 +154,9 @@ private fun builtIn(f: Feature): Pair<Int, Int> = when (f) {
     Feature.TRAY_SPEED -> R.string.fatbee_tray_speed to R.string.fatbee_tray_speed_desc
     Feature.SPLIT_APPS -> R.string.fatbee_per_app to R.string.fatbee_per_app_desc
     Feature.DIAGNOSTICS -> R.string.fatbee_diag to R.string.fatbee_diag_desc
-    // 收藏、按流量没有单独的标题（线路页、购买页里直接用）
-    Feature.FAVORITES, Feature.DATA_PACKS -> R.string.fatbee_features to R.string.fatbee_features_desc
+    // 收藏只用标题（线路页那一块），没有说明；按流量的名字来自后台“购买页”，这两句都用不到
+    Feature.FAVORITES -> R.string.fatbee_favorites to R.string.fatbee_features_desc
+    Feature.DATA_PACKS -> R.string.fatbee_features to R.string.fatbee_features_desc
 }
 
 /** 功能的名字：后台写了就用后台的，没写用内置的 */

@@ -17,6 +17,7 @@ import com.v2ray.ang.ui.base.BaseComponentActivity
 import com.v2ray.ang.ui.main.MainAction
 import com.v2ray.ang.ui.main.MainUiState
 import com.v2ray.ang.ui.main.ServerRowUiModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -108,6 +109,8 @@ class DemoMainActivity : BaseComponentActivity() {
             intent.getStringExtra("mock")?.let {
                 FatbeeAppNotices.debugPanel = it
                 FatbeeUpdate.debugSite = it
+                // 功能开关和文字也从假面板读一遍，走的是跟真面板一样的读取和解析
+                scope.launch(Dispatchers.IO) { FatbeeFeatures.refresh() }
             }
             // 推荐线路：除了 --es scene nogroups，都摆出四个组（线路名跟演示线路对得上的才显示）
             FatbeeLineGroups.demo(if (scene == "nogroups") emptyList() else demoGroups())

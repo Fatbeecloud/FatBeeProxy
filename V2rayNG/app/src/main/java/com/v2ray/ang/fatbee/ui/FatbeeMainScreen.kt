@@ -1148,8 +1148,9 @@ private fun NodesTab(
         if (browsing && (liked.isNotEmpty() || used.isNotEmpty())) {
             item {
                 Card(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
-                    listOf(R.string.fatbee_favorites to liked, R.string.fatbee_recent_lines to used).filter { it.second.isNotEmpty() }.forEach { (title, lines) ->
-                        Text(stringResource(title), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // 收藏的标题后台能改（favorites.title），空着用内置的
+                    listOf(featureTitle(features, Feature.FAVORITES) to liked, stringResource(R.string.fatbee_recent_lines) to used).filter { it.second.isNotEmpty() }.forEach { (title, lines) ->
+                        Text(title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         lines.forEach { row ->
                             NodeLine(
                                 selected = row.guid == selectedGuid, title = row.remarks, subtitle = protocolLabel(row), delay = row.testDelayMillis,
