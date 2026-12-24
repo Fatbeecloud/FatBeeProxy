@@ -1,5 +1,6 @@
 package com.v2ray.ang.fatbee
 
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,8 +9,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.core.LauncherManager
+import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.enums.EConfigType
+import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.fatbee.ui.FatbeeMainContent
@@ -88,6 +91,23 @@ class DemoMainActivity : BaseComponentActivity() {
         LauncherManager.startService(this, guids.first())
     }
 
+    /**
+     * --es sub http://10.0.2.2:8790/sub：从电脑本机的假订阅真的更新两次线路，走跟会员一样的更新流程。
+     * 第一次之后照旧版的样子只按名字收藏第 2、3 条；第二次假订阅把线路改了名、换了端口和密钥。收藏应当还在。
+     */
+    private fun subscribeTwice(url: String): List<ServerRowUiModel> {
+        val cache = SubscriptionCache("demo-sub", SubscriptionItem(remarks = "demo", url = url, enabled = true, allowInsecureUrl = true))
+        MmkvManager.encodeSubscription(cache.guid, cache.subscription)
+        FatbeeSession.subscriptionId = cache.guid
+        fun lines() = MmkvManager.decodeServerList(cache.guid).mapNotNull { id -> MmkvManager.decodeServerConfig(id)?.let { id to it } }
+        AngConfigManager.updateConfigViaSub(cache)
+        val before = lines().map { it.second.remarks }
+        FatbeeLines.demo(before.drop(1).take(2), before.takeLast(1))
+        AngConfigManager.updateConfigViaSub(cache)
+        Log.i("FatBeeDemo", "before=$before after=${lines().map { it.second.remarks }} saved=${FatbeeLines.favorites.value.map { it.name }}")
+        return lines().map { (id, p) -> ServerRowUiModel(id, p, p.remarks, "", "VLESS", 0L, "") }
+    }
+
     private fun demoGroups(): List<LineGroup> = listOf(
         LineGroup("telecom", PanelText("电信推荐", "電信推薦", "China Telecom"), PanelText("家里、手机用电信网络的，先试这几条。", "家裡、手機用電信網路的，先試這幾條。", "On China Telecom? Try these lines first."), listOf(names[0], names[2], names[5])),
         LineGroup("unicom", PanelText("联通推荐", "聯通推薦", "China Unicom"), PanelText(), listOf(names[1], names[3])),
@@ -115,6 +135,7 @@ class DemoMainActivity : BaseComponentActivity() {
                 // 功能开关和文字也从假面板读一遍，走的是跟真面板一样的读取和解析
                 scope.launch(Dispatchers.IO) { FatbeeFeatures.refresh() }
             }
+            intent.getStringExtra("sub")?.let { url -> scope.launch(Dispatchers.IO) { rows = subscribeTwice(url) } }
             // 推荐线路：除了 --es scene nogroups，都摆出四个组（线路名跟演示线路对得上的才显示）
             FatbeeLineGroups.demo(if (scene == "nogroups") emptyList() else demoGroups())
             intent.getStringExtra("seed")?.let(::seed)
@@ -122,7 +143,7 @@ class DemoMainActivity : BaseComponentActivity() {
             // stars：照旧版的样子只存名字，页面打开后自动转成认线路；renamed、keep 用上次留下的
             when (scene) {
                 "stars" -> FatbeeLines.demo(listOf(names[2], names[4]), listOf(names[0], names[3], names[1]))
-                "renamed", "keep" -> Unit
+                "renamed", "keep", "sub" -> Unit
                 else -> FatbeeLines.demo(emptyList(), emptyList())
             }
             FatbeePrefs.autoPickPending = scene == "autopick"
