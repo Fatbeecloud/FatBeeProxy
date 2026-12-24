@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -204,7 +205,8 @@ internal fun FeatureCard(content: @Composable () -> Unit) {
 /** 断网保护：先说清楚开了会怎样、怎么关，再给去系统设置的按钮 */
 @Composable
 private fun KillSwitchGuide(config: AppFeatureConfig, state: FatbeeKillSwitch.State, onOpen: () -> Unit) {
-    val app = stringResource(R.string.app_name)
+    val context = LocalContext.current
+    val app = remember { FatbeeKillSwitch.nameInSystemSettings(context) }
     val stateText = when (state) {
         FatbeeKillSwitch.State.LOCKDOWN -> R.string.fatbee_kill_switch_on
         FatbeeKillSwitch.State.ALWAYS_ON -> R.string.fatbee_kill_switch_half

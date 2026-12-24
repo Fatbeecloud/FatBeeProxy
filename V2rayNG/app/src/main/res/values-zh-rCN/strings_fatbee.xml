@@ -97,7 +97,7 @@
     <string name="fatbee_invite_copy_link">复制注册链接</string>
     <string name="fatbee_invite_share">分享</string>
     <string name="fatbee_invite_link_label">注册链接</string>
-    <string name="fatbee_invite_share_text">我在用 FatBeeProxy，注册时填写邀请码 %1$s，或者直接打开：%2$s</string>
+    <string name="fatbee_invite_share_text">我在用胖蜂VPN，注册时填写邀请码 %1$s，或者直接打开：%2$s</string>
     <string name="fatbee_copied">已复制</string>
     <string name="fatbee_attribution">基于 FatBeeCloud 开发的 FatBeeProxy</string>
     <string name="fatbee_original_project">FatBeeProxy 原版项目</string>

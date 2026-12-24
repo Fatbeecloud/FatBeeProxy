@@ -116,6 +116,7 @@ class MainActivity : HelperBaseComponentActivity() {
             return
         }
         mainViewModel.onAction(MainAction.Initialize)
+        com.v2ray.ang.helper.NotificationHelper.renameServiceChannel(this)
 
         checkAndRequestPermission(PermissionType.POST_NOTIFICATIONS) {}
         syncFatbee()

@@ -32,6 +32,9 @@ object FatbeeConfig {
     /** App 自动管理的那条订阅在列表里的名字 */
     const val SUBSCRIPTION_REMARKS = "FatBeeProxy"
 
+    /** 备份、日志这些文件名的开头。固定的，不跟语言变（App 的名字中英文不一样，见 R.string.app_name） */
+    const val FILE_PREFIX = "FatbeeVPN"
+
     /** 后台自动更新订阅的间隔（分钟） */
     const val SUBSCRIPTION_UPDATE_MINUTES = 360L
 

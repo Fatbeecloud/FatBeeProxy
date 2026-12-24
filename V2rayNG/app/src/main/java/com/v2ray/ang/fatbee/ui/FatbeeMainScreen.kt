@@ -705,7 +705,7 @@ private fun InviteDialog(onDismiss: () -> Unit) {
 
     fun copy(text: String) {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText("FatBeeProxy", text))
+        cm.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.app_name), text))
         context.toast(R.string.fatbee_copied)
     }
 
@@ -1964,8 +1964,8 @@ private const val SUPPORT_EMAIL = "support@fatbeecloud.com"
 
 /** 打开邮件 App：主题写 App 名，正文带上账号和版本号。手机没设置邮件时，复制邮箱地址并提示 */
 private fun emailSupport(context: android.content.Context, account: String) {
-    val subject = "FatBeeProxy Android"
-    val body = "\n\n—\n$account\nFatBeeProxy Android ${BuildConfig.VERSION_NAME}"
+    val subject = "${context.getString(R.string.app_name)} Android"
+    val body = "\n\n—\n$account\n$subject ${BuildConfig.VERSION_NAME}"
     val uri = android.net.Uri.parse("mailto:$SUPPORT_EMAIL?subject=" + android.net.Uri.encode(subject) + "&body=" + android.net.Uri.encode(body))
     try {
         context.startActivity(android.content.Intent(android.content.Intent.ACTION_SENDTO, uri))

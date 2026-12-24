@@ -98,7 +98,7 @@
     <string name="fatbee_invite_copy_link">Copy link</string>
     <string name="fatbee_invite_share">Share</string>
     <string name="fatbee_invite_link_label">Sign-up link</string>
-    <string name="fatbee_invite_share_text">I use FatBeeProxy. Sign up with my invite code %1$s, or open: %2$s</string>
+    <string name="fatbee_invite_share_text">I use Fatbee VPN. Sign up with my invite code %1$s, or open: %2$s</string>
     <string name="fatbee_copied">Copied</string>
     <string name="fatbee_attribution">Based on FatBeeProxy by FatBeeCloud</string>
     <string name="fatbee_original_project">FatBeeProxy (the original project)</string>

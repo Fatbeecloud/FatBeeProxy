@@ -8,6 +8,7 @@ import android.content.Context
 import android.os.Build
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.enums.NotificationChannelType
 import com.v2ray.ang.handler.AppLocaleManager
@@ -133,6 +134,13 @@ object NotificationHelper {
             channelNameRes = channelType.channelNameRes,
             importance = NotificationManager.IMPORTANCE_LOW,
         )
+
+    /** fatbee: 从旧名字的版本升级上来：系统设置里已有的通知类别马上改成新名字，不等下次连接。没建过的不动，ID 和会员自己的设置都不变 */
+    fun renameServiceChannel(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        if (getNotificationManager(context).getNotificationChannel(AppConfig.RAY_NG_CHANNEL_ID) == null) return
+        ensureNotificationChannel(context, AppConfig.RAY_NG_CHANNEL_ID, R.string.notification_channel_service, NotificationManager.IMPORTANCE_LOW)
+    }
 
     /**
      * Creates a channel or updates only its localized name.
