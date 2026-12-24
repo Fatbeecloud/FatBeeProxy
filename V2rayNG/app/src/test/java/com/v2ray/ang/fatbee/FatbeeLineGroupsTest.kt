@@ -55,6 +55,18 @@ class FatbeeLineGroupsTest {
     }
 
     @Test
+    fun favoritesAndRecent() {
+        assertEquals(listOf("a", "b"), FatbeeLines.toggled(listOf("a"), "b"))
+        assertEquals(listOf("b"), FatbeeLines.toggled(listOf("a", "b"), "a"))
+        assertEquals(listOf("b", "a", "c"), FatbeeLines.remembered(listOf("a", "b", "c"), "b"), "再用一次就排到最前，不重复")
+        assertEquals(FatbeeLines.MAX_RECENT, (1..20).fold(emptyList<String>()) { l, i -> FatbeeLines.remembered(l, "$i") }.size)
+        val rows = listOf("a", "b", "c", "d", "e", "f")
+        val (liked, used) = FatbeeLines.shown(listOf("c", "没有了"), listOf("a", "b", "c", "x", "d", "e", "f"), rows, current = "a") { it }
+        assertEquals(listOf("c"), liked, "不在套餐里的跳过")
+        assertEquals(listOf("b", "d", "e"), used, "不列正在用的和已经收藏的，最多 3 条")
+    }
+
+    @Test
     fun nothingToShow() {
         assertEquals(emptyList<LineGroup>(), FatbeeLineGroups.parse("""{"data":{"groups":[]}}"""))
         listOf("", "<html>", "{}", """{"data":[]}""", """{"data":{}}""").forEach { assertNull(FatbeeLineGroups.parse(it), it) }

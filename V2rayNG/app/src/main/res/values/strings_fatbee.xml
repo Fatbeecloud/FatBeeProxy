@@ -388,4 +388,10 @@
     <string name="fatbee_speed_direct">Direct ↓ %1$s ↑ %2$s</string>
     <string name="fatbee_toggle_login_first">Open the app and sign in first</string>
     <string name="fatbee_toggle_open_first">Open the app and connect once first</string>
+
+    <!-- 1.4.0：收藏线路、最近用过 -->
+    <string name="fatbee_favorites">Favorites</string>
+    <string name="fatbee_recent_lines">Recently used</string>
+    <string name="fatbee_favorite_add">Add to favorites</string>
+    <string name="fatbee_favorite_remove">Remove from favorites</string>
 </resources>

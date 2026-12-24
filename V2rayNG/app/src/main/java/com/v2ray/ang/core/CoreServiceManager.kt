@@ -22,6 +22,7 @@ import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.fatbee.FatbeeFailover
 import com.v2ray.ang.fatbee.FatbeeKillSwitch
+import com.v2ray.ang.fatbee.FatbeeLines
 import com.v2ray.ang.fatbee.Probe
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.NotificationManager
@@ -115,6 +116,7 @@ object CoreServiceManager {
             doStartCoreLoop(service, vpnInterface)
             // fatbee: 记下系统的“断网保护”开没开（“更多功能”里要显示）；开始看着线路，断了自动换（开关默认关）
             FatbeeKillSwitch.remember(service)
+            FatbeeLines.used(currentConfig?.remarks)
             FatbeeFailover.start(service)
             return true
         } catch (e: Exception) {
@@ -326,6 +328,7 @@ object CoreServiceManager {
         val ok = reloadCore(quiet = true)
         // 途中界面要是问过一次，会以为已经断开；起来了就说一声还连着
         if (ok) getService()?.let { MessageHelper.sendMsg2UI(it, AppConfig.MSG_STATE_RUNNING, "") }
+        if (ok) FatbeeLines.used(currentConfig?.remarks)
         return ok
     }
 

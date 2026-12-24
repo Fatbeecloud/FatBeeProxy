@@ -387,4 +387,10 @@
     <string name="fatbee_speed_direct">直連 ↓ %1$s ↑ %2$s</string>
     <string name="fatbee_toggle_login_first">請先打開軟體登入</string>
     <string name="fatbee_toggle_open_first">請先打開軟體連線一次</string>
+
+    <!-- 1.4.0：收藏线路、最近用过 -->
+    <string name="fatbee_favorites">收藏的線路</string>
+    <string name="fatbee_recent_lines">最近用過</string>
+    <string name="fatbee_favorite_add">收藏</string>
+    <string name="fatbee_favorite_remove">取消收藏</string>
 </resources>
