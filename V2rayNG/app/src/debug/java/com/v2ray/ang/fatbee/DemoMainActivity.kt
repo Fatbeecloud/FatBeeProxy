@@ -116,7 +116,9 @@ class DemoMainActivity : BaseComponentActivity() {
             FatbeeLineGroups.demo(if (scene == "nogroups") emptyList() else demoGroups())
             intent.getStringExtra("seed")?.let(::seed)
             if (scene != "keep") FatbeeFailover.demo(if (scene == "switched") LineSwitch(names[0], names[2], System.currentTimeMillis()) else null)
-            if (scene == "stars") FatbeeLines.demo(listOf(names[2], names[4]), listOf(names[0], names[3], names[1])) else FatbeeLines.demo(emptyList(), emptyList())
+            FatbeeLines.demo(if (scene == "stars") listOf(names[2], names[4]) else emptyList(), emptyList())
+            // “最近用过”走连接成功时真正的记录方法：页面一打开就会按手机里存的重新读
+            if (scene == "stars") listOf(names[1], names[3], names[0]).forEach { FatbeeLines.used(it) }
             FatbeePrefs.autoPickPending = scene == "autopick"
             FatbeePrefs.syncDone.value = scene == "autopick"
             true
