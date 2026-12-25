@@ -12,6 +12,7 @@ package com.v2ray.ang.fatbee
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -53,6 +54,25 @@ class FatbeeMiscTest {
         assertEquals("b", com.v2ray.ang.fatbee.ui.pickFastest(listOf("a" to 420L, "b" to 190L, "c" to -1L, "d" to 0L)))
         assertEquals(null, com.v2ray.ang.fatbee.ui.pickFastest(listOf("a" to -1L, "b" to 0L)))
         assertEquals(null, com.v2ray.ang.fatbee.ui.pickFastest(emptyList()))
+    }
+
+    @Test
+    fun firstPickPrefersPremium() {
+        val lines = listOf("普线" to 50L, "专线A" to 180L, "专线B" to 120L, "专线C" to -1L)
+        fun pick(vararg premium: String) = com.v2ray.ang.fatbee.ui.pickAuto(lines, premium.toSet())
+        assertEquals("专线B", pick("专线A", "专线B", "专线C"), "普线再快也先用专线")
+        assertEquals("普线", pick("专线C"), "专线测不通：在全部里选")
+        assertEquals("普线", pick(), "没有专线")
+        assertEquals(null, com.v2ray.ang.fatbee.ui.pickAuto(listOf("a" to -1L, "b" to 0L), setOf("a")), "一条都没测通：先不选")
+    }
+
+    @Test
+    fun cancelCountsOnlyForTheConnectionJustStarted() {
+        assertTrue(FatbeePrefs.isJustCancelled(at = 1_000, now = 1_000))
+        assertTrue(FatbeePrefs.isJustCancelled(at = 1_000, now = 30_999))
+        assertFalse(FatbeePrefs.isJustCancelled(at = 1_000, now = 31_000), "过了一会儿：系统自己拉起来的连接不能被挡住")
+        assertFalse(FatbeePrefs.isJustCancelled(at = 0, now = 5_000), "没取消过")
+        assertFalse(FatbeePrefs.isJustCancelled(at = 90_000, now = 5_000), "手机重启过")
     }
 
     @Test

@@ -22,6 +22,7 @@
     <string name="fatbee_tab_me">我的</string>
     <string name="fatbee_tap_to_connect">点击连接</string>
     <string name="fatbee_connecting">正在连接…</string>
+    <string name="fatbee_tap_to_cancel">再点一下取消</string>
     <string name="fatbee_connected">已连接</string>
     <string name="fatbee_disconnected">未连接</string>
     <string name="fatbee_connected_for">已连接 %1$s · 点按钮断开</string>
@@ -202,7 +203,7 @@
     <string name="fatbee_no_service_title">套餐已到期</string>
     <string name="fatbee_no_service_text">点“好的”去续费或加流量，付款后马上恢复。</string>
     <string name="fatbee_no_service_ok">好的</string>
-    <string name="fatbee_auto_picked">已自动选好最快的线路：%1$s</string>
+    <string name="fatbee_auto_picked">已自动选好线路：%1$s</string>
     <string name="fatbee_no_data_title">流量已用完</string>
     <string name="fatbee_shop_done_tip">套餐已经到账。以防万一，请 2 分钟后到线路页手动刷新一次。</string>
     <string name="fatbee_locked_upgrade">去看套餐</string>
@@ -343,12 +344,11 @@
     <string name="fatbee_auto_connect_desc">一打开软件就连上你上次选的线路，不用再点。</string>
 
     <!-- 1.4.0：线路页的推荐分组（组名后台能改，这里是后台没写时用的） -->
-    <string name="fatbee_recommended">推荐线路</string>
+    <string name="fatbee_recommended">线路推荐</string>
     <string name="fatbee_all_lines">全部线路</string>
-    <string name="fatbee_group_telecom">电信推荐</string>
-    <string name="fatbee_group_unicom">联通推荐</string>
-    <string name="fatbee_group_mobile">移动推荐</string>
-    <string name="fatbee_group_general">通用推荐</string>
+    <string name="fatbee_group_telecom">电信</string>
+    <string name="fatbee_group_unicom">联通</string>
+    <string name="fatbee_group_mobile">移动</string>
 
     <!-- 1.4.0：线路断了自动换 -->
     <string name="fatbee_failover">线路断了自动换</string>

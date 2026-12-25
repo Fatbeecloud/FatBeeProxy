@@ -122,6 +122,12 @@ object CoreServiceManager {
             return false
         }
 
+        // fatbee: 还没起来，会员就点了取消：不连了。返回 false，服务自己会收尾
+        if (FatbeePrefs.connectingCancelled()) {
+            LogUtil.i(AppConfig.TAG, "FatBee: cancelled before the core started")
+            return false
+        }
+
         try {
             // fatbee: 会员选过运营商的，新连一次就用那一组最新的第一条；重连不换
             val reconnecting = SystemClock.elapsedRealtime() < keepLineUntil
@@ -130,6 +136,7 @@ object CoreServiceManager {
             FatbeeSelection.repair()
             if (!reconnecting) FatbeeLineGroups.useDefaultLine()
             doStartCoreLoop(service, vpnInterface)
+            if (FatbeePrefs.connectingCancelled()) return false   // fatbee: 起来的途中点的取消
             // fatbee: 记下系统的“断网保护”开没开（“更多功能”里要显示）；开始看着线路，断了自动换（开关默认关）
             FatbeeKillSwitch.remember(service)
             FatbeeLines.used(currentConfig)

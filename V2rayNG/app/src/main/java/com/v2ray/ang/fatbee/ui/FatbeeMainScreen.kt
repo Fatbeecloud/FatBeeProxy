@@ -15,6 +15,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.webkit.WebView
 import com.v2ray.ang.fatbee.BuyActivity
 import com.v2ray.ang.fatbee.XboardApi
@@ -37,7 +38,9 @@ import com.v2ray.ang.fatbee.Feature
 import com.v2ray.ang.fatbee.featureDesc
 import com.v2ray.ang.fatbee.featureTitle
 import com.v2ray.ang.fatbee.featureWords
-import com.v2ray.ang.fatbee.ShownGroup
+import com.v2ray.ang.fatbee.DailyLine
+import com.v2ray.ang.fatbee.PanelText
+import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.fatbee.FatbeeMode
 import com.v2ray.ang.fatbee.FatbeeNews
 import com.v2ray.ang.fatbee.FatbeeText
@@ -156,6 +159,9 @@ private val Good = Color(0xFF16A34A)
 private val Warn = Color(0xFFD97706)
 private val Bad = Color(0xFFDC2626)
 
+/** 点了连接之后这么短时间内又点一下，当作手快连点，不当取消 */
+private const val DOUBLE_TAP_MS = 600L
+
 private enum class FbTab { Home, Nodes, Me }
 
 /**
@@ -247,7 +253,7 @@ internal fun FatbeeMainContent(
         FatbeeFailover.reload()
         // 后台的功能开关和文字也一样；后台关掉了“分应用”而会员正在用，就重连一次让它停下来
         scope.launch(Dispatchers.IO) {
-            if (runCatching { FatbeeFeatures.autoRefresh() }.getOrDefault(false)) com.v2ray.ang.core.LauncherManager.restartService(context)
+            if (runCatching { FatbeeFeatures.autoRefresh() }.getOrDefault(false)) LauncherManager.restartService(context)
         }
     }
     // 上次一键升级下载的安装包：已经装上新版了就删掉（约 70 MB）
@@ -300,12 +306,23 @@ internal fun FatbeeMainContent(
             pending = false
         }
     }
+    // 已连接时点一下断开；正在连接时再点一下取消（手快连点了两下的不算）
+    var pendingSince by remember { mutableLongStateOf(0L) }
     val onToggle = {
-        if (!uiState.isRunning) pending = true
-        onAction(MainAction.ToggleService)
+        val now = SystemClock.elapsedRealtime()
+        if (uiState.isRunning || !pending) {
+            if (!uiState.isRunning) {
+                pending = true
+                pendingSince = now
+            }
+            onAction(MainAction.ToggleService)
+        } else if (now - pendingSince >= DOUBLE_TAP_MS) {
+            pending = false
+            LauncherManager.cancelStart(context)
+        }
     }
 
-    // 第一次登录：自动测一遍，选延迟最低的线路（只做一次；老会员升级上来不动他选好的线路）
+    // 第一次登录：自动测一遍，有专线就选延迟最低的专线，没有才在全部里选（只做一次；老会员升级上来不动他选好的线路）
     val syncDone by FatbeePrefs.syncDone.collectAsState()
     val testingNow by rememberUpdatedState(uiState.isTesting)
     val rowsNow by rememberUpdatedState(rows)
@@ -321,7 +338,8 @@ internal fun FatbeeMainContent(
         if (defaultNow != null) FatbeePrefs.autoPickPending = false
         if (!FatbeePrefs.autoPickPending) return@LaunchedEffect
         // 一条都没测通（多半是网络问题）：先不算数，下次打开 App 再试
-        val best = pickFastest(rowsNow.map { it.guid to it.testDelayMillis }) ?: return@LaunchedEffect
+        val premium = FatbeeLineGroups.premiumAmong(rowsNow) { it.profile.remarks }.map { it.guid }.toSet()
+        val best = pickAuto(rowsNow.map { it.guid to it.testDelayMillis }, premium) ?: return@LaunchedEffect
         FatbeePrefs.autoPickPending = false
         // 测速这段时间里会员自己点了连接：不替他换线路（换线路会让连接断一下）
         if (!runningNow) {
@@ -418,12 +436,16 @@ internal fun FatbeeMainContent(
                         onAction(MainAction.SelectServer(guid))
                     },
                     onPickGroup = { code, first ->
-                        FatbeeFailover.dismiss(context)
-                        FatbeeLineGroups.pick(code)
-                        FatbeePrefs.autoPickPending = false
-                        // 第一条正好就是正在用的：不算换线路，也重连一次，好让它查一遍通不通，不通就用下一条
-                        if (uiState.isRunning && first == uiState.selectedGuid) com.v2ray.ang.core.LauncherManager.restartService(context)
-                        else onAction(MainAction.SelectServer(first))   // 正在连着：跟点一条线路一样，重连到这条
+                        val same = first == uiState.selectedGuid
+                        // 已经在用这一家推荐的这条：再点一下什么都不用做
+                        if (!(uiState.isRunning && same && following && pickedGroup == code)) {
+                            FatbeeFailover.dismiss(context)
+                            FatbeeLineGroups.pick(code)
+                            FatbeePrefs.autoPickPending = false
+                            // 推荐的正好就是正在用的：不算换线路，也重连一次，好让它查一遍通不通，不通就用下一条
+                            if (uiState.isRunning && same) LauncherManager.restartService(context)
+                            else onAction(MainAction.SelectServer(first))   // 正在连着：跟点一条线路一样，重连到这条
+                        }
                     },
                     onConnect = onToggle,
                     onTest = { onAction(MainAction.TestRealAllServers) },
@@ -549,7 +571,7 @@ private fun HomeTab(
             val sub = when {
                 isRunning && connectedAt > 0 -> stringResource(R.string.fatbee_connected_for, formatDuration(now - connectedAt))
                 isRunning -> stringResource(R.string.fatbee_connected)
-                pending -> stringResource(R.string.fatbee_connecting)
+                pending -> stringResource(R.string.fatbee_tap_to_cancel)
                 else -> stringResource(R.string.fatbee_disconnected)
             }
             Text(sub, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
@@ -1037,7 +1059,7 @@ private fun ConnectButton(isRunning: Boolean, pending: Boolean, onClick: () -> U
             .padding(10.dp)
             .clip(CircleShape)
             .background(fill)
-            .clickable(enabled = !pending, onClick = onClick),
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1121,7 +1143,7 @@ private fun NodesTab(
     pending: Boolean,
     isTesting: Boolean,
     onSelect: (String) -> Unit,
-    /** 选了运营商：组的代码、这一组的第一条线路 */
+    /** 在“线路推荐”里点了一家：运营商代码、给这一家推荐的线路 */
     onPickGroup: (String, String) -> Unit,
     onConnect: () -> Unit,
     onTest: () -> Unit,
@@ -1139,11 +1161,15 @@ private fun NodesTab(
             .filter { query.isBlank() || it.remarks.contains(query.trim(), ignoreCase = true) }
             .let { bySpeed(it, tested = rows.any { row -> row.testDelayMillis != 0L }) }
     }
-    // 推荐线路：后台给每条线路选了“什么优化最好”，按电信 / 联通 / 移动 / 通用分组。没有分组就整块不显示
+    // 线路推荐：电信、移动、联通各一条，站长每天在后台选。一条都没有就整块不显示。每次打开这一页都问一次最新的
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) { runCatching { FatbeeLineGroups.autoRefresh(FatbeeLineGroups.OPEN_INTERVAL_MS) } }
+    }
+    val daily by FatbeeLineGroups.daily.collectAsState()
     val groups by FatbeeLineGroups.groups.collectAsState()
     val picked by FatbeeLineGroups.picked.collectAsState()
     val following by FatbeeLineGroups.following.collectAsState()
-    val recommended = remember(groups, rows) { FatbeeLineGroups.match(groups, rows) { it.profile.remarks } }
+    val recommended = remember(daily, groups, rows) { FatbeeLineGroups.shownDaily(daily, groups, rows) { it.profile.remarks } }
     // 收藏和最近用过的线路。后台关掉这个功能就没有星星、没有这一块
     val features by FatbeeFeatures.config.collectAsState()
     val starsOn = features.show(Feature.FAVORITES)
@@ -1194,9 +1220,10 @@ private fun NodesTab(
         item { UsageStrip(info) }
         if (recommended.isNotEmpty() && browsing) {
             item {
-                RecommendedCard(
-                    recommended, picked, following, rows.firstOrNull { it.guid == selectedGuid },
-                    isRunning, pending, star, onStar, onPickGroup, onConnect, onSelect,
+                DailyCard(
+                    title = daily?.title ?: PanelText(), shown = recommended, picked = picked.takeIf { following },
+                    current = rows.firstOrNull { it.guid == selectedGuid }, isRunning = isRunning, pending = pending,
+                    onPickGroup = onPickGroup, onConnect = onConnect,
                 )
             }
         }
@@ -1331,98 +1358,61 @@ private fun bySpeed(rows: List<ServerRowUiModel>, tested: Boolean): List<ServerR
     if (!tested) rows else rows.sortedBy { if (it.testDelayMillis > 0) it.testDelayMillis else Long.MAX_VALUE }
 
 /**
- * 推荐线路：上面一排选运营商，点一下就换到这一组的第一条，旁边直接点“连接”；下面是这一组的线路，照站长填的优先级排，
- * 点了就用，跟下面“全部线路”里点是一回事。选中的运营商是黄色 = 正在用这一组的默认线路；自己挑了别的线路就变成白色。
+ * 线路推荐：电信、移动、联通一家一行，写着今天推荐的线路。点一行就用那条，以后跟着那一家走（[picked]；自己挑了线路就是 null）。
+ * 点过之后标题右边有“点击连接”，不用回首页。
  */
 @Composable
-private fun RecommendedCard(
-    shown: List<ShownGroup<ServerRowUiModel>>,
+private fun DailyCard(
+    title: PanelText,
+    shown: List<Pair<DailyLine, ServerRowUiModel>>,
     picked: String?,
-    following: Boolean,
     current: ServerRowUiModel?,
     isRunning: Boolean,
     pending: Boolean,
-    star: (ServerRowUiModel) -> Boolean?,
-    onStar: (ServerRowUiModel) -> Unit,
     onPickGroup: (String, String) -> Unit,
     onConnect: () -> Unit,
-    onSelect: (String) -> Unit,
 ) {
-    val open = FatbeeLineGroups.current(shown, picked) ?: return
     val lang = FatbeeLang.current()
-    Card(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
-        val head by FatbeeLineGroups.head.collectAsState()
-        Text(head.title.pick(lang) ?: stringResource(R.string.fatbee_recommended), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        head.desc.pick(lang)?.let {
-            Spacer(Modifier.height(4.dp))
-            Text(it, fontSize = 12.5.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Spacer(Modifier.height(8.dp))
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            shown.forEach { g ->
-                val on = g.group.code == open.group.code
-                val inUse = on && following && g.group.code == picked
-                Box(
-                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
-                        .background(if (inUse) Honey else if (on) MaterialTheme.colorScheme.surfaceContainerLow else Color.Transparent)
-                        .clickable { onPickGroup(g.group.code, g.rows.first().guid) }
-                        .padding(vertical = 8.dp, horizontal = 2.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        g.group.title.pick(lang) ?: FatbeeLineGroups.builtInTitle(g.group.code)?.let { stringResource(it) } ?: g.group.code,
-                        fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        color = if (inUse) Ink else MaterialTheme.colorScheme.onSurface,
-                    )
-                }
+    val inUse = FatbeeLineGroups.inUse(shown, current, picked)
+    Card(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), padding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 6.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 38.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title.pick(lang) ?: stringResource(R.string.fatbee_recommended), fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            if (isRunning && inUse.isNotEmpty()) {
+                Text(stringResource(R.string.fatbee_connected), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Good)
+            } else if (!isRunning && picked in inUse) {
+                Text(
+                    stringResource(if (pending) R.string.fatbee_connecting else R.string.fatbee_tap_to_connect),
+                    fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Ink,
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Honey).clickable(onClick = onConnect)
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                )
             }
         }
-        open.group.desc.pick(lang)?.let {
-            Spacer(Modifier.height(8.dp))
-            Text(it, fontSize = 12.5.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        // 选过运营商才有这一行：写明现在是哪条线，直接连。没选过的，线路页跟以前一样
-        if (picked != null && current != null) {
-            Spacer(Modifier.height(10.dp))
+        shown.forEach { (item, row) ->
+            val on = item.code in inUse
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Honey, RoundedCornerShape(12.dp))
-                    .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                    .clickable { onPickGroup(item.code, row.guid) }
+                    .heightIn(min = 42.dp).padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(Modifier.weight(1f)) {
-                    Label(stringResource(R.string.fatbee_current_node))
-                    Text(current.remarks, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                Spacer(Modifier.width(8.dp))
-                if (isRunning) {
-                    Text(stringResource(R.string.fatbee_connected), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Good, modifier = Modifier.padding(horizontal = 8.dp))
-                } else {
-                    Button(
-                        onClick = onConnect, enabled = !pending, shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Honey, contentColor = Ink),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    ) {
-                        Text(stringResource(if (pending) R.string.fatbee_connecting else R.string.fatbee_tap_to_connect), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                }
+                Box(
+                    Modifier.size(18.dp).clip(CircleShape)
+                        .border(if (on) 5.5.dp else 2.dp, if (on) Honey else MaterialTheme.colorScheme.outlineVariant, CircleShape),
+                )
+                Spacer(Modifier.width(10.dp))
+                val name = item.title.pick(lang) ?: FatbeeLineGroups.builtInTitle(item.code)?.let { stringResource(it) } ?: item.code
+                Text(
+                    name + if (lang == FatbeeLang.Lang.EN) ":" else "：",
+                    fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                )
+                Spacer(Modifier.width(if (lang == FatbeeLang.Lang.EN) 6.dp else 0.dp))
+                Text(
+                    row.remarks, fontSize = 14.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                )
+                DelayText(row.testDelayMillis, Modifier.padding(start = 8.dp))
             }
-        }
-        Spacer(Modifier.height(2.dp))
-        open.rows.forEachIndexed { i, row ->
-            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            NodeLine(
-                selected = row.guid == current?.guid,
-                title = row.remarks,
-                subtitle = protocolLabel(row),
-                delay = row.testDelayMillis,
-                star = star(row),
-                onStar = { onStar(row) },
-                onClick = { onSelect(row.guid) },
-            )
         }
     }
 }
@@ -1488,6 +1478,10 @@ internal fun usageLeftFraction(used: Long, total: Long): Float =
 /** 测速结果里延迟最低的那条（只算测通的，延迟 > 0）；一条都没通返回 null */
 internal fun pickFastest(delays: List<Pair<String, Long>>): String? =
     delays.filter { it.second > 0 }.minByOrNull { it.second }?.first
+
+/** 第一次自动选哪条：先在专线里挑最快的；没有专线、专线都测不通，才在全部线路里挑 */
+internal fun pickAuto(delays: List<Pair<String, Long>>, premium: Set<String>): String? =
+    pickFastest(delays.filter { it.first in premium }) ?: pickFastest(delays)
 
 @Composable
 private fun NodeLine(

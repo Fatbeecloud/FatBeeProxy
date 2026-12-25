@@ -10,6 +10,7 @@
  */
 package com.v2ray.ang.fatbee
 
+import android.os.SystemClock
 import com.tencent.mmkv.MMKV
 import com.v2ray.ang.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +24,8 @@ object FatbeePrefs {
     private const val KEY_ORIGINAL_UI = "original_ui"
     private const val KEY_CONNECTED_AT = "connected_at"
     private const val KEY_AUTO_PICK = "auto_pick_pending"
+    private const val KEY_CANCELLED_AT = "connect_cancelled_at"
+    private const val CANCEL_VALID_MS = 30_000L
 
     /**
      * 管理员暗号的 SHA-256 指纹：编译时从 gradle 属性 fatbeeAdminCodeSha256 传入（正式版放在 GitHub Secrets），
@@ -77,6 +80,18 @@ object FatbeePrefs {
         set(value) {
             kv.encode(KEY_AUTO_PICK, value)
         }
+
+    /** “正在连接…”时点了取消：界面记，VPN 服务那边看（两个进程）。只管刚才那一次，过了一会儿就不算，免得挡住以后系统自己拉起来的连接 */
+    fun cancelConnecting() {
+        kv.encode(KEY_CANCELLED_AT, SystemClock.elapsedRealtime())
+    }
+
+    fun newConnecting() = kv.removeValueForKey(KEY_CANCELLED_AT)
+
+    fun connectingCancelled(): Boolean = isJustCancelled(kv.decodeLong(KEY_CANCELLED_AT, 0L), SystemClock.elapsedRealtime())
+
+    /** 时间都是开机以来的毫秒；重启过手机的，记的时间会比现在晚，不算 */
+    internal fun isJustCancelled(at: Long, now: Long): Boolean = at > 0L && now - at in 0 until CANCEL_VALID_MS
 
     /** 试用会员能看到、但不能选的线路（每次同步时更新；不是试用就是空的） */
     val lockedServers = MutableStateFlow<List<LockedServer>>(emptyList())

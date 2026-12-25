@@ -37,6 +37,7 @@ import kotlinx.coroutines.launch
  * 场景：normal 正常 / low 流量不到一成 / testing 测速中 / tested 测完 / expired 到期 / nodata 流量用完 / trial 试用 / pack 流量包会员 / addon 包月又有流量包 / autopick 首次自动选线路
  * / stars 收藏和最近用过 / renamed 接着 stars 打开：线路都改了名
  * / live 点“连接”、选线路都是真的（走正式的连接流程），线路用 --es seed 摆的假线路；接着上次的状态打开就不带 seed，加 --ez idle true 只摆线路不连
+ * 加 --ez running true：摆成已连接；加 --es carrier telecom：当作会员点过“线路推荐”里的电信
  * 加 --es mock http://10.0.2.2:8765：“今日促销/公告”和一键升级改连电脑上的假面板 / 假官网
  * （fatbee-release/mock-server.py），用来真点一遍公告页、升级弹窗、下载和核对。
  */
@@ -160,12 +161,21 @@ class DemoMainActivity : BaseComponentActivity() {
         return lines().map { (id, p) -> ServerRowUiModel(id, p, p.remarks, "", "VLESS", 0L, "") }
     }
 
+    /** 每组第一条跟今天推荐的是同一条，面板也是这么给的 */
     private fun demoGroups(): List<LineGroup> = listOf(
-        LineGroup("telecom", PanelText("电信推荐", "電信推薦", "China Telecom"), PanelText("家里、手机用电信网络的，先试这几条。", "家裡、手機用電信網路的，先試這幾條。", "On China Telecom? Try these lines first."), listOf(names[0], names[2], names[5])),
-        LineGroup("unicom", PanelText("联通推荐", "聯通推薦", "China Unicom"), PanelText(), listOf(names[1], names[3])),
-        LineGroup("mobile", PanelText("移动推荐", "移動推薦", "China Mobile"), PanelText(), listOf(names[0], names[1])),
-        // 名字留空：用 App 内置的“通用推荐”；第二条名字对不上，会跳过
-        LineGroup("general", PanelText(), PanelText(), listOf(names[4], "对不上的线路")),
+        LineGroup("telecom", listOf(names[0], names[2], names[5])),
+        LineGroup("mobile", listOf(names[1], names[0])),
+        LineGroup("unicom", listOf(names[3], names[1])),
+        LineGroup("general", listOf(names[4], "对不上的线路")),
+    )
+
+    private fun demoDaily() = DailyLines(
+        PanelText("线路推荐", "線路推薦", "Recommended lines"),
+        listOf(
+            DailyLine("telecom", PanelText("电信", "電信", "China Telecom"), names[0]),
+            DailyLine("mobile", PanelText("移动", "移動", "China Mobile"), names[1]),
+            DailyLine("unicom", PanelText(), names[3]),   // 名字留空：用 App 内置的
+        ),
     )
 
     @Composable
@@ -181,7 +191,7 @@ class DemoMainActivity : BaseComponentActivity() {
         // renamed：站长改了线路名（服务器没变），上次收藏的应当还在，跟着变成新名字
         val shown = if (scene == "trial") names.take(2) else if (scene == "renamed") newNames else names
         var rows by remember { mutableStateOf(shown.mapIndexed { i, n -> row(i, n, if (scene == "tested") delays[i] else 0L) }) }
-        var ui by remember { mutableStateOf(MainUiState(selectedGuid = if (scene == "autopick") null else "demo-0", isTesting = scene == "testing")) }
+        var ui by remember { mutableStateOf(MainUiState(selectedGuid = if (scene == "autopick") null else "demo-0", isTesting = scene == "testing", isRunning = intent.getBooleanExtra("running", false))) }
         remember {
             BuyActivity.demoNext = true
             TicketActivity.demoNext = true
@@ -194,8 +204,10 @@ class DemoMainActivity : BaseComponentActivity() {
                 scope.launch(Dispatchers.IO) { FatbeeFeatures.refresh() }
             }
             intent.getStringExtra("sub")?.let { url -> scope.launch(Dispatchers.IO) { rows = subscribeTwice(url) } }
-            // 推荐线路：除了 --es scene nogroups，都摆出四个组（线路名跟演示线路对得上的才显示）
-            FatbeeLineGroups.demo(if (scene == "nogroups") emptyList() else demoGroups())
+            // 线路推荐：除了 --es scene nogroups 都摆出来。专线是香港 01 和新加坡 01：autopick 应当选香港 01，不选更快的东京 01
+            if (scene == "nogroups") FatbeeLineGroups.demo(emptyList(), null, null)
+            else FatbeeLineGroups.demo(demoGroups(), demoDaily(), listOf(names[0], names[3]))
+            intent.getStringExtra("carrier")?.let(FatbeeLineGroups::pick)
             intent.getStringExtra("seed")?.let(::seed)
             if (scene != "keep") FatbeeFailover.demo(if (scene == "switched") LineSwitch(names[0], names[2], System.currentTimeMillis()) else null)
             // stars：照旧版的样子只存名字，页面打开后自动转成认线路；renamed、keep 用上次留下的
@@ -226,6 +238,7 @@ class DemoMainActivity : BaseComponentActivity() {
                         ui = ui.copy(isTesting = false)
                     }
                     MainAction.RefreshGroups -> Unit
+                    MainAction.ToggleService -> if (ui.isRunning) ui = ui.copy(isRunning = false)   // 没连的：停在“正在连接…”，用来看取消
                     else -> toast("演示页：这个按钮不起作用")
                 }
             },

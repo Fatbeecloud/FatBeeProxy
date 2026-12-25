@@ -11,6 +11,7 @@ import com.v2ray.ang.extension.toast
 import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.fatbee.FatbeeAutoStart
 import com.v2ray.ang.fatbee.FatbeeLineGroups
+import com.v2ray.ang.fatbee.FatbeePrefs
 import com.v2ray.ang.fatbee.FatbeeSelection
 import com.v2ray.ang.fatbee.FatbeeSession
 import com.v2ray.ang.handler.MmkvManager
@@ -81,6 +82,13 @@ object LauncherManager {
         MessageHelper.sendMsg2Service(context, AppConfig.MSG_STATE_STOP, "")
     }
 
+    /** fatbee: “正在连接…”时会员点了取消。服务可能还没起来、收不到停止消息，所以再记一笔，它起来时自己看（见 CoreServiceManager.startCoreLoop） */
+    fun cancelStart(context: Context) {
+        LogUtil.i(AppConfig.TAG, "FatBee: connecting cancelled by the member")
+        FatbeePrefs.cancelConnecting()
+        stopService(context)
+    }
+
     /** Restarts the active daemon without starting a stopped service. */
     fun restartService(context: Context) {
         MessageHelper.sendMsg2Service(context, AppConfig.MSG_STATE_RESTART, "")
@@ -98,6 +106,7 @@ object LauncherManager {
         // Note: isRunning check is removed here to avoid loading Native libraries in the UI process.
         // The check is performed in CoreServiceManager when the service starts in the daemon process.
 
+        FatbeePrefs.newConnecting()   // fatbee: 重新连了，上次的取消不算
         // fatbee: 不管从哪里连（首页、磁贴、小组件、开机、重连），都只连会员自己的线路
         FatbeeSelection.repair()
         val guid = MmkvManager.getSelectServer()

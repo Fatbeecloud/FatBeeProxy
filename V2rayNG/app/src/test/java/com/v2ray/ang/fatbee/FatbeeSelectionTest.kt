@@ -34,7 +34,7 @@ class FatbeeSelectionTest {
     private val noGroup: (List<SavedLine>) -> String? = { null }
     /** 会员选了电信；这一组站长填的 1 是洛杉矶 */
     private val telecom: (List<SavedLine>) -> String? = { lines ->
-        val groups = listOf(LineGroup("telecom", PanelText(), PanelText(), listOf("🇺🇸 洛杉矶 01", "🇭🇰 香港 01")))
+        val groups = listOf(LineGroup("telecom", listOf("🇺🇸 洛杉矶 01", "🇭🇰 香港 01")))
         FatbeeLineGroups.ofGroup(groups, "telecom", lines) { it.second.remarks }.firstOrNull()?.first
     }
 

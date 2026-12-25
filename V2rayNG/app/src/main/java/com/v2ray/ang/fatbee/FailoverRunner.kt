@@ -30,7 +30,7 @@ interface FailoverHost {
     fun select(guid: String)
     /** 会员套餐里的全部线路 */
     fun lines(): List<String>
-    /** 会员在“推荐线路”里选的那一组有哪些线路，按站长填的优先级；没选过、没有分组就是空的 */
+    /** 会员在“线路推荐”里选的那一家有哪些线路，按站长填的优先级；没选过、没有分组就是空的 */
     fun preferred(): List<String>
     /** 现在这条是按会员选的运营商定的，不是他自己挑的 */
     fun byGroup(): Boolean

@@ -10,6 +10,7 @@
  */
 package com.v2ray.ang.fatbee
 
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.tencent.mmkv.MMKV
 import com.v2ray.ang.AppConfig
@@ -23,23 +24,25 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import okhttp3.Request
 
-/** 一组推荐线路。lines 是线路名，跟订阅里的完全一样 */
-data class LineGroup(val code: String, val title: PanelText, val desc: PanelText, val lines: List<String>)
+/** 一家运营商（或通用）的推荐线路，按站长填的优先级。lines 是线路名，跟订阅里的完全一样 */
+data class LineGroup(val code: String, val lines: List<String>)
 
-/** 整块推荐区的标题和说明，后台能改；标题空着用内置的，说明空着不显示 */
-data class LineGroupsHead(val title: PanelText = PanelText(), val desc: PanelText = PanelText())
+/** 一组跟手机里的线路对上之后 */
+internal data class ShownGroup<T>(val group: LineGroup, val rows: List<T>)
 
-/** 面板给的组和手机里的线路对上之后，要显示的一组 */
-data class ShownGroup<T>(val group: LineGroup, val rows: List<T>)
+/** 今天给一家运营商推荐的那条：[title] 是后台写的名字（空着用内置的），[line] 是线路名 */
+data class DailyLine(val code: String, val title: PanelText, val line: String)
+
+/** 线路页上的“线路推荐”：标题和几行，先后照面板给的 */
+data class DailyLines(val title: PanelText, val items: List<DailyLine>)
 
 /**
- * 线路页最上面的“推荐线路”（站长 2026-12-24）：电信 / 联通 / 移动 / 通用。
- * 哪条线路进哪组由站长在后台给每条线路选，读面板 GET /api/v1/fatbee/line-groups（要登录），不从线路名字里猜。
- * 404、出错、没有分组：什么都不显示，线路页跟以前一模一样。
+ * 线路页最上面的“线路推荐”（站长 2026-12-25）：电信、移动、联通各推荐一条，每天推荐哪条由站长在后台选。
+ * 读面板 GET /api/v1/fatbee/line-groups（要登录），不从线路名字里猜。404、一条都没有、站长关掉了：整块不显示。
  *
- * 会员点一下运营商，就用这一组的第一条（站长在后台填 1 的那条），直接点连接就行。之后每次重新连接都按最新的第一条来，
- * 直到会员自己点了别的线路；再点一次运营商又恢复。正在连着的时候不会因为站长改了优先级而断开。
- * 第一条连不上，就用这一组的下一条（见 [FailoverRunner.afterConnect]）。
+ * 会员点一下哪一家，就用给这一家推荐的那条（也是这一组的第一条），直接点连接就行。之后每次重新连接都按最新推荐的来，
+ * 直到会员自己点了别的线路；再点一次那一家又恢复。正在连着的时候不会因为站长改了推荐而断开、换线。
+ * 推荐的那条连不上，就用这一组的下一条（见 [FailoverRunner.afterConnect]）。
  */
 object FatbeeLineGroups {
     private const val KEY_GROUPS = "line_groups"
@@ -47,18 +50,29 @@ object FatbeeLineGroups {
     /** 会员点运营商的时间；0 = 没点过，或者后来自己挑了线路 */
     private const val KEY_FOLLOW_AT = "line_group_follow_at"
     private const val RESUME_INTERVAL_MS = 60_000L
+    /** 打开线路页时：来回切页面不重复问，站长刚改的又很快看得到 */
+    const val OPEN_INTERVAL_MS = 10_000L
+    /** 旧面板不给专线名单时，名字里有这几个字的算专线 */
+    private const val PREMIUM_WORD = "专-"
+    /** 旧面板没有每日推荐时，用这三家的第一条拼 */
+    private val CARRIERS = listOf("telecom", "mobile", "unicom")
 
     private val kv by lazy { MMKV.mmkvWithID("fatbee_prefs", MMKV.MULTI_PROCESS_MODE) }
 
     private val _groups = MutableStateFlow<List<LineGroup>>(emptyList())
-    /** 这次打开 App 读到的分组；还没读到、读不到都是空的 */
+    /** 这次打开 App 读到的分组；还没读到是空的 */
     val groups: StateFlow<List<LineGroup>> get() = _groups.asStateFlow()
 
-    private val _head = MutableStateFlow(LineGroupsHead())
-    val head: StateFlow<LineGroupsHead> get() = _head.asStateFlow()
+    private val _daily = MutableStateFlow<DailyLines?>(null)
+    /** 今天的“线路推荐”；null = 不显示 */
+    val daily: StateFlow<DailyLines?> get() = _daily.asStateFlow()
+
+    /** 会员能用的专线（线路名）；null = 没读到，或者旧面板不给。自动选线时用，见 [premiumAmong] */
+    @Volatile
+    private var premium: List<String>? = null
 
     private val _picked by lazy { MutableStateFlow(kv.decodeString(KEY_PICKED)) }
-    /** 会员上次选的组（记在这部手机上）；没选过是 null */
+    /** 会员上次选的是哪一家（记在这部手机上）；没选过是 null */
     val picked: StateFlow<String?> get() = _picked.asStateFlow()
 
     private val _saved by lazy { MutableStateFlow(stored()) }
@@ -119,10 +133,10 @@ object FatbeeLineGroups {
         FatbeeSession.subscriptionId?.let { MmkvManager.decodeServerList(it) }.orEmpty()
             .mapNotNull { id -> MmkvManager.decodeServerConfig(id)?.let { id to it.remarks } }
 
-    /** 回到前台时调用：1 分钟内只真的拉一次。阻塞调用，要在后台线程里用 */
-    fun autoRefresh() {
+    /** 回到前台、打开线路页时调用：[minGapMs] 内只真的拉一次。阻塞调用，要在后台线程里用 */
+    fun autoRefresh(minGapMs: Long = RESUME_INTERVAL_MS) {
         val now = System.currentTimeMillis()
-        if (lastAt != 0L && now - lastAt in 0 until RESUME_INTERVAL_MS) return
+        if (lastAt != 0L && now - lastAt in 0 until minGapMs) return
         refresh()
     }
 
@@ -152,10 +166,14 @@ object FatbeeLineGroups {
         val fresh = text?.let(::parse)
         // 等面板回话的时候会员退出了、换了账号，就不存
         FatbeeSession.ifStill(token, ::auth) {
-            _head.value = text?.let(::parseHead) ?: LineGroupsHead()
-            _groups.value = fresh.orEmpty()
-            // 存一份给“自动换线”用（它在另一个进程里，线路断的时候也拉不到）。只是一时没读到的，留着上次那份
-            if (fresh != null && fresh.isNotEmpty()) kv.encode(KEY_GROUPS, text) else if (fresh != null || missing) kv.removeValueForKey(KEY_GROUPS)
+            // 只是一时没读到的，还显示刚才那份：连着的时候网络抖一下，推荐不会忽然没了
+            if (fresh != null || missing) {
+                _groups.value = fresh.orEmpty()
+                _daily.value = text?.let(::parseDaily)
+                premium = text?.let(::parsePremium)
+                // 存一份给“自动换线”用（它在另一个进程里，线路断的时候也拉不到）
+                if (!fresh.isNullOrEmpty()) kv.encode(KEY_GROUPS, text) else kv.removeValueForKey(KEY_GROUPS)
+            }
             _saved.value = stored()
         }
     }
@@ -177,19 +195,25 @@ object FatbeeLineGroups {
     fun clear() {
         kv.removeValueForKey(KEY_GROUPS)
         _groups.value = emptyList()
+        _daily.value = null
+        premium = null
         _saved.value = emptyList()
         lastAt = 0L
     }
 
     /** 调试版演示页用：直接摆出来，不存；会员当作还没选过运营商 */
-    internal fun demo(list: List<LineGroup>, head: LineGroupsHead = LineGroupsHead()) {
+    internal fun demo(list: List<LineGroup>, today: DailyLines?, best: List<String>?) {
         unfollow()
         kv.removeValueForKey(KEY_PICKED)
         _picked.value = null
-        _head.value = head
         _groups.value = list
+        _daily.value = today
+        premium = best
         _saved.value = list
     }
+
+    /** 手机里的这些线路，哪些是专线 */
+    fun <T : Any> premiumAmong(rows: List<T>, nameOf: (T) -> String): List<T> = premiumOf(premium, rows, nameOf)
 
     // ---------- 规则（单独拿出来，方便单元测试） ----------
 
@@ -204,20 +228,62 @@ object FatbeeLineGroups {
             val lines = o.get("lines")?.takeIf { it.isJsonArray }?.asJsonArray?.mapNotNull { line ->
                 line.takeIf { it.isJsonObject }?.asJsonObject?.str("name")?.ifEmpty { null }
             }.orEmpty().distinct()
-            LineGroup(
-                code = code,
-                title = FatbeeFeatures.textOf(o.get("title")?.takeIf { it.isJsonObject }?.asJsonObject),
-                desc = FatbeeFeatures.textOf(o.get("desc")?.takeIf { it.isJsonObject }?.asJsonObject),
-                lines = lines,
-            )
+            LineGroup(code, lines)
         }.distinctBy { it.code }
     }
 
-    /** 整块的标题和说明（面板 2026-12-24 加的）；没有就是空的 */
-    internal fun parseHead(text: String): LineGroupsHead {
-        val data = runCatching { JsonParser.parseString(text).asJsonObject.get("data").asJsonObject }.getOrNull() ?: return LineGroupsHead()
-        fun part(key: String) = FatbeeFeatures.textOf(data.get(key)?.takeIf { it.isJsonObject }?.asJsonObject)
-        return LineGroupsHead(part("title"), part("desc"))
+    private fun dataOf(text: String): JsonObject? =
+        runCatching { JsonParser.parseString(text).asJsonObject.get("data").asJsonObject }.getOrNull()
+
+    /**
+     * 今天的推荐。没有代码、没有线路的那家跳过；一家都没有、站长关掉了（daily 是 null）返回 null。
+     * 旧面板没有 daily 这一项：用三家的第一条拼，名字用内置的。
+     */
+    internal fun parseDaily(text: String): DailyLines? {
+        val data = dataOf(text) ?: return null
+        fun titleOf(o: JsonObject) = FatbeeFeatures.textOf(o.get("title")?.takeIf { it.isJsonObject }?.asJsonObject)
+        if (!data.has("daily")) {
+            val groups = parse(text).orEmpty()
+            val items = CARRIERS.mapNotNull { code ->
+                groups.firstOrNull { it.code == code }?.lines?.firstOrNull()?.let { DailyLine(code, PanelText(), it) }
+            }
+            return if (items.isEmpty()) null else DailyLines(PanelText(), items)
+        }
+        val daily = data.get("daily").takeIf { it.isJsonObject }?.asJsonObject ?: return null
+        val items = daily.get("items")?.takeIf { it.isJsonArray }?.asJsonArray?.mapNotNull { el ->
+            val o = el.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
+            val code = o.str("code")?.trim()?.ifEmpty { null } ?: return@mapNotNull null
+            val line = o.get("line")?.takeIf { it.isJsonObject }?.asJsonObject?.str("name")?.ifEmpty { null } ?: return@mapNotNull null
+            DailyLine(code, titleOf(o), line)
+        }.orEmpty().distinctBy { it.code }
+        return if (items.isEmpty()) null else DailyLines(titleOf(daily), items)
+    }
+
+    /** 专线名单。旧面板没有这一项是 null，跟“一条专线都没有”（空的）不一样 */
+    internal fun parsePremium(text: String): List<String>? =
+        dataOf(text)?.get("premium")?.takeIf { it.isJsonArray }?.asJsonArray
+            ?.mapNotNull { el -> el.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString?.ifEmpty { null } }
+
+    /** [names] 是 null（旧面板）就看名字里有没有“专-” */
+    internal fun <T : Any> premiumOf(names: List<String>?, rows: List<T>, nameOf: (T) -> String): List<T> =
+        if (names == null) rows.filter { PREMIUM_WORD in nameOf(it) }
+        else match(listOf(LineGroup("premium", names)), rows, nameOf).firstOrNull()?.rows.orEmpty()
+
+    /**
+     * “线路推荐”要显示的几行。显示的就是点了会用的那条，所以先问这一组的第一条（面板保证它跟推荐的是同一条）；
+     * 手机里没有的跳过，那一家不显示。
+     */
+    internal fun <T : Any> shownDaily(daily: DailyLines?, groups: List<LineGroup>, rows: List<T>, nameOf: (T) -> String): List<Pair<DailyLine, T>> =
+        daily?.items.orEmpty().mapNotNull { item ->
+            val row = ofGroup(groups, item.code, rows, nameOf).firstOrNull()
+                ?: match(listOf(LineGroup(item.code, listOf(item.line))), rows, nameOf).firstOrNull()?.rows?.first()
+            row?.let { item to it }
+        }
+
+    /** 哪几行是正在用的（运营商代码）。两家推荐了同一条线：会员选了其中一家就只标那一家，没选就都标 */
+    internal fun <T : Any> inUse(shown: List<Pair<DailyLine, T>>, current: T?, picked: String?): Set<String> {
+        val same = shown.filter { it.second == current }.map { it.first.code }.toSet()
+        return if (picked in same) setOf(picked!!) else same
     }
 
     /**
@@ -238,16 +304,11 @@ object FatbeeLineGroups {
     internal fun <T : Any> ofGroup(groups: List<LineGroup>, code: String?, rows: List<T>, nameOf: (T) -> String): List<T> =
         match(groups, rows, nameOf).firstOrNull { it.group.code == code }?.rows.orEmpty()
 
-    /** 现在显示哪一组：会员上次选的；没选过、或者那组没有了，就第一组 */
-    internal fun <T> current(shown: List<ShownGroup<T>>, picked: String?): ShownGroup<T>? =
-        shown.firstOrNull { it.group.code == picked } ?: shown.firstOrNull()
-
-    /** 面板没写组名时用的内置名字；不认识的组返回 null */
+    /** 面板没写运营商名字时用的内置名字；不认识的返回 null */
     internal fun builtInTitle(code: String): Int? = when (code) {
         "telecom" -> R.string.fatbee_group_telecom
         "unicom" -> R.string.fatbee_group_unicom
         "mobile" -> R.string.fatbee_group_mobile
-        "general" -> R.string.fatbee_group_general
         else -> null
     }
 }
