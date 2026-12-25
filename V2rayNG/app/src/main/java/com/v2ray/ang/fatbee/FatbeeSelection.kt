@@ -91,7 +91,7 @@ object FatbeeSelection {
         else -> null
     }
 
-    /** 还是原来那条（改了名、换了地址也认得）；没有了，选过运营商的用那一组的默认线路，没选过的用第一条 */
+    /** 还是原来那条（改了名、换了地址也认得）；没有了（或者刚登录还没有），选过运营商的用那一组的默认线路，没选过的先用专线，没有专线才用第一条 */
     private fun pick(old: ProfileItem?, lines: List<SavedLine>, default: (List<SavedLine>) -> String?): String? =
         old?.let { find(it, lines) } ?: default(lines) ?: lines.firstOrNull()?.first
 

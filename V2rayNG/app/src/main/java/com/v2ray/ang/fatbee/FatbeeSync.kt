@@ -99,6 +99,9 @@ object FatbeeSync {
         override fun saveInfo(info: SubscribeInfo) = FatbeeSession.saveInfo(info)
 
         override fun extras(auth: String, info: SubscribeInfo) {
+            // 刚登录：存线路之前先读到专线名单，默认那条才能放专线（会员可能不等测速就点连接）。拿不到也不影响节点同步
+            if (FatbeePrefs.autoPickPending) runCatching { FatbeeLineGroups.refresh() }
+
             // 公告和新版本：拿不到也不影响节点同步
             runCatching { XboardApi.fetchNotices(auth).let { ifStill(auth) { FatbeeNews.saveNotices(it) } } }
                 .onFailure { LogUtil.e(AppConfig.TAG, "FatBee: notices failed", it) }

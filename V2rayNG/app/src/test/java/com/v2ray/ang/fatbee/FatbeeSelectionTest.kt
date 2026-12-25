@@ -38,6 +38,10 @@ class FatbeeSelectionTest {
         FatbeeLineGroups.ofGroup(groups, "telecom", lines) { it.second.remarks }.firstOrNull()?.first
     }
 
+    /** 没选过运营商，面板给的专线名单是这些；null = 旧面板不给 */
+    private fun premium(vararg names: String): (List<SavedLine>) -> String? = { FatbeeLineGroups.firstPremium(names.toList(), it) }
+    private val oldPanel: (List<SavedLine>) -> String? = { FatbeeLineGroups.firstPremium(null, it) }
+
     private fun update(old: ProfileItem?, lines: List<SavedLine>, default: (List<SavedLine>) -> String? = noGroup, replaced: Boolean = true, originalUi: Boolean = false) =
         FatbeeSelection.afterUpdate(SelectedLine(old?.let { "旧" }, old, replaced), lines, originalUi, default)
 
@@ -51,6 +55,30 @@ class FatbeeSelectionTest {
         assertEquals("新1", update(tokyo, fresh(hongKong, losAngeles), telecom))
         // 那一组的线路一条都没有了：还是第一条
         assertEquals("新0", update(losAngeles, fresh(tokyo), telecom))
+    }
+
+    /** 刚登录、测速还没完就点连接，连的就是这条 */
+    @Test
+    fun firstLoginStartsOnAPremiumLine() {
+        val lines = fresh(tokyo, hongKong, losAngeles)
+        assertEquals("新2", update(null, lines, premium("🇺🇸 洛杉矶 01", "🇭🇰 香港 01 🟢")), "专线名单里的第一条，不是列表里的第一条")
+        assertEquals("新1", update(null, lines, premium("已经下架的", "🇭🇰 香港 01 🔴")), "名单里手机上没有的跳过；只差标记也认")
+        assertEquals("新0", update(null, lines, premium()), "一条专线都没有：列表第一条")
+        assertEquals("新0", update(null, lines, premium("已经下架的")))
+        assertEquals("新1", update(null, fresh(tokyo, line("🇭🇰 专-香港 02", "d.invalid")), oldPanel), "旧面板：看名字")
+        assertEquals("新0", update(null, lines, oldPanel))
+    }
+
+    @Test
+    fun removedLineMovesToAPremiumLine() {
+        assertEquals("新1", update(tokyo, fresh(hongKong, losAngeles), premium("🇺🇸 洛杉矶 01")))
+        // 会员挑的那条还在（普线也一样）：不动
+        assertEquals("新0", update(hongKong, fresh(hongKong, losAngeles), premium("🇺🇸 洛杉矶 01")))
+        val own = listOf("a" to tokyo, "b" to hongKong)
+        val byPremium = premium("🇭🇰 香港 01 🟢")
+        assertEquals("a", FatbeeSelection.keep("a", tokyo, own, "会员订阅", byPremium), "连接前再看一眼：选中的是自己的，不动")
+        assertEquals("b", FatbeeSelection.keep(null, null, own, "会员订阅", byPremium))
+        assertEquals("b", FatbeeSelection.keep("别人的", stranger, own, "会员订阅", byPremium))
     }
 
     /** 线路还在，不管改名、换密钥、换地址、换位置，都是原来那条；选过运营商也不会趁更新换走 */

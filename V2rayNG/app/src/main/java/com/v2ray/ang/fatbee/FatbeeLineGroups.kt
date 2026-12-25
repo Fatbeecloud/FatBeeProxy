@@ -67,9 +67,8 @@ object FatbeeLineGroups {
     /** 今天的“线路推荐”；null = 不显示 */
     val daily: StateFlow<DailyLines?> get() = _daily.asStateFlow()
 
-    /** 会员能用的专线（线路名）；null = 没读到，或者旧面板不给。自动选线时用，见 [premiumAmong] */
-    @Volatile
-    private var premium: List<String>? = null
+    /** 只给调试版演示页用：摆出来的专线名单 */
+    private var demoPremium: List<String>? = null
 
     private val _picked by lazy { MutableStateFlow(kv.decodeString(KEY_PICKED)) }
     /** 会员上次选的是哪一家（记在这部手机上）；没选过是 null */
@@ -87,6 +86,9 @@ object FatbeeLineGroups {
     private var lastAt = 0L
 
     private fun stored(): List<LineGroup> = kv.decodeString(KEY_GROUPS)?.let(::parse).orEmpty()
+
+    /** 会员能用的专线（线路名）；null = 从没读到过，或者旧面板不给。从存储里现读：后台更新线路、VPN 服务都在别的进程里 */
+    private fun premium(): List<String>? = demoPremium ?: kv.decodeString(KEY_GROUPS)?.let(::parsePremium)
 
     /** 会员选了运营商：从现在起用这一组的第一条 */
     fun pick(code: String) {
@@ -124,9 +126,10 @@ object FatbeeLineGroups {
         }.onFailure { LogUtil.w(AppConfig.TAG, "FatBee: default line not applied", it) }
     }
 
-    /** 更新线路时，选中的那条没有了：选过运营商的，用这些新线路里的默认线路；没选过是 null */
-    internal fun defaultAmong(lines: List<SavedLine>): String? =
-        runCatching { defaultLine(stored(), lines.map { it.first to it.second.remarks }) }.getOrNull()
+    /** 还没有选中的线路（刚登录），或者选中的那条没有了：选过运营商的用那一家的默认线路，没选过的先用专线；都没有是 null */
+    internal fun defaultAmong(lines: List<SavedLine>): String? = runCatching {
+        defaultLine(stored(), lines.map { it.first to it.second.remarks }) ?: firstPremium(premium(), lines)
+    }.getOrNull()
 
     /** 会员套餐里的线路：编号和名字 */
     private fun memberLines(): List<Pair<String, String>> =
@@ -170,9 +173,8 @@ object FatbeeLineGroups {
             if (fresh != null || missing) {
                 _groups.value = fresh.orEmpty()
                 _daily.value = text?.let(::parseDaily)
-                premium = text?.let(::parsePremium)
-                // 存一份给“自动换线”用（它在另一个进程里，线路断的时候也拉不到）
-                if (!fresh.isNullOrEmpty()) kv.encode(KEY_GROUPS, text) else kv.removeValueForKey(KEY_GROUPS)
+                // 存一份给“自动换线”、更新线路时用（在另一个进程里，线路断的时候也拉不到）。站长关了推荐、没有分组，专线名单照样要存
+                if (fresh != null) kv.encode(KEY_GROUPS, text) else kv.removeValueForKey(KEY_GROUPS)
             }
             _saved.value = stored()
         }
@@ -196,7 +198,7 @@ object FatbeeLineGroups {
         kv.removeValueForKey(KEY_GROUPS)
         _groups.value = emptyList()
         _daily.value = null
-        premium = null
+        demoPremium = null
         _saved.value = emptyList()
         lastAt = 0L
     }
@@ -208,12 +210,12 @@ object FatbeeLineGroups {
         _picked.value = null
         _groups.value = list
         _daily.value = today
-        premium = best
+        demoPremium = best
         _saved.value = list
     }
 
     /** 手机里的这些线路，哪些是专线 */
-    fun <T : Any> premiumAmong(rows: List<T>, nameOf: (T) -> String): List<T> = premiumOf(premium, rows, nameOf)
+    fun <T : Any> premiumAmong(rows: List<T>, nameOf: (T) -> String): List<T> = premiumOf(premium(), rows, nameOf)
 
     // ---------- 规则（单独拿出来，方便单元测试） ----------
 
@@ -268,6 +270,10 @@ object FatbeeLineGroups {
     internal fun <T : Any> premiumOf(names: List<String>?, rows: List<T>, nameOf: (T) -> String): List<T> =
         if (names == null) rows.filter { PREMIUM_WORD in nameOf(it) }
         else match(listOf(LineGroup("premium", names)), rows, nameOf).firstOrNull()?.rows.orEmpty()
+
+    /** 专线里的第一条，先后照面板给的；没有专线是 null */
+    internal fun firstPremium(names: List<String>?, lines: List<SavedLine>): String? =
+        premiumOf(names, lines) { it.second.remarks }.firstOrNull()?.first
 
     /**
      * “线路推荐”要显示的几行。显示的就是点了会用的那条，所以先问这一组的第一条（面板保证它跟推荐的是同一条）；
