@@ -154,6 +154,10 @@ object XboardApi {
             .dns(FatbeeRelay.dns)   // “仅通官网备用节点”打开时，面板域名直接连备用机器
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
+            // 所有面板接口（注册、发验证码、登录、购买……）都从这里发：统一带上 App 名字、系统版本和手机型号
+            .addInterceptor { chain ->
+                chain.proceed(chain.request().newBuilder().header("User-Agent", FatbeeUserAgent.panel).build())
+            }
             .build()
     }
 
