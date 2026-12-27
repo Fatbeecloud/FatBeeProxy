@@ -44,6 +44,10 @@ enum class Feature(val code: String) {
     DIAGNOSTICS("diagnostics"),
     /** 购买页的“按流量” */
     DATA_PACKS("data_packs"),
+    /** “我的背包/返佣”上面的流量重置卡 */
+    GIFTS("gifts"),
+    /** “我的背包/返佣”下面的推荐码和返佣概况。两块都关掉，入口就没有了，见 [FatbeeGifts.entryShown] */
+    INVITE("invite"),
 }
 
 /** 一个功能的后台设置；null = 后台没写，按 App 内置的来 */

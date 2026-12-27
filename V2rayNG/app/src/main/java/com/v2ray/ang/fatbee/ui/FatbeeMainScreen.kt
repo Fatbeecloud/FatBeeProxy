@@ -31,6 +31,11 @@ import com.v2ray.ang.enums.Language
 import com.v2ray.ang.fatbee.FatbeeConfig
 import com.v2ray.ang.fatbee.FatbeeFailover
 import com.v2ray.ang.fatbee.FatbeeFeatures
+import com.v2ray.ang.fatbee.FatbeeGifts
+import com.v2ray.ang.fatbee.GiftText
+import com.v2ray.ang.fatbee.GiftsActivity
+import com.v2ray.ang.fatbee.giftText
+import com.v2ray.ang.fatbee.giftsTitle
 import com.v2ray.ang.fatbee.FatbeeLang
 import com.v2ray.ang.fatbee.FatbeeLineGroups
 import com.v2ray.ang.fatbee.FatbeeLines
@@ -217,6 +222,12 @@ internal fun FatbeeMainContent(
     val update by FatbeeNews.update.collectAsState()
     val unreadTickets by com.v2ray.ang.fatbee.FatbeeTickets.unread.collectAsState()
     val noticesUnseen by com.v2ray.ang.fatbee.FatbeeAppNotices.unseen.collectAsState()
+    // 我的背包/返佣（流量重置卡、推荐码）：入口显示不显示、几张没看过
+    val giftState by FatbeeGifts.state.collectAsState()
+    val giftUnseen by FatbeeGifts.unseen.collectAsState()
+    val featureConfig by FatbeeFeatures.config.collectAsState()
+    val giftsShown = FatbeeGifts.entryShown(featureConfig, giftState)
+    val giftsNew = if (FatbeeGifts.cardsShown(featureConfig, giftState)) giftUnseen else 0
     val updater by com.v2ray.ang.fatbee.FatbeeUpdater.state.collectAsState()
     var noticeDialog by remember { mutableStateOf<Notice?>(null) }
     var noticeList by remember { mutableStateOf(false) }
@@ -246,6 +257,7 @@ internal fun FatbeeMainContent(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         scope.launch(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeUpdate.autoCheck() } }
         scope.launch(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeAppNotices.autoRefresh() } }
+        scope.launch(Dispatchers.IO) { runCatching { FatbeeGifts.autoRefresh() } }
         scope.launch(Dispatchers.IO) { runCatching { FatbeeLineGroups.autoRefresh() } }
         // 后台定时更新过线路的，把手机里存的重新读出来（只读本机，不联网）
         onAction(MainAction.RefreshGroups)
@@ -278,7 +290,9 @@ internal fun FatbeeMainContent(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         // 购买页有好几个入口（首页按钮、到期提醒、“我的”…），都算
         val visited = BuyActivity.takeVisited()
-        if (wentToShop || visited) {
+        // 用掉过流量重置卡：流量回来了，线路也要重新下载
+        val usedGift = FatbeeGifts.takeUsed()
+        if (wentToShop || visited || usedGift) {
             wentToShop = false
             onRefresh()
         }
@@ -375,10 +389,10 @@ internal fun FatbeeMainContent(
                         selected = tab == t,
                         onClick = { tab = t },
                         icon = {
-                            // 客服回复了工单：“我的”上面出红色数字
-                            if (t == FbTab.Me && unreadTickets.isNotEmpty()) {
+                            // 客服回复了工单、有没看过的流量重置卡：“我的”上面出红色数字
+                            if (t == FbTab.Me && unreadTickets.size + giftsNew > 0) {
                                 androidx.compose.material3.BadgedBox(badge = {
-                                    androidx.compose.material3.Badge(containerColor = Bad, contentColor = Color.White) { Text(unreadTickets.size.toString()) }
+                                    androidx.compose.material3.Badge(containerColor = Bad, contentColor = Color.White) { Text((unreadTickets.size + giftsNew).toString()) }
                                 }) { Icon(painterResource(icon), contentDescription = null) }
                             } else if (t == FbTab.Me && noticesUnseen) {
                                 // “今日促销/公告”有没看过的：“我的”上一个小红点
@@ -454,7 +468,7 @@ internal fun FatbeeMainContent(
 
                 FbTab.Me -> MeTab(
                     info = info, isRunning = uiState.isRunning, update = update, unreadTickets = unreadTickets.isNotEmpty(),
-                    noticesUnseen = noticesUnseen,
+                    noticesUnseen = noticesUnseen, giftsShown = giftsShown, giftsNew = giftsNew,
                     onUpdate = { updateDialog = it }, onOpen = onOpen, onLogout = onLogout,
                 )
             }
@@ -476,6 +490,15 @@ internal fun FatbeeMainContent(
                     colors = ButtonDefaults.buttonColors(containerColor = Honey, contentColor = Ink),
                 ) { Text(stringResource(R.string.fatbee_no_service_ok), fontWeight = FontWeight.Bold) }
             },
+            // 手里有现在就能用的流量重置卡：这个弹窗每换一页都会弹，得留一条路过去用
+            dismissButton = if (FatbeeGifts.cardsShown(featureConfig, giftState) && (giftState as? FatbeeGifts.State.On)?.card?.usable == true) {
+                {
+                    TextButton(onClick = {
+                        noService = false
+                        GiftsActivity.open(context)
+                    }) { Text(giftsTitle(context, featureConfig)) }
+                }
+            } else null,
         )
     }
     noticeDialog?.let { n -> NoticeDialog(n, onDismiss = { noticeDialog = null }) }
@@ -1547,6 +1570,8 @@ private fun MeTab(
     update: AppVersion?,
     unreadTickets: Boolean,
     noticesUnseen: Boolean,
+    giftsShown: Boolean,
+    giftsNew: Int,
     onUpdate: (AppVersion) -> Unit,
     onOpen: (FbScreen) -> Unit,
     onLogout: () -> Unit,
@@ -1604,6 +1629,15 @@ private fun MeTab(
                 dot = noticesUnseen,
             ) { com.v2ray.ang.fatbee.AppNoticesActivity.open(context) }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            // 我的背包/返佣（站长 12-27 要的，名字跟会员中心菜单一样）：流量重置卡和推荐码；没看过的出红色数字
+            if (giftsShown) {
+                MeLine(
+                    "🎒 " + giftsTitle(context, features), "›",
+                    subtitle = if (giftsNew > 0) giftText(context, features, GiftText.UNSEEN, mapOf("n" to giftsNew.toString())) else null,
+                    dot = giftsNew > 0, count = giftsNew,
+                ) { GiftsActivity.open(context) }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
             MeLine(stringResource(R.string.fatbee_buy), "›") { BuyActivity.open(context) }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             MeLine(stringResource(R.string.fatbee_my_orders), "↗") { FatbeeWeb.openMemberPage(context, scope, "order") }
@@ -1871,7 +1905,7 @@ private fun AboutDialog(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun MeLine(title: String, trailing: String, subtitle: String? = null, dot: Boolean = false, onClick: () -> Unit) {
+private fun MeLine(title: String, trailing: String, subtitle: String? = null, dot: Boolean = false, count: Int = 0, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1881,7 +1915,9 @@ private fun MeLine(title: String, trailing: String, subtitle: String? = null, do
                 Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 if (dot) {
                     Spacer(Modifier.width(6.dp))
-                    Box(Modifier.size(9.dp).clip(CircleShape).background(Bad))
+                    // 说得出几个的写数字，说不出的一个小圆点
+                    if (count > 0) androidx.compose.material3.Badge(containerColor = Bad, contentColor = Color.White) { Text(count.toString()) }
+                    else Box(Modifier.size(9.dp).clip(CircleShape).background(Bad))
                 }
             }
             // 有红点时这行小字也用红色（“客服回复了你的工单”）

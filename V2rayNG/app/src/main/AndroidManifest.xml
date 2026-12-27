@@ -217,6 +217,11 @@
         <activity
             android:name=".fatbee.AppNoticesActivity"
             android:exported="false" />
+        <!-- fatbee: 我的背包/返佣（流量重置卡、推荐码）。转屏不重开，确认弹窗不会丢 -->
+        <activity
+            android:name=".fatbee.GiftsActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden" />
         <!-- fatbee: 一键反馈问题 -->
         <activity
             android:name=".fatbee.DiagnosticsActivity"

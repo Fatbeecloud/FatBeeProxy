@@ -171,6 +171,8 @@ private fun builtIn(f: Feature): Pair<Int, Int> = when (f) {
     // 收藏只用标题（线路页那一块），没有说明；按流量的名字来自后台“购买页”，这两句都用不到
     Feature.FAVORITES -> R.string.fatbee_favorites to R.string.fatbee_features_desc
     Feature.DATA_PACKS -> R.string.fatbee_features to R.string.fatbee_features_desc
+    Feature.GIFTS -> R.string.fatbee_gifts_title to R.string.fatbee_gifts_desc
+    Feature.INVITE -> R.string.fatbee_referral_title to R.string.fatbee_referral_subtitle
 }
 
 /** 功能的名字：后台写了就用后台的，没写用内置的 */

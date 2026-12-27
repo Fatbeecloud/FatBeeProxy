@@ -143,7 +143,7 @@ object FatbeeSync {
         FatbeeFailover.dismiss(context)
     }
 
-    /** 这个账号在手机里的东西：订阅和线路、推荐分组、工单和公告的记录 */
+    /** 这个账号在手机里的东西：订阅和线路、推荐分组、工单、公告和礼物的记录 */
     private fun forgetAccount(context: Context) {
         FatbeeSession.subscriptionId?.let { subId ->
             runCatching { SubscriptionUpdater.cancelOne(context, subId) }
@@ -153,6 +153,7 @@ object FatbeeSync {
         FatbeePrefs.lockedServers.value = emptyList()
         FatbeeTickets.clear()
         FatbeeAppNotices.clear()
+        FatbeeGifts.clear()
         FatbeeLineGroups.clear()
     }
 

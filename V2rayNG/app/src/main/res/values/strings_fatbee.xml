@@ -438,4 +438,65 @@
     <string name="fatbee_ticket_need_subject">Add a subject first.</string>
     <string name="fatbee_ticket_need_message">Describe the problem first.</string>
     <string name="fatbee_ticket_need_both">Add a subject and describe the problem first.</string>
+
+    <!-- 1.4.0：我的背包/返佣，上面流量重置卡。跟会员中心 myGift.* 同一套话；{ } 里是代号，面板 app-config 的 gifts.* 能改每一句 -->
+    <string name="fatbee_gifts_title">My Backpack / Referrals</string>
+    <string name="fatbee_gifts_desc">Your data reset cards and referral rewards</string>
+    <string name="fatbee_gifts_empty">No data reset cards available right now</string>
+    <string name="fatbee_gifts_unseen">New cards: {n}</string>
+    <string name="fatbee_gifts_effect">Using it sets the data you have used this period back to zero right away.</string>
+    <string name="fatbee_gifts_effect_other">Once used, the gift goes straight to your account.</string>
+    <string name="fatbee_gifts_extend">Your plan has expired. Using this resets your data and extends your plan by {days} days from today.</string>
+    <string name="fatbee_gifts_once">One per member</string>
+    <string name="fatbee_gifts_many">{left} of {total} left</string>
+    <string name="fatbee_gifts_terms">{times}. Valid until {date}. Use it before your plan expires.</string>
+    <string name="fatbee_gifts_terms_no_date">{times}. Use it before your plan expires.</string>
+    <string name="fatbee_gifts_expired">Your plan has expired. Renew it to use this gift.</string>
+    <string name="fatbee_gifts_renew">Renew first</string>
+    <string name="fatbee_gifts_use">Use now</string>
+    <string name="fatbee_gifts_low_title">A bit early to use it</string>
+    <string name="fatbee_gifts_low_body">You have used only {used} so far. It is better to wait until you have almost run out.</string>
+    <string name="fatbee_gifts_low_wait">Not now</string>
+    <string name="fatbee_gifts_low_continue">Use it anyway</string>
+    <string name="fatbee_gifts_confirm_title">Use it now?</string>
+    <string name="fatbee_gifts_confirm_reset">You have used {used} this period. It will be set to zero right away and this cannot be undone. Your expiry date and data reset day stay the same.</string>
+    <string name="fatbee_gifts_confirm_other">It takes effect right away and cannot be undone.</string>
+    <string name="fatbee_gifts_confirm_extend">This resets your data and extends your plan by {days} days from today. It cannot be undone.</string>
+    <string name="fatbee_gifts_confirm_left">{before} left before, {after} left after.</string>
+    <string name="fatbee_gifts_confirm">Use it</string>
+    <string name="fatbee_gifts_cancel">Not now</string>
+    <string name="fatbee_gifts_done">Done. Your used data is back to zero</string>
+    <string name="fatbee_gifts_done_other">Done</string>
+    <string name="fatbee_gifts_done_extend">Done. Your data has been reset and your plan extended by {days} days.</string>
+    <string name="fatbee_gifts_failed">This gift cannot be used right now</string>
+    <string name="fatbee_gifts_changed">The number of gifts left has just changed (it may have been used on another device). Nothing was used. Please check and try again.</string>
+    <string name="fatbee_gifts_no_gain">Using it now would not give you any more data. Nothing was used, and the gift is kept for you.</string>
+    <string name="fatbee_gifts_cycle">Your data has just been reset on its normal schedule. The gift was not used.</string>
+    <string name="fatbee_gifts_error">That did not work. Please try again later</string>
+    <string name="fatbee_gifts_load_failed">Could not load this. Check your connection and try again</string>
+    <string name="fatbee_gifts_retry">Try again</string>
+
+    <!-- 1.4.0：同一页下面的推荐码、邀请链接、返佣概况。面板 app-config 的 invite.* 能改每一句 -->
+    <string name="fatbee_referral_title">Invite &amp; Earn</string>
+    <string name="fatbee_referral_subtitle">Invite friends to sign up and earn rewards when they pay</string>
+    <string name="fatbee_referral_single_hint">This is your personal referral link and it never expires. You earn commission when someone signs up through it and pays.</string>
+    <string name="fatbee_referral_code">Referral code</string>
+    <string name="fatbee_referral_link">Invite link</string>
+    <string name="fatbee_referral_copy">Copy</string>
+    <string name="fatbee_referral_copied">Copied</string>
+    <string name="fatbee_referral_generate">Get a new code</string>
+    <string name="fatbee_referral_generated">New referral code created</string>
+    <string name="fatbee_referral_limit">You cannot create another code right now</string>
+    <string name="fatbee_referral_empty">No referral code yet. Tap “Get a new code”.</string>
+    <string name="fatbee_referral_invited">Invited</string>
+    <string name="fatbee_referral_people">{n}</string>
+    <string name="fatbee_referral_earned">Total earned</string>
+    <string name="fatbee_referral_pending">Pending</string>
+    <string name="fatbee_referral_pending_hint">Days until confirmed after the order completes: {days}</string>
+    <string name="fatbee_referral_available">Available</string>
+    <string name="fatbee_referral_rate">Reward rate</string>
+    <string name="fatbee_referral_levels">Levels 1 / 2 / 3</string>
+    <string name="fatbee_referral_rules">Commission rules</string>
+    <string name="fatbee_referral_more">More referral options are in the member center on our website</string>
+    <string name="fatbee_referral_failed">Could not load this. Check your connection and try again</string>
 </resources>

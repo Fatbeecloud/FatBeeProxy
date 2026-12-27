@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-只给测试用的假官网 + 假面板（不上线）。模拟器里真点“今日促销/公告”和一键升级：
+只给测试用的假官网 + 假面板（不上线）。模拟器里真点“今日促销/公告”、“我的背包/返佣”和一键升级：
 
   python3 fatbee-release/mock-server.py 放安装包的文件夹 [端口，默认 8765]
 
@@ -13,6 +13,12 @@
 换场景（在电脑上 curl）：
   /_mode/notices/ok | empty | 404 | 403 | 500     今日促销/公告接口怎么回
   /_mode/notices/edit                              把第 12 条改一下（rev + 1），看“有更新”
+  /_mode/gifts/ok | low | wait | renew | extend | none | 404 | 500   流量重置卡怎么回
+  /_mode/redeem/ok | changed | no_gain | cycle | error | lost         点“确认使用”怎么回（lost = 用掉了但回 502）
+  /_mode/left/2                                    还剩几张（顺便把“没看过”的数字放回来）
+  /_mode/show/on | off | auto                      app-config 的 gifts.show
+  /_mode/codes/0 | 1 …                             有几个推荐码；满 2 个再生成就说到上限
+  /_mode/single/0 | 1                              每人一个推广链接
   /_mode/sha/ok | bad | missing                    .sha256 正常 / 对不上 / 没有
   /_mode/slow/0 | 1                                下载限速（1 = 每秒约 2 MB，方便截“下载中”）
 只监听本机 127.0.0.1，模拟器经 10.0.2.2 访问。
@@ -23,11 +29,13 @@ import os
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs
 
 FOLDER = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.getcwd()
 PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 8765
 BASE = f"http://10.0.2.2:{PORT}"
-STATE = {"notices": "ok", "sha": "ok", "slow": "0", "rev12": 1}
+STATE = {"notices": "ok", "sha": "ok", "slow": "0", "rev12": 1,
+         "gifts": "ok", "redeem": "ok", "left": "2", "seen": "0", "show": "auto", "codes": "0", "single": "0"}
 
 NOW = int(time.time())
 BODY_12 = """**本周末下单 8 折**，填促销码 `Fatbee20` 就行。
@@ -60,6 +68,27 @@ def notices():
     }
 
 
+def gift():
+    mode, left = STATE["gifts"], int(STATE["left"])
+    if mode == "none" or left < 1:
+        return None
+    return {
+        "id": 7, "name": {"zh": "流量重置卡", "en": "Data reset card"}, "reset": True, "description": {"zh": "", "en": ""},
+        "expires_on": "2028-12-23", "used": 41 * 1024 ** 3, "needs_renew": mode == "renew",
+        "wait": "还要等 3 天，12 月 30 日可以用（测试）" if mode == "wait" else None,
+        "total": 2, "left": left, "low": mode == "low", "extend_days": 10 if mode == "extend" else 0, "home": "both",
+    }
+
+
+def redeem(body):
+    mode = STATE["redeem"]
+    if mode in ("ok", "lost") and body.get("left") == STATE["left"] and gift():
+        STATE["left"] = str(int(STATE["left"]) - 1)
+        return (200, {"data": True}) if mode == "ok" else (502, None)
+    code = mode if mode not in ("ok", "lost") else "changed"
+    return (409 if code in ("changed", "cycle") else 400), {"status": "fail", "code": "gift." + code, "message": "test"}
+
+
 def apk_name():
     names = sorted(n for n in os.listdir(FOLDER) if n.endswith(".apk"))
     return names[0] if names else None
@@ -75,6 +104,21 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def send_json(self, code, data):
+        self.send(code, json.dumps(data, ensure_ascii=False).encode())
+
+    def do_POST(self):
+        text = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
+        body = {k: v[0] for k, v in parse_qs(text).items()}
+        if self.path == "/api/v1/fatbee/gift-offer/seen":
+            ok = body.get("left") == STATE["left"]
+            if ok:
+                STATE["seen"] = "1"
+            return self.send_json(200, {"data": ok})
+        if self.path == "/api/v1/fatbee/gift-offer/redeem":
+            return self.send_json(*redeem(body))
+        self.send(404)
+
     def do_GET(self):
         path = self.path.split("?")[0]
         if path.startswith("/_mode/"):
@@ -83,6 +127,8 @@ class Handler(BaseHTTPRequestHandler):
                 STATE["rev12"] += 1
             else:
                 STATE[key] = value
+                if key == "left":
+                    STATE["seen"] = "0"
             return self.send(200, json.dumps(STATE).encode())
         if path == "/api/v1/fatbee/app-notices":
             mode = STATE["notices"]
@@ -90,6 +136,31 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(int(mode), b'{"status":"fail","message":"test"}')
             data = notices() if mode == "ok" else {"data": [], "platform": "android", "now": int(time.time())}
             return self.send(200, json.dumps(data, ensure_ascii=False).encode())
+        if path == "/api/v1/fatbee/gift-offer":
+            if STATE["gifts"] in ("404", "500"):
+                return self.send(int(STATE["gifts"]), b'{"message":"test"}')
+            return self.send_json(200, {"data": gift()})
+        if path == "/api/v1/user/info":
+            info = {"email": "demo@example.com"}
+            if gift() and STATE["gifts"] in ("ok", "low", "extend") and STATE["seen"] == "0":
+                info["backpack_new"] = int(STATE["left"])
+            return self.send_json(200, {"status": "success", "data": info})
+        if path == "/api/v1/user/invite/save":
+            if int(STATE["codes"]) >= 2 or STATE["single"] == "1":
+                return self.send_json(400, {"status": "fail", "message": "已达到创建数量上限（测试）"})
+            STATE["codes"] = str(int(STATE["codes"]) + 1)
+            return self.send_json(200, {"status": "success", "data": True})
+        if path == "/api/v1/user/invite/fetch":
+            count = 1 if STATE["single"] == "1" else int(STATE["codes"])
+            codes = [{"code": f"TestCd{i:02d}", "pv": i, "status": 0, "created_at": NOW} for i in range(1, count + 1)]
+            return self.send_json(200, {"status": "success", "data": {"codes": codes, "stat": [3, 12050, 990, 15, 9900]}})
+        if path == "/api/v1/user/comm/config":
+            return self.send_json(200, {"status": "success", "data": {
+                "invite_single_link": int(STATE["single"]), "commission_confirm_days": 3, "commission_distribution_enable": 0,
+                "commission_rules": {"zh": "测试规则第一行\n第二行", "en": "Test rules"}}})
+        if path == "/api/v1/fatbee/app-config":
+            rule = {} if STATE["show"] == "auto" else {"gifts": {"show": STATE["show"] == "on"}}
+            return self.send_json(200, {"data": {"features": rule, "texts": {}}, "platform": "android"})
         name = apk_name()
         if path == "/downloads/android-version.json":
             if not name:

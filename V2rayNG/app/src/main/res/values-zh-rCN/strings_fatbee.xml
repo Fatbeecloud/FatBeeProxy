@@ -437,4 +437,65 @@
     <string name="fatbee_ticket_need_subject">还没写标题。</string>
     <string name="fatbee_ticket_need_message">还没写遇到的问题。</string>
     <string name="fatbee_ticket_need_both">还没写标题和遇到的问题。</string>
+
+    <!-- 1.4.0：我的背包/返佣，上面流量重置卡。跟会员中心 myGift.* 同一套话；{ } 里是代号，面板 app-config 的 gifts.* 能改每一句 -->
+    <string name="fatbee_gifts_title">我的背包/返佣</string>
+    <string name="fatbee_gifts_desc">您的流量重置卡，还有邀请返利</string>
+    <string name="fatbee_gifts_empty">现在没有可用的流量重置卡</string>
+    <string name="fatbee_gifts_unseen">{n} 张卡还没看过</string>
+    <string name="fatbee_gifts_effect">使用后，本期已用流量马上清零。</string>
+    <string name="fatbee_gifts_effect_other">使用后，礼物马上发到您的账户。</string>
+    <string name="fatbee_gifts_extend">您的套餐已到期。使用后流量马上清零，套餐从今天起延长 {days} 天。</string>
+    <string name="fatbee_gifts_once">每人一次</string>
+    <string name="fatbee_gifts_many">共 {total} 张，还剩 {left} 张</string>
+    <string name="fatbee_gifts_terms">{times}，{date}前有效，请在套餐到期前使用。</string>
+    <string name="fatbee_gifts_terms_no_date">{times}，请在套餐到期前使用。</string>
+    <string name="fatbee_gifts_expired">您的套餐已到期，续费后才能使用这份礼物。</string>
+    <string name="fatbee_gifts_renew">先续费再使用</string>
+    <string name="fatbee_gifts_use">立即使用</string>
+    <string name="fatbee_gifts_low_title">现在用有点早</string>
+    <string name="fatbee_gifts_low_body">您现在只用了 {used}，建议等快用完时再用。</string>
+    <string name="fatbee_gifts_low_wait">先不用</string>
+    <string name="fatbee_gifts_low_continue">继续使用</string>
+    <string name="fatbee_gifts_confirm_title">确定现在使用吗？</string>
+    <string name="fatbee_gifts_confirm_reset">本期已用 {used}，使用后马上清零，不能撤回。到期日和流量重置日不变。</string>
+    <string name="fatbee_gifts_confirm_other">使用后马上生效，不能撤回。</string>
+    <string name="fatbee_gifts_confirm_extend">使用后流量马上清零，套餐从今天起延长 {days} 天，不能撤回。</string>
+    <string name="fatbee_gifts_confirm_left">使用前还剩 {before} 张，使用后还剩 {after} 张。</string>
+    <string name="fatbee_gifts_confirm">确认使用</string>
+    <string name="fatbee_gifts_cancel">先不用</string>
+    <string name="fatbee_gifts_done">使用成功，已用流量已清零</string>
+    <string name="fatbee_gifts_done_other">使用成功</string>
+    <string name="fatbee_gifts_done_extend">使用成功，流量已清零，套餐已延长 {days} 天</string>
+    <string name="fatbee_gifts_failed">这份礼物现在不能使用</string>
+    <string name="fatbee_gifts_changed">礼物的剩余张数刚刚变了（可能在别的设备上用过），这次没有使用。请看清后再点。</string>
+    <string name="fatbee_gifts_no_gain">现在使用不会多出可用流量，这次没有使用，礼物给您留着。</string>
+    <string name="fatbee_gifts_cycle">刚好到了流量的正常重置时间，已经按正常周期重置，礼物没有用掉。</string>
+    <string name="fatbee_gifts_error">没有使用成功，请稍后再试</string>
+    <string name="fatbee_gifts_load_failed">没有读到，请检查网络后再试</string>
+    <string name="fatbee_gifts_retry">重试</string>
+
+    <!-- 1.4.0：同一页下面的推荐码、邀请链接、返佣概况。面板 app-config 的 invite.* 能改每一句 -->
+    <string name="fatbee_referral_title">邀请返利</string>
+    <string name="fatbee_referral_subtitle">邀请朋友注册，朋友付款后你能拿到返利</string>
+    <string name="fatbee_referral_single_hint">这是你专属的推广链接，永久有效。别人通过它注册并付款，你就能拿到返利。</string>
+    <string name="fatbee_referral_code">推荐码</string>
+    <string name="fatbee_referral_link">邀请链接</string>
+    <string name="fatbee_referral_copy">复制</string>
+    <string name="fatbee_referral_copied">已复制</string>
+    <string name="fatbee_referral_generate">生成推荐码</string>
+    <string name="fatbee_referral_generated">已生成新的推荐码</string>
+    <string name="fatbee_referral_limit">现在不能再生成推荐码</string>
+    <string name="fatbee_referral_empty">还没有推荐码，点“生成推荐码”</string>
+    <string name="fatbee_referral_invited">已邀请</string>
+    <string name="fatbee_referral_people">{n} 人</string>
+    <string name="fatbee_referral_earned">累计返利</string>
+    <string name="fatbee_referral_pending">确认中</string>
+    <string name="fatbee_referral_pending_hint">订单完成 {days} 天后确认，确认后计入可用返利</string>
+    <string name="fatbee_referral_available">可用返利</string>
+    <string name="fatbee_referral_rate">返利比例</string>
+    <string name="fatbee_referral_levels">一级 / 二级 / 三级</string>
+    <string name="fatbee_referral_rules">返佣使用规则</string>
+    <string name="fatbee_referral_more">更多返佣操作请到官网会员中心</string>
+    <string name="fatbee_referral_failed">没有读到，请检查网络后再试</string>
 </resources>
