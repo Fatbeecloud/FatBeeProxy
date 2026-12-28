@@ -36,7 +36,6 @@
     <string name="fatbee_long_term">No expiry</string>
     <string name="fatbee_expired">Expired</string>
     <string name="fatbee_buy">Buy / Renew</string>
-    <string name="fatbee_invite">Invite code</string>
     <string name="fatbee_support">Support</string>
     <string name="fatbee_nodes_title">Choose a server</string>
     <string name="fatbee_refresh">Refresh</string>
@@ -91,16 +90,6 @@
     <string name="fatbee_update_checking">Checking…</string>
     <string name="fatbee_update_latest">You have the latest version (%1$s).</string>
     <string name="fatbee_update_failed">Couldn\'t check for updates. Please try again later.</string>
-    <string name="fatbee_invite_title">My invite code</string>
-    <string name="fatbee_invite_none">You don\'t have an unused invite code yet.</string>
-    <string name="fatbee_invite_generate">Generate invite code</string>
-    <string name="fatbee_invite_rules">You can generate one code per day and hold only one unused code at a time. Your friend enters the code when signing up, or simply opens the sign-up link.</string>
-    <string name="fatbee_invite_copy_code">Copy code</string>
-    <string name="fatbee_invite_copy_link">Copy link</string>
-    <string name="fatbee_invite_share">Share</string>
-    <string name="fatbee_invite_link_label">Sign-up link</string>
-    <string name="fatbee_invite_share_text">I use Fatbee VPN. Sign up with my invite code %1$s, or open: %2$s</string>
-    <string name="fatbee_copied">Copied</string>
     <string name="fatbee_attribution">Based on FatBeeProxy by FatBeeCloud</string>
     <string name="fatbee_original_project">FatBeeProxy (the original project)</string>
     <!-- 1.1 原生注册页 -->

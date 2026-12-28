@@ -17,6 +17,8 @@
   /_mode/redeem/ok | changed | no_gain | cycle | error | lost         点“确认使用”怎么回（lost = 用掉了但回 502）
   /_mode/left/2                                    还剩几张（顺便把“没看过”的数字放回来）
   /_mode/show/on | off | auto                      app-config 的 gifts.show
+  /_mode/invite/on | off | auto                    app-config 的 invite.show（首页的“邀请返利”按钮也跟着）
+  /_mode/backpack/on | off | auto                  “我的背包”总开关；auto = 旧面板，不说
   /_mode/codes/0 | 1 …                             有几个推荐码；满 2 个再生成就说到上限
   /_mode/single/0 | 1                              每人一个推广链接
   /_mode/sha/ok | bad | missing                    .sha256 正常 / 对不上 / 没有
@@ -35,7 +37,7 @@ FOLDER = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.getcwd()
 PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 8765
 BASE = f"http://10.0.2.2:{PORT}"
 STATE = {"notices": "ok", "sha": "ok", "slow": "0", "rev12": 1,
-         "gifts": "ok", "redeem": "ok", "left": "2", "seen": "0", "show": "auto", "codes": "0", "single": "0"}
+         "gifts": "ok", "redeem": "ok", "left": "2", "seen": "0", "show": "auto", "invite": "auto", "backpack": "auto", "codes": "0", "single": "0"}
 
 NOW = int(time.time())
 BODY_12 = """**本周末下单 8 折**，填促销码 `Fatbee20` 就行。
@@ -139,7 +141,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/v1/fatbee/gift-offer":
             if STATE["gifts"] in ("404", "500"):
                 return self.send(int(STATE["gifts"]), b'{"message":"test"}')
-            return self.send_json(200, {"data": gift()})
+            extra = {} if STATE["backpack"] == "auto" else {"backpack": STATE["backpack"] == "on"}
+            return self.send_json(200, {"data": gift(), **extra})
         if path == "/api/v1/user/info":
             info = {"email": "demo@example.com"}
             if gift() and STATE["gifts"] in ("ok", "low", "extend") and STATE["seen"] == "0":
@@ -159,7 +162,10 @@ class Handler(BaseHTTPRequestHandler):
                 "invite_single_link": int(STATE["single"]), "commission_confirm_days": 3, "commission_distribution_enable": 0,
                 "commission_rules": {"zh": "测试规则第一行\n第二行", "en": "Test rules"}}})
         if path == "/api/v1/fatbee/app-config":
-            rule = {} if STATE["show"] == "auto" else {"gifts": {"show": STATE["show"] == "on"}}
+            rule = {}
+            for code, field, key in (("gifts", "show", "show"), ("gifts", "backpack", "backpack"), ("invite", "show", "invite")):
+                if STATE[key] != "auto":
+                    rule.setdefault(code, {})[field] = STATE[key] == "on"
             return self.send_json(200, {"data": {"features": rule, "texts": {}}, "platform": "android"})
         name = apk_name()
         if path == "/downloads/android-version.json":

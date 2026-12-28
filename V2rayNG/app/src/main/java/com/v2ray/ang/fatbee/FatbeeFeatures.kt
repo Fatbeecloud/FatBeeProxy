@@ -46,12 +46,12 @@ enum class Feature(val code: String) {
     DATA_PACKS("data_packs"),
     /** “我的背包/返佣”上面的流量重置卡 */
     GIFTS("gifts"),
-    /** “我的背包/返佣”下面的推荐码和返佣概况。两块都关掉，入口就没有了，见 [FatbeeGifts.entryShown] */
+    /** “我的背包/返佣”下面的推荐码和返佣概况，首页的“邀请返利”按钮也跟着它。两块都没有，入口就没有了，见 [FatbeeGifts.entryShown] */
     INVITE("invite"),
 }
 
-/** 一个功能的后台设置；null = 后台没写，按 App 内置的来 */
-data class FeatureRule(val show: Boolean? = null, val default: Boolean? = null)
+/** 一个功能的后台设置；null = 后台没写，按 App 内置的来。backpack 只有 gifts 有：“我的背包”总开关开着没有 */
+data class FeatureRule(val show: Boolean? = null, val default: Boolean? = null, val backpack: Boolean? = null)
 
 /** 面板给的一段文字，三种语言分开写；空的 = 用 App 内置的字 */
 data class PanelText(val zh: String = "", val zhHant: String = "", val en: String = "") {
@@ -230,7 +230,7 @@ object FatbeeFeatures {
             ?.takeIf { it.isJsonObject }?.asJsonObject ?: return null
         val features = data.objectOrEmpty("features").entrySet().mapNotNull { (code, v) ->
             val o = v.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
-            code to FeatureRule(show = bool(o.get("show")), default = bool(o.get("default")))
+            code to FeatureRule(show = bool(o.get("show")), default = bool(o.get("default")), backpack = bool(o.get("backpack")))
         }.toMap()
         val texts = data.objectOrEmpty("texts").entrySet().mapNotNull { (key, v) ->
             val o = v.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
@@ -246,7 +246,7 @@ object FatbeeFeatures {
         get(key)?.takeIf { it.isJsonObject }?.asJsonObject ?: JsonObject()
 
     /** true/false、1/0、"1"/"0"、"true"/"false" 都认；别的当没写 */
-    private fun bool(e: JsonElement?): Boolean? {
+    internal fun bool(e: JsonElement?): Boolean? {
         val p = e?.takeIf { it.isJsonPrimitive }?.asJsonPrimitive ?: return null
         return when {
             p.isBoolean -> p.asBoolean

@@ -11,15 +11,11 @@
 package com.v2ray.ang.fatbee.ui
 
 import androidx.activity.compose.BackHandler
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import android.webkit.WebView
 import com.v2ray.ang.fatbee.BuyActivity
-import com.v2ray.ang.fatbee.XboardApi
-import com.v2ray.ang.fatbee.XboardException
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -36,6 +32,8 @@ import com.v2ray.ang.fatbee.GiftText
 import com.v2ray.ang.fatbee.GiftsActivity
 import com.v2ray.ang.fatbee.giftText
 import com.v2ray.ang.fatbee.giftsTitle
+import com.v2ray.ang.fatbee.ReferralText
+import com.v2ray.ang.fatbee.referralText
 import com.v2ray.ang.fatbee.FatbeeLang
 import com.v2ray.ang.fatbee.FatbeeLineGroups
 import com.v2ray.ang.fatbee.FatbeeLines
@@ -227,7 +225,8 @@ internal fun FatbeeMainContent(
     val giftUnseen by FatbeeGifts.unseen.collectAsState()
     val featureConfig by FatbeeFeatures.config.collectAsState()
     val giftsShown = FatbeeGifts.entryShown(featureConfig, giftState)
-    val giftsNew = if (FatbeeGifts.cardsShown(featureConfig, giftState)) giftUnseen else 0
+    val giftCards = FatbeeGifts.cardsShown(featureConfig, giftState)
+    val giftsNew = if (giftCards) giftUnseen else 0
     val updater by com.v2ray.ang.fatbee.FatbeeUpdater.state.collectAsState()
     var noticeDialog by remember { mutableStateOf<Notice?>(null) }
     var noticeList by remember { mutableStateOf(false) }
@@ -468,7 +467,7 @@ internal fun FatbeeMainContent(
 
                 FbTab.Me -> MeTab(
                     info = info, isRunning = uiState.isRunning, update = update, unreadTickets = unreadTickets.isNotEmpty(),
-                    noticesUnseen = noticesUnseen, giftsShown = giftsShown, giftsNew = giftsNew,
+                    noticesUnseen = noticesUnseen, giftsShown = giftsShown, giftCards = giftCards, giftsNew = giftsNew,
                     onUpdate = { updateDialog = it }, onOpen = onOpen, onLogout = onLogout,
                 )
             }
@@ -491,12 +490,12 @@ internal fun FatbeeMainContent(
                 ) { Text(stringResource(R.string.fatbee_no_service_ok), fontWeight = FontWeight.Bold) }
             },
             // 手里有现在就能用的流量重置卡：这个弹窗每换一页都会弹，得留一条路过去用
-            dismissButton = if (FatbeeGifts.cardsShown(featureConfig, giftState) && (giftState as? FatbeeGifts.State.On)?.card?.usable == true) {
+            dismissButton = if (giftCards && (giftState as? FatbeeGifts.State.On)?.card?.usable == true) {
                 {
                     TextButton(onClick = {
                         noService = false
                         GiftsActivity.open(context)
-                    }) { Text(giftsTitle(context, featureConfig)) }
+                    }) { Text(giftsTitle(context, featureConfig, giftCards)) }
                 }
             } else null,
         )
@@ -545,8 +544,7 @@ private fun HomeTab(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var showInvite by remember { mutableStateOf(false) }
-    if (showInvite) InviteDialog(onDismiss = { showInvite = false })
+    val features by FatbeeFeatures.config.collectAsState()
 
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(isRunning) {
@@ -703,8 +701,11 @@ private fun HomeTab(
             QuickButton(stringResource(R.string.fatbee_buy), "🛒", highlight = true, modifier = Modifier.weight(1f)) {
                 BuyActivity.open(context)
             }
-            QuickButton(stringResource(R.string.fatbee_invite), "🎟️", modifier = Modifier.weight(1f)) {
-                showInvite = true
+            // 推荐码、邀请链接都在“我的背包/返佣”那一页；后台把返佣关掉，按钮也收起
+            if (features.show(Feature.INVITE)) {
+                QuickButton(referralText(context, features, ReferralText.TITLE), "🎟️", modifier = Modifier.weight(1f)) {
+                    GiftsActivity.open(context)
+                }
             }
         }
 
@@ -720,108 +721,6 @@ private fun HomeTab(
                 )
             }
         }
-    }
-}
-
-/** 生成邀请码：跟网站“我的邀请”用同一个接口，每人每天 1 个、同时 1 个未使用的限制由面板统一检查 */
-@Composable
-private fun InviteDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var loading by remember { mutableStateOf(true) }
-    var code by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val networkError = stringResource(R.string.fatbee_error_network)
-
-    fun run(generate: Boolean) {
-        val auth = FatbeeSession.authData ?: return
-        loading = true
-        error = null
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    if (generate) XboardApi.generateInviteCode(auth)
-                    XboardApi.fetchInviteCodes(auth).firstOrNull()
-                }
-            }
-            result.onSuccess { code = it }.onFailure { e ->
-                error = (e as? XboardException)?.message ?: networkError
-            }
-            loading = false
-        }
-    }
-    LaunchedEffect(Unit) { run(generate = false) }
-
-    fun copy(text: String) {
-        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.app_name), text))
-        context.toast(R.string.fatbee_copied)
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.fatbee_invite_title), fontWeight = FontWeight.Bold) },
-        text = {
-            Column {
-                val c = code
-                when {
-                    loading -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Honey)
-                    }
-                    c != null -> {
-                        Text(
-                            c, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp,
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(HoneyPale)
-                                .padding(vertical = 12.dp),
-                            textAlign = TextAlign.Center, color = Ink,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Label(stringResource(R.string.fatbee_invite_link_label))
-                        Text(XboardApi.inviteLink(c), fontSize = 12.sp)
-                        Spacer(Modifier.height(10.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            SmallAction(stringResource(R.string.fatbee_invite_copy_code), Modifier.weight(1f)) { copy(c) }
-                            SmallAction(stringResource(R.string.fatbee_invite_copy_link), Modifier.weight(1f)) { copy(XboardApi.inviteLink(c)) }
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        SmallAction(stringResource(R.string.fatbee_invite_share), Modifier.fillMaxWidth(), highlight = true) {
-                            val text = context.getString(R.string.fatbee_invite_share_text, c, XboardApi.inviteLink(c))
-                            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-                            context.startActivity(Intent.createChooser(send, null))
-                        }
-                    }
-                    else -> {
-                        Text(stringResource(R.string.fatbee_invite_none), fontSize = 14.sp)
-                        Spacer(Modifier.height(10.dp))
-                        SmallAction(stringResource(R.string.fatbee_invite_generate), Modifier.fillMaxWidth(), highlight = true) { run(generate = true) }
-                    }
-                }
-                error?.let {
-                    Spacer(Modifier.height(10.dp))
-                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
-                }
-                Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.fatbee_invite_rules), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.fatbee_close), color = MaterialTheme.colorScheme.onSurface) }
-        },
-    )
-}
-
-@Composable
-private fun SmallAction(text: String, modifier: Modifier = Modifier, highlight: Boolean = false, onClick: () -> Unit) {
-    Surface(
-        modifier = modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        color = if (highlight) Honey else MaterialTheme.colorScheme.surfaceVariant,
-    ) {
-        Text(
-            text, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-            color = if (highlight) Ink else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
-        )
     }
 }
 
@@ -1571,6 +1470,7 @@ private fun MeTab(
     unreadTickets: Boolean,
     noticesUnseen: Boolean,
     giftsShown: Boolean,
+    giftCards: Boolean,
     giftsNew: Int,
     onUpdate: (AppVersion) -> Unit,
     onOpen: (FbScreen) -> Unit,
@@ -1632,7 +1532,7 @@ private fun MeTab(
             // 我的背包/返佣（站长 12-27 要的，名字跟会员中心菜单一样）：流量重置卡和推荐码；没看过的出红色数字
             if (giftsShown) {
                 MeLine(
-                    "🎒 " + giftsTitle(context, features), "›",
+                    "🎒 " + giftsTitle(context, features, giftCards), "›",
                     subtitle = if (giftsNew > 0) giftText(context, features, GiftText.UNSEEN, mapOf("n" to giftsNew.toString())) else null,
                     dot = giftsNew > 0, count = giftsNew,
                 ) { GiftsActivity.open(context) }

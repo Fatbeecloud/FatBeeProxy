@@ -107,9 +107,9 @@ internal enum class GiftText(val part: String, val builtIn: Int) {
     RETRY("retry", R.string.fatbee_gifts_retry),
 }
 
-/** 入口和页面叫什么：重置卡那块在，叫“我的背包/返佣”；后台把它关了，只剩返佣，就叫“邀请返利”，跟网页一样 */
-internal fun giftsTitle(context: Context, config: AppFeatureConfig): String =
-    if (config.show(Feature.GIFTS)) giftText(context, config, GiftText.TITLE) else referralText(context, config, ReferralText.TITLE)
+/** 入口和页面叫什么：重置卡那块在（[cards]），叫“我的背包/返佣”；只剩返佣，就叫“邀请返利”，跟网页一样 */
+internal fun giftsTitle(context: Context, config: AppFeatureConfig, cards: Boolean): String =
+    if (cards) giftText(context, config, GiftText.TITLE) else referralText(context, config, ReferralText.TITLE)
 
 /** 弹窗和提示不在 Composable 里拼字，所以直接拿 context */
 internal fun giftText(context: Context, config: AppFeatureConfig, text: GiftText, values: Map<String, String> = emptyMap()): String =
@@ -145,6 +145,7 @@ private fun GiftsScreen(onBack: () -> Unit) {
     LaunchedEffect(Unit) { load() }
 
     val card = (state as? FatbeeGifts.State.On)?.card
+    val cards = FatbeeGifts.blockShown(config, state, waiting = loading || failed)
     // 会员真的看到这张卡了，才告诉面板“看过了”
     LaunchedEffect(card?.id, card?.left, card?.usable, unseen, loading, failed) {
         if (card != null && !loading && !failed && config.show(Feature.GIFTS) && FatbeeGifts.shouldMarkSeen(card, unseen)) {
@@ -213,8 +214,8 @@ private fun GiftsScreen(onBack: () -> Unit) {
         }
     }
 
-    FeaturePage(giftsTitle(context, config), onBack = onBack) {
-        if (config.show(Feature.GIFTS)) {
+    FeaturePage(giftsTitle(context, config, cards), onBack = onBack) {
+        if (cards) {
             Text(
                 say(GiftText.DESC), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),

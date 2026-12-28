@@ -35,7 +35,6 @@
     <string name="fatbee_long_term">長期有效</string>
     <string name="fatbee_expired">已到期</string>
     <string name="fatbee_buy">購買/續費</string>
-    <string name="fatbee_invite">產生邀請碼</string>
     <string name="fatbee_support">聯絡客服</string>
     <string name="fatbee_nodes_title">選擇節點</string>
     <string name="fatbee_refresh">重新整理</string>
@@ -90,16 +89,6 @@
     <string name="fatbee_update_checking">檢查中…</string>
     <string name="fatbee_update_latest">已經是最新版本（%1$s）。</string>
     <string name="fatbee_update_failed">暫時檢查不了，請稍後再試。</string>
-    <string name="fatbee_invite_title">我的邀請碼</string>
-    <string name="fatbee_invite_none">你還沒有可用的邀請碼。</string>
-    <string name="fatbee_invite_generate">產生邀請碼</string>
-    <string name="fatbee_invite_rules">每人每天可以產生 1 個，同時只能有 1 個沒用掉的邀請碼，用掉後才能產生新的。朋友註冊時填寫這個邀請碼，或者直接開啟註冊連結。</string>
-    <string name="fatbee_invite_copy_code">複製邀請碼</string>
-    <string name="fatbee_invite_copy_link">複製註冊連結</string>
-    <string name="fatbee_invite_share">分享</string>
-    <string name="fatbee_invite_link_label">註冊連結</string>
-    <string name="fatbee_invite_share_text">我在用胖蜂VPN，註冊時填寫邀請碼 %1$s，或者直接開啟：%2$s</string>
-    <string name="fatbee_copied">已複製</string>
     <string name="fatbee_attribution">基於 FatBeeCloud 開發的 FatBeeProxy</string>
     <string name="fatbee_original_project">FatBeeProxy 原版專案</string>
     <!-- 1.1 原生註冊頁 -->

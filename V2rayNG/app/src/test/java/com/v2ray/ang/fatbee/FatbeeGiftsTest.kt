@@ -78,8 +78,38 @@ class FatbeeGiftsTest {
         assertFalse(FatbeeGifts.cardsShown(config(false, null), State.On(card)))
         assertTrue(FatbeeGifts.entryShown(config(null, false), none))
         assertFalse(FatbeeGifts.entryShown(config(false, false), State.On(card)))
-        assertFalse(FatbeeGifts.entryShown(AppFeatureConfig(), State.Off), "旧面板没有这个功能")
+        assertTrue(FatbeeGifts.entryShown(AppFeatureConfig(), State.Off), "旧面板没有重置卡，推荐码照样有")
+        assertFalse(FatbeeGifts.entryShown(config(true, false), State.Off), "只剩重置卡时，要真的读到了才有入口")
         assertFalse(FatbeeGifts.cardsShown(config(true, true), State.Off))
+    }
+
+    /** “我的背包”关着、手里又没有卡：不显示空的卡块（Mac、iPhone、Windows 也这样）；有卡一定显示 */
+    @Test
+    fun backpackOffHidesOnlyTheEmptyCard() {
+        val nobody = AppFeatureConfig()
+        fun config(backpack: Boolean?, invite: Boolean = true) =
+            AppFeatureConfig(mapOf("gifts" to FeatureRule(backpack = backpack), "invite" to FeatureRule(show = invite)))
+        assertTrue(FatbeeGifts.cardsShown(nobody, State.On(null)), "旧一点的面板不说：照旧显示")
+        assertTrue(FatbeeGifts.cardsShown(nobody, State.On(null, true)))
+        assertFalse(FatbeeGifts.cardsShown(nobody, State.On(null, false)))
+        assertTrue(FatbeeGifts.cardsShown(nobody, State.On(card, false)))
+        assertFalse(FatbeeGifts.cardsShown(config(false), State.On(null)), "gift-offer 没说，听 app-config 的")
+        assertTrue(FatbeeGifts.cardsShown(config(false), State.On(null, true)), "两边不一样，听跟卡一起读到的")
+        assertFalse(FatbeeGifts.entryShown(config(false, invite = false), State.On(null, false)), "两块都没有：入口也没有")
+        assertTrue(FatbeeGifts.entryShown(config(false, invite = false), State.On(card, false)))
+        // 第一次打开还没读到：先留着位置，除非已经知道背包关着
+        assertTrue(FatbeeGifts.blockShown(nobody, State.Off, waiting = true))
+        assertFalse(FatbeeGifts.blockShown(nobody, State.Off, waiting = false))
+        assertFalse(FatbeeGifts.blockShown(config(false), State.Off, waiting = true))
+    }
+
+    @Test
+    fun readsBackpackSwitch() {
+        assertEquals(State.On(null, false), FatbeeGifts.parse("""{"data":null,"backpack":false}"""))
+        assertEquals(State.On(null, true), FatbeeGifts.parse("""{"data":null,"backpack":true}"""))
+        assertEquals(State.On(card, false), FatbeeGifts.parse(sample.dropLast(1) + ""","backpack":false}"""))
+        val config = FatbeeFeatures.parse("""{"data":{"features":{"gifts":{"show":true,"backpack":false}},"texts":{}}}""")!!
+        assertEquals(FeatureRule(show = true, backpack = false), config.features["gifts"])
     }
 
     @Test

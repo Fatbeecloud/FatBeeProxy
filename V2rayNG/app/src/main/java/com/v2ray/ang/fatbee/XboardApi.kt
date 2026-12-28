@@ -437,38 +437,7 @@ object XboardApi {
         return execute(request, ::parseAppVersion)
     }
 
-    /**
-     * 这个账号目前没用掉的邀请码（Xboard 原版 /user/invite/fetch，只返回未使用的）。
-     * 跟网站“我的邀请”是同一个接口。
-     */
-    @Throws(IOException::class)
-    fun fetchInviteCodes(authData: String): List<String> {
-        val request = Request.Builder()
-            .url("${FatbeeConfig.PANEL_URL}/api/v1/user/invite/fetch")
-            .get()
-            .header("Accept", "application/json")
-            .header("Content-Language", language())
-            .header("Authorization", authData)
-            .build()
-        return execute(request, ::parseInviteCodes)
-    }
-
-    /**
-     * 生成邀请码（Xboard 原版 /user/invite/save）。
-     * 面板可以在生成时加限制（例如每人每天 1 个），超出时抛出带面板提示的 XboardException。
-     */
-    @Throws(IOException::class)
-    fun generateInviteCode(authData: String) {
-        val request = Request.Builder()
-            .url("${FatbeeConfig.PANEL_URL}/api/v1/user/invite/save")
-            .get()
-            .header("Accept", "application/json")
-            .header("Content-Language", language())
-            .header("Authorization", authData)
-            .build()
-        execute(request) { }
-    }
-
+    /** /user/invite/fetch 里还没用掉的推荐码 */
     internal fun parseInviteCodes(text: String): List<String> {
         val codes = dataObject(text).get("codes")?.takeIf { it.isJsonArray }?.asJsonArray ?: return emptyList()
         return codes.mapNotNull { el ->

@@ -62,15 +62,15 @@ data class GiftCard(
  * - POST /fatbee/gift-offer/redeem   用一张。left 是会员点的时候页面上写的“还剩几张”，对不上面板就不扣
  * - POST /fatbee/gift-offer/seen     看过了，数字消失（换设备、在网页上也不再出现）
  * - GET  /user/info 的 backpack_new  没看过的有几张；“我的背包”关着时面板不给，就没有数字
- * 旧面板没有这些接口（404）、没登录：入口不显示。断网、5xx：保留上次读到的，不提示。
+ * 旧面板没有这些接口（404）、没登录：没有重置卡这一块。断网、5xx：保留上次读到的，不提示。
  */
 object FatbeeGifts {
 
     sealed interface State {
         /** 还没读到，或者面板没有这个功能 */
         data object Off : State
-        /** 读到了；card = null 是现在没有卡 */
-        data class On(val card: GiftCard?) : State
+        /** 读到了；card = null 是现在没有卡；backpack = “我的背包”总开关，旧一点的面板不说是 null */
+        data class On(val card: GiftCard?, val backpack: Boolean? = null) : State
     }
 
     /** 点“立即使用”、重新读过一遍之后该做什么 */
@@ -200,12 +200,23 @@ object FatbeeGifts {
 
     // ---------- 规则（单独拿出来，方便单元测试） ----------
 
-    /** 重置卡那一块要不要显示：面板没有这个功能、后台关掉了就不显示 */
-    internal fun cardsShown(config: AppFeatureConfig, state: State): Boolean = state is State.On && config.show(Feature.GIFTS)
+    /**
+     * 重置卡那一块要不要显示（四个 App 同一套规矩）：面板没有这个功能、后台关掉了就不显示。
+     * 有卡就要；没有卡时跟着“我的背包”总开关：开着写“没有卡”，关着跟网页一样什么都没有。
+     */
+    internal fun cardsShown(config: AppFeatureConfig, state: State): Boolean = config.show(Feature.GIFTS) && when (state) {
+        State.Off -> false
+        is State.On -> state.card != null || (state.backpack ?: backpackOn(config)) != false
+    }
 
-    /** “我的”里要不要这一行：旧面板没有；重置卡和返佣两块都关掉了也没有。没有卡照样有入口（里面还有推荐码） */
-    internal fun entryShown(config: AppFeatureConfig, state: State): Boolean =
-        state is State.On && (config.show(Feature.GIFTS) || config.show(Feature.INVITE))
+    /** 页面上那一块：第一次还在读、没读到的时候先留着位置（转圈、重试）；已经知道背包关着就不留 */
+    internal fun blockShown(config: AppFeatureConfig, state: State, waiting: Boolean): Boolean =
+        cardsShown(config, state) || (state == State.Off && waiting && config.show(Feature.GIFTS) && backpackOn(config) != false)
+
+    /** “我的”里要不要这一行：返佣、重置卡有一块就有 */
+    internal fun entryShown(config: AppFeatureConfig, state: State): Boolean = config.show(Feature.INVITE) || cardsShown(config, state)
+
+    private fun backpackOn(config: AppFeatureConfig): Boolean? = config.features[Feature.GIFTS.code]?.backpack
 
     /** 重新读过之后，跟会员点的时候看到的 [seen] 比一比。张数变了就停下来，免得把最后一张也用掉 */
     internal fun nextStep(seen: GiftCard, fresh: GiftCard?): Step = when {
@@ -246,12 +257,14 @@ object FatbeeGifts {
 
     /** {"data":null} = 现在没有卡；看不懂的抛 XboardException，当这次没读到 */
     internal fun parse(text: String): State {
-        val data = root(text).get("data") ?: throw XboardException("Bad response")
-        if (data.isJsonNull) return State.On(null)
+        val root = root(text)
+        val data = root.get("data") ?: throw XboardException("Bad response")
+        val backpack = FatbeeFeatures.bool(root.get("backpack"))
+        if (data.isJsonNull) return State.On(null, backpack)
         val o = data.takeIf { it.isJsonObject }?.asJsonObject ?: throw XboardException("Bad response")
         val id = o.long("id")?.takeIf { it > 0 } ?: throw XboardException("Bad response")
         val left = o.long("left")?.toInt() ?: throw XboardException("Bad response")
-        if (left <= 0) return State.On(null)
+        if (left <= 0) return State.On(null, backpack)
         return State.On(
             GiftCard(
                 id = id,
@@ -266,7 +279,8 @@ object FatbeeGifts {
                 wait = o.str("wait")?.trim()?.takeIf { it.isNotEmpty() },
                 low = o.flag("low"),
                 extendDays = (o.long("extend_days")?.toInt() ?: 0).coerceAtLeast(0),
-            )
+            ),
+            backpack,
         )
     }
 
