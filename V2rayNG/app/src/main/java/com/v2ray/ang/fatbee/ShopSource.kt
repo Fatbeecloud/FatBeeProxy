@@ -20,10 +20,13 @@ interface ShopSource {
     fun summary(): ShopSummary
     fun plans(): List<ShopPlan>
     fun layout(): BuyLayout?
+    /** 不过期流量包、自己选多少 G 的几栏；没有在卖、面板太旧都是空的 */
+    fun dataPacks(): List<DataPack> = emptyList()
+    fun customPacks(): List<CustomPack> = emptyList()
     /** 当前账号：套餐、到期、流量补充包（顺便刷新首页显示的信息） */
     fun account(): SubscribeInfo?
-    fun quote(planId: Int, period: String, currency: String, promo: String, pack: String? = null, units: Int = 1): Quote
-    fun order(q: Quote, clientToken: String, pack: String? = null, units: Int = 1): PlacedOrder
+    fun quote(planId: Int, period: String, currency: String, promo: String, pack: String? = null, units: Int = 1, customGb: Int? = null): Quote
+    fun order(q: Quote, clientToken: String, pack: String? = null, units: Int = 1, planId: Int = q.planId, customGb: Int? = null): PlacedOrder
     fun paymentMethods(): List<PayMethod>
     fun checkout(tradeNo: String, methodId: Int): PayStep
     fun check(tradeNo: String): Int?
@@ -39,6 +42,8 @@ object RealShop : ShopSource {
     override fun summary() = FatbeeShop.summary()
     override fun plans() = FatbeeShop.plans()
     override fun layout() = FatbeeShop.layout()
+    override fun dataPacks() = FatbeeShop.dataPacks()
+    override fun customPacks() = FatbeeShop.customPacks()
     override fun account(): SubscribeInfo? {
         val auth = FatbeeSession.authData ?: throw XboardException("Not signed in", 403)
         return try {
@@ -48,9 +53,10 @@ object RealShop : ShopSource {
             FatbeeSession.lastInfo()
         }
     }
-    override fun quote(planId: Int, period: String, currency: String, promo: String, pack: String?, units: Int) =
-        FatbeeShop.quote(planId, period, currency, promo, pack, units)
-    override fun order(q: Quote, clientToken: String, pack: String?, units: Int) = FatbeeShop.order(q, clientToken, pack, units)
+    override fun quote(planId: Int, period: String, currency: String, promo: String, pack: String?, units: Int, customGb: Int?) =
+        FatbeeShop.quote(planId, period, currency, promo, pack, units, customGb)
+    override fun order(q: Quote, clientToken: String, pack: String?, units: Int, planId: Int, customGb: Int?) =
+        FatbeeShop.order(q, clientToken, pack, units, planId, customGb)
     override fun paymentMethods() = FatbeeShop.paymentMethods()
     override fun checkout(tradeNo: String, methodId: Int) = FatbeeShop.checkout(tradeNo, methodId)
     override fun check(tradeNo: String) = FatbeeShop.check(tradeNo)
@@ -77,9 +83,10 @@ object ShopLogic {
     /** 面板的付款方式里只留易支付的（payment 里带 epay，不分大小写） */
     fun epayOnly(methods: List<PayMethod>): List<PayMethod> = methods.filter { it.payment.contains("epay", ignoreCase = true) }
 
-    /** 能显示的币种：只有人民币，而且后台开了、有套餐定了价、有易支付可用（App 不用余额付） */
-    fun currencies(s: ShopSummary, cnyMethods: List<PayMethod>): List<String> {
-        val ok = "CNY" in s.currencies && s.prices.values.any { (it["CNY"]?.values?.any { v -> v > 0 }) == true } && epayOnly(cnyMethods).isNotEmpty()
+    /** 能显示的币种：只有人民币，而且后台开了、有套餐定了价（或有流量包在卖）、有易支付可用（App 不用余额付） */
+    fun currencies(s: ShopSummary, cnyMethods: List<PayMethod>, hasPacks: Boolean = false): List<String> {
+        val priced = hasPacks || s.prices.values.any { (it["CNY"]?.values?.any { v -> v > 0 }) == true }
+        val ok = "CNY" in s.currencies && priced && epayOnly(cnyMethods).isNotEmpty()
         return if (ok) listOf("CNY") else emptyList()
     }
 

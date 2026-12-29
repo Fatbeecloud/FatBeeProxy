@@ -63,7 +63,7 @@ object DemoShop : ShopSource {
         addon = AddonPack(300, 20, 10, allowCoupon = true, allowBalance = true, foreignCents = mapOf("CAD" to 119L)),
     )
 
-    override fun quote(planId: Int, period: String, currency: String, promo: String, pack: String?, units: Int): Quote {
+    override fun quote(planId: Int, period: String, currency: String, promo: String, pack: String?, units: Int, customGb: Int?): Quote {
         val price = if (pack == "addon") 119L * units
         else (if (currency == "CNY") cny else cad)[planId]!![keys.indexOf(period)]
         val ok = promo == "FATBEE10"
@@ -82,7 +82,7 @@ object DemoShop : ShopSource {
         )
     }
 
-    override fun order(q: Quote, clientToken: String, pack: String?, units: Int) =
+    override fun order(q: Quote, clientToken: String, pack: String?, units: Int, planId: Int, customGb: Int?) =
         PlacedOrder("2026120912345678", q.currency, OrderStatus.PENDING, false, q.payable, q.currency == "CNY", q.currency != "CNY")
 
     override fun paymentMethods() = listOf(PayMethod(1, "支付宝", "EPay", 0, 0.0), PayMethod(2, "微信", "EPay", 0, 2.0))
@@ -94,5 +94,35 @@ object DemoShop : ShopSource {
     override fun cancel(tradeNo: String) {}
     override fun orderCnyAddon(planId: Int, units: Int, coupon: String) = "2026120912345679"
     override fun orderTotal(tradeNo: String) = 300L
+    override fun afterPaid() {}
+}
+
+/**
+ * 只在调试版里：从电脑上的假面板（fatbee-release/mock-shop.py）读购买页，请求和回答的样子跟真面板一样，
+ * 用的也是正式版那套解析和下单内容，好真点一遍“按流量”。不登录、不下真单。
+ */
+class MockShop(private val panel: String) : ShopSource {
+    private fun request(path: String) = okhttp3.Request.Builder().url("$panel$path").header("Content-Language", XboardApi.language())
+    private fun <T> get(path: String, parse: (String) -> T): T = XboardApi.execute(request(path).build(), parse)
+    private fun <T> post(path: String, body: com.google.gson.JsonObject, parse: (String) -> T): T =
+        XboardApi.execute(request(path).post(okhttp3.RequestBody.create(null, body.toString())).build(), parse)
+
+    override fun summary() = get("/api/v1/fatbee/wallet/summary", FatbeeShop::parseSummary)
+    override fun plans() = get("/api/v1/user/plan/fetch", FatbeeShop::parsePlans)
+    override fun layout() = runCatching { get("/api/v1/fatbee/wallet/buy-page", FatbeeShop::parseLayout) }.getOrNull()
+    override fun dataPacks() = runCatching { get("/api/v1/fatbee/wallet/data-packs", FatbeeShop::parseDataPacks) }.getOrDefault(emptyList())
+    override fun customPacks() = runCatching { get("/api/v1/fatbee/wallet/custom-packs", FatbeeShop::parseCustomPacks) }.getOrDefault(emptyList())
+    override fun account() = DemoShop.account().copy(planName = "至尊专线顶级优化-100G/月", planId = 3)
+    override fun quote(planId: Int, period: String, currency: String, promo: String, pack: String?, units: Int, customGb: Int?) =
+        post("/api/v1/fatbee/wallet/quote", FatbeeShop.quoteBody(planId, period, currency, promo, pack, units, customGb), FatbeeShop::parseQuote)
+    override fun order(q: Quote, clientToken: String, pack: String?, units: Int, planId: Int, customGb: Int?) =
+        post("/api/v1/fatbee/wallet/order", FatbeeShop.orderBody(q, clientToken, pack, units, planId, customGb), FatbeeShop::parsePlaced)
+    override fun paymentMethods() = get("/api/v1/user/order/getPaymentMethod", FatbeeShop::parseMethods)
+    override fun checkout(tradeNo: String, methodId: Int) = DemoShop.checkout(tradeNo, methodId)
+    override fun check(tradeNo: String) = DemoShop.check(tradeNo)
+    override fun orders() = emptyList<ShopOrder>()
+    override fun cancel(tradeNo: String) {}
+    override fun orderCnyAddon(planId: Int, units: Int, coupon: String) = DemoShop.orderCnyAddon(planId, units, coupon)
+    override fun orderTotal(tradeNo: String) = DemoShop.orderTotal(tradeNo)
     override fun afterPaid() {}
 }

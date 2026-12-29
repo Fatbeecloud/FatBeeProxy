@@ -1,0 +1,23 @@
+{
+  "说明": "付款方式的单笔上限和满额免手续费：服务器（App\\Support\\PaymentRules）和会员页（fatbee-ui/src/utils/pay-rules.ts）用同一批例子。金额都是分，base 是加手续费之前的应付",
+  "methods": {
+    "alipay": { "handling_fee_fixed": null, "handling_fee_percent": null, "max_amount": 50000, "fee_free_from": null },
+    "wechat": { "handling_fee_fixed": null, "handling_fee_percent": "2.00", "max_amount": null, "fee_free_from": 50000 },
+    "both": { "handling_fee_fixed": 100, "handling_fee_percent": "1.50", "max_amount": 100000, "fee_free_from": 50000 },
+    "plain": { "handling_fee_fixed": null, "handling_fee_percent": "2.00", "max_amount": null, "fee_free_from": null }
+  },
+  "cases": [
+    { "method": "alipay", "base": 49999, "refused": false, "fee": 0 },
+    { "method": "alipay", "base": 50000, "refused": true, "fee": 0 },
+    { "method": "alipay", "base": 50001, "refused": true, "fee": 0 },
+    { "method": "wechat", "base": 100, "refused": false, "fee": 2 },
+    { "method": "wechat", "base": 49100, "refused": false, "fee": 982 },
+    { "method": "wechat", "base": 49999, "refused": false, "fee": 1000 },
+    { "method": "wechat", "base": 50000, "refused": false, "fee": 0 },
+    { "method": "wechat", "base": 50001, "refused": false, "fee": 0 },
+    { "method": "both", "base": 49999, "refused": false, "fee": 850 },
+    { "method": "both", "base": 50000, "refused": false, "fee": 0 },
+    { "method": "both", "base": 100000, "refused": true, "fee": 0 },
+    { "method": "plain", "base": 50000, "refused": false, "fee": 1000 }
+  ]
+}
