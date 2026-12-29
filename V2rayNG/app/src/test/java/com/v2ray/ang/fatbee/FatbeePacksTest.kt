@@ -114,7 +114,7 @@ class FatbeePacksTest {
 
     @Test
     fun wordsSayFiveYearsNeverForever() {
-        assertTrue(layout.packSays!!.first.contains("至少五年不过期") && layout.packSays!!.first.contains("用完再买"))
+        assertTrue(layout.packSays!!.first.contains("至少五年不过期") && layout.packSays.first.contains("用完再买"))
         assertEquals("", layout.packSays.only(true), "英文没写就用 App 自带的，不冒中文")
         assertEquals("至少五年不过期", layout.texts["buy.list.never"]!!.of(FatbeeLang.Lang.ZH_CN))
         assertEquals("至少五年不過期", layout.texts["buy.list.never"]!!.of(FatbeeLang.Lang.ZH_TW))

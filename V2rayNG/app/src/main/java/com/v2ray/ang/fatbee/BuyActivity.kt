@@ -1054,13 +1054,14 @@ private fun CustomCard(
                     isError = input.error != null,
                     shape = RoundedCornerShape(12.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.padding(horizontal = 10.dp).width(130.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp).weight(1f),   // 右边的价钱先占位，字调大了也不折行
                 )
                 StepperButton("+", enabled = input.gb != c.maxGb) { onText(PackLogic.stepGb(gbText, true, c).toString()) }
-                Spacer(Modifier.weight(1f))
-                val q = quote?.takeIf { it.customGb == input.gb }
-                if (q != null) PriceColumn(q.price.takeIf { it > q.afterDiscount }, q.afterDiscount, ink)
-                else if (quoting) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Honey)
+                Box(Modifier.widthIn(min = 92.dp).padding(start = 8.dp), contentAlignment = Alignment.CenterEnd) {
+                    val q = quote?.takeIf { input.gb != null && it.customGb == input.gb }
+                    if (q != null) PriceColumn(q.price.takeIf { it > q.afterDiscount }, q.afterDiscount, ink)
+                    else if (quoting) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Honey)
+                }
             }
             when (input.error) {
                 PackLogic.GbError.RANGE -> stringResource(R.string.fatbee_pack_range, c.minGb, c.maxGb, c.stepGb)
@@ -1091,7 +1092,7 @@ private fun PackBox(on: Boolean, onClick: () -> Unit, content: @Composable (Colo
 private fun PriceColumn(was: Long?, now: Long, ink: Color) {
     Column(horizontalAlignment = Alignment.End) {
         if (was != null) Text(Money.format(was, "CNY"), fontSize = 12.sp, textDecoration = TextDecoration.LineThrough, color = ink.copy(alpha = 0.6f))
-        Text(Money.format(now, "CNY"), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = ink)
+        Text(Money.format(now, "CNY"), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false, color = ink)
     }
 }
 
