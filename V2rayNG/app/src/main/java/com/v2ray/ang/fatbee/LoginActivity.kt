@@ -11,7 +11,6 @@
 package com.v2ray.ang.fatbee
 
 import android.content.Intent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +39,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,22 +80,13 @@ class LoginActivity : BaseComponentActivity() {
         const val EXTRA_MESSAGE = "fatbee_message"
     }
 
-    /** 从注册页回来时（邮箱已注册、点了“去登录”）带回的邮箱，填进账号框 */
-    private val prefill = mutableStateOf<String?>(null)
-
-    private val registerLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-        r.data?.getStringExtra(RegisterActivity.EXTRA_EMAIL)?.takeIf { it.isNotBlank() }?.let { prefill.value = it }
-    }
-
     @Composable
     override fun ScreenContent() {
         val notice = intent.getStringExtra(EXTRA_MESSAGE)
         LoginScreen(
             initialAccount = FatbeeSession.account,
             initialError = notice,
-            prefill = prefill.value,
             onLogin = ::doLogin,
-            onRegister = { registerLauncher.launch(Intent(this, RegisterActivity::class.java)) },
             onForgot = { FatbeeWeb.openUrl(this, FatbeeConfig.webUrl("forgetpassword")) },
         )
     }
@@ -126,7 +115,7 @@ class LoginActivity : BaseComponentActivity() {
     }
 }
 
-/** “仅通官网备用节点”开关：登录、注册、购买打不开时用。安装包里没配备用机器就不显示 */
+/** “仅通官网备用节点”开关：登录、购买打不开时用。安装包里没配备用机器就不显示 */
 @Composable
 internal fun RelaySwitch(modifier: Modifier = Modifier) {
     if (!FatbeeRelay.available) return
@@ -161,9 +150,7 @@ private fun inkTextButtonColors() = ButtonDefaults.textButtonColors(contentColor
 private fun LoginScreen(
     initialAccount: String,
     initialError: String?,
-    prefill: String?,
     onLogin: suspend (String, String) -> String?,
-    onRegister: () -> Unit,
     onForgot: () -> Unit,
 ) {
     var account by rememberSaveable { mutableStateOf(initialAccount) }
@@ -173,13 +160,6 @@ private fun LoginScreen(
     var busy by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
-    LaunchedEffect(prefill) {
-        if (!prefill.isNullOrBlank()) {
-            account = prefill
-            password = ""
-            error = null
-        }
-    }
 
     val submit: () -> Unit = {
         if (!busy) {
@@ -310,19 +290,10 @@ private fun LoginScreen(
                 Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.End,
                 ) {
-                    TextButton(onClick = onRegister, colors = inkTextButtonColors()) { Text(stringResource(R.string.fatbee_register)) }
                     TextButton(onClick = onForgot, colors = inkTextButtonColors()) { Text(stringResource(R.string.fatbee_forgot)) }
                 }
-                Text(
-                    text = stringResource(R.string.fatbee_register_tip),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
-                )
                 RelaySwitch(Modifier.padding(top = 20.dp))
             }
         }

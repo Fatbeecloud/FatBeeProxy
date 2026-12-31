@@ -107,23 +107,6 @@ data class Notice(
     val isPopup: Boolean get() = tags.any { it.trim() == "弹窗" }
 }
 
-/** 注册页要知道的面板设置（/api/v1/guest/comm/config） */
-data class GuestConfig(
-    val captcha: Boolean,
-    val captchaType: String,
-    val emailVerify: Boolean,
-    val codeMinutes: Int,
-    val inviteForce: Boolean,
-    val tosUrl: String?,
-) {
-    /**
-     * App 的人机验证小窗（面板的 /fatbee/app-captcha 页面）过得了的验证方式：
-     * turnstile（Cloudflare 方块）和 pow（面板 2026-12-11 加的自建无感验证，页面自己在后台算，不出方块）。
-     * 两种都是页面把结果当 token 交回 App，App 照旧放在 turnstile_token 里。别的方式（reCAPTCHA）App 过不了，只能去网页注册。
-     */
-    val captchaInApp: Boolean get() = captchaType == "turnstile" || captchaType == "pow"
-}
-
 /**
  * 一个可以下载的 App 版本。面板后台只给版本号和地址；官网的版本文件（FatbeeUpdate）还带内部版本号和更新说明。
  * 后面几项可以没有（旧版本存在手机里的记录、面板来的都没有），所以给了默认值、说明可以是 null。
@@ -144,7 +127,7 @@ data class AppVersion(
 )
 
 /**
- * Xboard 原版用户接口（登录、注册、订阅信息、公告、邀请码、检查更新）。
+ * Xboard 原版用户接口（登录、订阅信息、公告、邀请码、检查更新）。
  * 都是阻塞调用，必须在后台线程里用。
  */
 object XboardApi {
@@ -154,7 +137,7 @@ object XboardApi {
             .dns(FatbeeRelay.dns)   // “仅通官网备用节点”打开时，面板域名直接连备用机器
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
-            // 所有面板接口（注册、发验证码、登录、购买……）都从这里发：统一带上 App 名字、系统版本和手机型号
+            // 所有面板接口（登录、购买……）都从这里发：统一带上 App 名字、系统版本和手机型号
             .addInterceptor { chain ->
                 chain.proceed(chain.request().newBuilder().header("User-Agent", FatbeeUserAgent.panel).build())
             }
@@ -178,79 +161,16 @@ object XboardApi {
         return execute(request, ::parseLogin)
     }
 
-    /**
-     * 自建无感验证：跟面板要一道题，当场算出答案，返回可以直接放进 turnstile_token 的字符串。
-     * 面板没选这种验证方式时接口回 404（抛 XboardException）。在后台线程调用。
-     */
+    /** 面板通不通：读一次不用登录的公开设置，读得到就是通（一键反馈用），内容不看 */
     @Throws(IOException::class)
-    fun powToken(): String {
-        val request = Request.Builder()
-            .url("${FatbeeConfig.PANEL_URL}/api/v1/guest/comm/powChallenge")
-            .get()
-            .header("Accept", "application/json")
-            .header("Cache-Control", "no-store")
-            .build()
-        val challenge = execute(request, ::parsePowChallenge)
-        val number = PowCaptcha.solve(challenge) ?: throw XboardException("Bad response")
-        return PowCaptcha.token(challenge, number)
-    }
-
-    internal fun parsePowChallenge(text: String): PowCaptcha.Challenge {
-        val data = dataObject(text)
-        return PowCaptcha.Challenge(
-            algorithm = data.str("algorithm").orEmpty(),
-            challenge = data.str("challenge").orEmpty(),
-            salt = data.str("salt").orEmpty(),
-            maxNumber = runCatching { data.get("maxnumber").asInt }.getOrDefault(-1),
-            signature = data.str("signature").orEmpty(),
-        )
-    }
-
-    /** 注册页设置：要不要人机验证、要不要邮箱验证码、验证码几分钟有效 */
-    @Throws(IOException::class)
-    fun guestConfig(): GuestConfig {
+    fun reachPanel() {
         val request = Request.Builder()
             .url("${FatbeeConfig.PANEL_URL}/api/v1/guest/comm/config")
             .get()
             .header("Accept", "application/json")
             .header("Content-Language", language())
             .build()
-        return execute(request, ::parseGuestConfig)
-    }
-
-    /**
-     * 发注册验证码。password 一起带上：面板寄出的信里会多一个“完成注册”按钮（点了在网页上注册好）。
-     * captchaToken 是人机验证小页面交回来的结果。
-     */
-    @Throws(IOException::class)
-    fun sendEmailVerify(email: String, password: String?, captchaToken: String?) {
-        val body = FormBody.Builder().add("email", email)
-        if (!password.isNullOrEmpty()) body.add("password", password)
-        if (!captchaToken.isNullOrEmpty()) body.add("turnstile_token", captchaToken)
-        val request = Request.Builder()
-            .url("${FatbeeConfig.PANEL_URL}/api/v1/passport/comm/sendEmailVerify")
-            .post(body.build())
-            .header("Accept", "application/json")
-            .header("Content-Language", language())
-            .build()
-        execute(request) { }
-    }
-
-    /** 注册。成功直接拿到登录凭证（跟登录一样），新会员面板会自动送试用 */
-    @Throws(IOException::class)
-    fun register(email: String, password: String, emailCode: String, captchaToken: String? = null): LoginResult {
-        val body = FormBody.Builder()
-            .add("email", email)
-            .add("password", password)
-            .add("email_code", emailCode)
-        if (!captchaToken.isNullOrEmpty()) body.add("turnstile_token", captchaToken)
-        val request = Request.Builder()
-            .url("${FatbeeConfig.PANEL_URL}/api/v1/passport/auth/register")
-            .post(body.build())
-            .header("Accept", "application/json")
-            .header("Content-Language", language())
-            .build()
-        return execute(request, ::parseLogin)
+        execute(request) { dataObject(it) }
     }
 
     /** 登录和同步线路用的那几个接口。调试版可以改连电脑上的假面板（见 DemoMainActivity 的 --es mock）；正式版永远是真面板 */
@@ -329,33 +249,6 @@ object XboardApi {
             expiry = o.str("expiry"),
             expiresAt = o.long("expires_at")?.takeIf { it > 0 },
         )
-    }
-
-    internal fun parseGuestConfig(text: String): GuestConfig {
-        val data = dataObject(text)
-        fun flag(key: String) = data.get(key)?.takeIf { it.isJsonPrimitive }?.let { p ->
-            runCatching { p.asInt != 0 }.getOrNull() ?: runCatching { p.asBoolean }.getOrDefault(false)
-        } ?: false
-        return GuestConfig(
-            captcha = flag("is_captcha"),
-            captchaType = data.str("captcha_type").orEmpty(),
-            emailVerify = flag("is_email_verify"),
-            codeMinutes = data.long("signup_code_minutes")?.toInt()?.takeIf { it > 0 } ?: 15,
-            inviteForce = flag("is_invite_force"),
-            tosUrl = data.str("tos_url")?.trim()?.takeIf { it.startsWith("https://") || it.startsWith("http://") },
-        )
-    }
-
-    /** 面板说“请先完成人机验证”（中、繁、英三种说法） */
-    internal fun isCaptchaNeeded(message: String?): Boolean = message?.trim() in setOf(
-        "Please complete the human verification first.", "请先完成人机验证", "請先完成人機驗證",
-    )
-
-    /** 面板说“邮箱已存在”（中、繁、英三种说法，含真实邮箱注册的别名提示） */
-    internal fun isEmailTaken(message: String?): Boolean {
-        val m = message?.trim().orEmpty()
-        return m in setOf("Email already exists", "邮箱已在系统中存在", "郵箱已在系統中存在") ||
-            m.startsWith("This email is already registered")
     }
 
     internal fun parseSubscribe(text: String): SubscribeInfo {

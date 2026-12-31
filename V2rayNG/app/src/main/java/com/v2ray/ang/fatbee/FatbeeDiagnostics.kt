@@ -40,7 +40,7 @@ object FatbeeDiagnostics {
         val lines = FatbeeSession.subscriptionId?.let { MmkvManager.decodeServerList(it) }.orEmpty().take(MAX_LINES)
         val names = lines.associateWith { MmkvManager.decodeServerConfig(it)?.remarks.orEmpty() }
         val started = System.currentTimeMillis()
-        val panel = runCatching { XboardApi.guestConfig() }.isSuccess
+        val panel = runCatching { XboardApi.reachPanel() }.isSuccess
         val panelMs = System.currentTimeMillis() - started
         val delays = FatbeeProbeService.measure(context, lines)
         val nowSec = System.currentTimeMillis() / 1000

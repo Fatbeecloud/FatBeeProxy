@@ -9,9 +9,7 @@
     <string name="fatbee_password_hide">Hide</string>
     <string name="fatbee_login_button">Sign in</string>
     <string name="fatbee_logging_in">Signing in…</string>
-    <string name="fatbee_register">Create account</string>
     <string name="fatbee_forgot">Forgot password ↗</string>
-    <string name="fatbee_register_tip">Sign up with an email you actually use. If you forget your password, you can reset it by email.</string>
     <string name="fatbee_error_empty">Please enter your account and password.</string>
     <string name="fatbee_error_network">Can\'t reach the server. Check your network and try again.</string>
     <string name="fatbee_session_expired">Your sign-in has expired. Please sign in again.</string>
@@ -92,30 +90,6 @@
     <string name="fatbee_update_failed">Couldn\'t check for updates. Please try again later.</string>
     <string name="fatbee_attribution">Based on FatBeeProxy by FatBeeCloud</string>
     <string name="fatbee_original_project">FatBeeProxy (the original project)</string>
-    <!-- 1.1 原生注册页 -->
-    <string name="fatbee_register_title">Create account</string>
-    <string name="fatbee_register_email">Email (one you actually use)</string>
-    <string name="fatbee_register_password">Password (at least 8 characters)</string>
-    <string name="fatbee_register_code">Email code (6 digits)</string>
-    <string name="fatbee_register_send_code">Send code</string>
-    <string name="fatbee_register_sending">Sending…</string>
-    <string name="fatbee_register_resend_in">Resend in %1$ds</string>
-    <string name="fatbee_register_code_sent">Code sent to %1$s. It\'s valid for %2$d minutes. Can\'t find it? Check your spam folder.</string>
-    <string name="fatbee_register_submit">Sign up and sign in</string>
-    <string name="fatbee_register_busy">Signing up…</string>
-    <string name="fatbee_register_help">The code is valid for %1$d minutes. The email also has a “Finish signing up” button; you can tap it instead of typing the code.</string>
-    <string name="fatbee_register_tos">By signing up you agree to the Terms of Service ↗</string>
-    <string name="fatbee_register_have_account">Already have an account?</string>
-    <string name="fatbee_register_to_login">Sign in</string>
-    <string name="fatbee_register_go_login">This email is already registered. Sign in instead ›</string>
-    <string name="fatbee_register_error_email">Enter your full email address, for example name@gmail.com.</string>
-    <string name="fatbee_register_error_password">Set a password of at least 8 characters first. It\'s needed before we send the code.</string>
-    <string name="fatbee_register_error_code">Enter the 6-digit code from the email.</string>
-    <string name="fatbee_register_on_web">Sign up on the website ↗</string>
-    <string name="fatbee_captcha_title">Quick check: you\'re human</string>
-    <string name="fatbee_captcha_subtitle">Once it passes, we\'ll send the code to %1$s.</string>
-    <string name="fatbee_captcha_failed">The check didn\'t load or didn\'t pass. Try again, or sign up on the website.</string>
-    <string name="fatbee_captcha_unsupported">Sign-up in the app isn\'t available right now. Please sign up on the website.</string>
     <string name="fatbee_retry">Try again</string>
 
     <!-- 原生购买页 -->

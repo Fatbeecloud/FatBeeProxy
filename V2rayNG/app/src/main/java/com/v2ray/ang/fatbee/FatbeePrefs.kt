@@ -74,7 +74,7 @@ object FatbeePrefs {
             kv.encode(KEY_CONNECTED_AT, value)
         }
 
-    /** 刚登录 / 刚注册，还没替会员自动选过最快的线路（选过一次就不再自动换） */
+    /** 刚登录，还没替会员自动选过最快的线路（选过一次就不再自动换） */
     var autoPickPending: Boolean
         get() = kv.decodeBool(KEY_AUTO_PICK, false)
         set(value) {

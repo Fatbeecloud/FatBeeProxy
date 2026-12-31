@@ -8,9 +8,7 @@
     <string name="fatbee_password_hide">隱藏</string>
     <string name="fatbee_login_button">登入</string>
     <string name="fatbee_logging_in">正在登入…</string>
-    <string name="fatbee_register">註冊新帳號</string>
     <string name="fatbee_forgot">找回帳號 ↗</string>
-    <string name="fatbee_register_tip">請用常用的真實信箱註冊，忘記密碼時可以用信箱找回。</string>
     <string name="fatbee_error_empty">請輸入帳號和密碼。</string>
     <string name="fatbee_error_network">連不上伺服器，請檢查網路後再試。</string>
     <string name="fatbee_session_expired">登入已過期，請重新登入。</string>
@@ -91,30 +89,6 @@
     <string name="fatbee_update_failed">暫時檢查不了，請稍後再試。</string>
     <string name="fatbee_attribution">基於 FatBeeCloud 開發的 FatBeeProxy</string>
     <string name="fatbee_original_project">FatBeeProxy 原版專案</string>
-    <!-- 1.1 原生註冊頁 -->
-    <string name="fatbee_register_title">註冊新帳號</string>
-    <string name="fatbee_register_email">電子郵件（請用常用的真實信箱）</string>
-    <string name="fatbee_register_password">設定密碼（至少 8 位）</string>
-    <string name="fatbee_register_code">信箱驗證碼（6 位數字）</string>
-    <string name="fatbee_register_send_code">傳送驗證碼</string>
-    <string name="fatbee_register_sending">正在傳送…</string>
-    <string name="fatbee_register_resend_in">%1$d 秒後重傳</string>
-    <string name="fatbee_register_code_sent">驗證碼已寄到 %1$s，%2$d 分鐘內有效。沒收到請看看垃圾郵件匣。</string>
-    <string name="fatbee_register_submit">註冊並登入</string>
-    <string name="fatbee_register_busy">正在註冊…</string>
-    <string name="fatbee_register_help">驗證碼 %1$d 分鐘內有效。信裡還有一個「完成註冊」按鈕，點它也能完成註冊。</string>
-    <string name="fatbee_register_tos">註冊即表示同意《服務條款》↗</string>
-    <string name="fatbee_register_have_account">已有帳號？</string>
-    <string name="fatbee_register_to_login">去登入</string>
-    <string name="fatbee_register_go_login">這個信箱已經註冊過了，直接去登入 ›</string>
-    <string name="fatbee_register_error_email">請填完整的電子郵件地址，例如 name@gmail.com。</string>
-    <string name="fatbee_register_error_password">請先設定至少 8 位的密碼，傳送驗證碼時要用。</string>
-    <string name="fatbee_register_error_code">請填信裡的 6 位驗證碼。</string>
-    <string name="fatbee_register_on_web">改用網頁註冊 ↗</string>
-    <string name="fatbee_captcha_title">確認你不是機器人</string>
-    <string name="fatbee_captcha_subtitle">通過後會把驗證碼寄到 %1$s</string>
-    <string name="fatbee_captcha_failed">驗證沒有載入或沒有通過。可以重試，或改用網頁註冊。</string>
-    <string name="fatbee_captcha_unsupported">暫時不能在 App 裡註冊，請改用網頁註冊。</string>
     <string name="fatbee_retry">重試</string>
 
     <!-- 原生购买页 -->

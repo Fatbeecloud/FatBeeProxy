@@ -43,13 +43,6 @@ object FatbeeSync {
         return enter(login.authData, typedAccount)
     }
 
-    /** 注册成功就直接登录，并马上同步一次节点（新会员面板会自动送试用）。失败抛 XboardException */
-    @Throws(IOException::class)
-    fun register(email: String, password: String, emailCode: String, captchaToken: String? = null): Result {
-        val login = XboardApi.register(email.trim(), password, emailCode.trim(), captchaToken)
-        return enter(login.authData, email.trim())
-    }
-
     private fun enter(auth: String, typedAccount: String): Result {
         FatbeeSession.exclusive {
             // 上次是登录过期、没点退出的，手机里还留着那个账号的线路：换了账号就先清掉

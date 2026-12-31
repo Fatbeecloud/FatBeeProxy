@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 打开网页（会员中心、注册、找回账号等）。
+ * 打开网页（会员中心、找回账号等）。
  * 用安卓的“应用内浏览页”（Chrome Custom Tabs）：从 App 里滑出来，顶部只有 ✕，点 ✕ 或返回就回到 App，
  * 没有浏览器的“回首页”小房子。手机上的浏览器不支持时，退回普通浏览器打开。
  * （直接用意图参数唤起，不需要额外的依赖库。）

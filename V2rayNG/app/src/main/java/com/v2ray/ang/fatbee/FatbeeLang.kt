@@ -19,10 +19,10 @@ import java.util.Locale
  * 优先看 App 里自己选的语言（“我的 → 语言”），没选就跟手机系统。
  */
 object FatbeeLang {
-    enum class Lang(val header: String, val captchaParam: String) {
-        ZH_CN("zh-CN", "zh-CN"),
-        ZH_TW("zh-TW", "zh-TW"),
-        EN("en-US", "en"),
+    enum class Lang(val header: String) {
+        ZH_CN("zh-CN"),
+        ZH_TW("zh-TW"),
+        EN("en-US"),
     }
 
     fun current(): Lang = of(AppCompatDelegate.getApplicationLocales().get(0) ?: Locale.getDefault())

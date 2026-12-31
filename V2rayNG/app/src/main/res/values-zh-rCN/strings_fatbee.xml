@@ -8,9 +8,7 @@
     <string name="fatbee_password_hide">隐藏</string>
     <string name="fatbee_login_button">登录</string>
     <string name="fatbee_logging_in">正在登录…</string>
-    <string name="fatbee_register">注册新账号</string>
     <string name="fatbee_forgot">找回账号 ↗</string>
-    <string name="fatbee_register_tip">请用常用的真实邮箱注册，忘记密码时可以用邮箱找回。</string>
     <string name="fatbee_error_empty">请输入账号和密码。</string>
     <string name="fatbee_error_network">连不上服务器，请检查网络后再试。</string>
     <string name="fatbee_session_expired">登录已过期，请重新登录。</string>
@@ -91,30 +89,6 @@
     <string name="fatbee_update_failed">暂时检查不了，请稍后再试。</string>
     <string name="fatbee_attribution">基于 FatBeeCloud 开发的 FatBeeProxy</string>
     <string name="fatbee_original_project">FatBeeProxy 原版项目</string>
-    <!-- 1.1 原生注册页 -->
-    <string name="fatbee_register_title">注册新账号</string>
-    <string name="fatbee_register_email">邮箱（请用常用的真实邮箱）</string>
-    <string name="fatbee_register_password">设置密码（至少 8 位）</string>
-    <string name="fatbee_register_code">邮箱验证码（6 位数字）</string>
-    <string name="fatbee_register_send_code">发送验证码</string>
-    <string name="fatbee_register_sending">正在发送…</string>
-    <string name="fatbee_register_resend_in">%1$d 秒后重发</string>
-    <string name="fatbee_register_code_sent">验证码已发到 %1$s，%2$d 分钟内有效。没收到请看看垃圾邮件箱。</string>
-    <string name="fatbee_register_submit">注册并登录</string>
-    <string name="fatbee_register_busy">正在注册…</string>
-    <string name="fatbee_register_help">验证码 %1$d 分钟内有效。邮件里还有一个“完成注册”按钮，点它也能完成注册。</string>
-    <string name="fatbee_register_tos">注册即表示同意《服务条款》↗</string>
-    <string name="fatbee_register_have_account">已有账号？</string>
-    <string name="fatbee_register_to_login">去登录</string>
-    <string name="fatbee_register_go_login">这个邮箱已经注册过了，直接去登录 ›</string>
-    <string name="fatbee_register_error_email">请填完整的邮箱地址，例如 name@qq.com。</string>
-    <string name="fatbee_register_error_password">请先设置至少 8 位的密码，发验证码时要用。</string>
-    <string name="fatbee_register_error_code">请填邮件里的 6 位验证码。</string>
-    <string name="fatbee_register_on_web">改用网页注册 ↗</string>
-    <string name="fatbee_captcha_title">确认你不是机器人</string>
-    <string name="fatbee_captcha_subtitle">通过后会把验证码发到 %1$s</string>
-    <string name="fatbee_captcha_failed">验证没加载出来或没通过。可以重试，或改用网页注册。</string>
-    <string name="fatbee_captcha_unsupported">暂时不能在 App 里注册，请改用网页注册。</string>
     <string name="fatbee_retry">重试</string>
 
     <!-- 原生购买页 -->
