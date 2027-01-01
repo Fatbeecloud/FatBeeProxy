@@ -135,6 +135,7 @@ object CoreServiceManager {
             LogUtil.i(AppConfig.TAG, "FatBee: started by the system but the account looks unusable, not connecting")
             return false
         }
+        FatbeePrefs.clearLetThrough()   // 放行只管这一次：连上以后进程被杀、系统又拉起来的，不算会员点的
 
         try {
             // fatbee: 会员选过运营商的，新连一次就用那一组最新的第一条；重连不换
