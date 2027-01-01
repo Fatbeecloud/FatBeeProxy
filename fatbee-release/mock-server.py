@@ -22,6 +22,8 @@
   /_mode/codes/0 | 1 …                             有几个推荐码；满 2 个再生成就说到上限
   /_mode/single/0 | 1                              每人一个推广链接
   /_mode/signup/none | on | off | bad              公开设置里的 app_signup：没有 / 改了字 / 不显示 / 网址写错
+  /_mode/buy/none | on                            公开设置里的 app_buy：没有 / 改了字和网址
+  /_mode/plan/ok | expired | nodata | trial        订阅信息：正常 / 到期 / 流量用完 / 试用
   /_mode/sha/ok | bad | missing                    .sha256 正常 / 对不上 / 没有
   /_mode/slow/0 | 1                                下载限速（1 = 每秒约 2 MB，方便截“下载中”）
 登录（账号随意，密码填 wrong 就说密码错）、订阅信息、线路也有假的：开过一次演示页（--es mock）再打开登录页就连它。
@@ -41,13 +43,14 @@ FOLDER = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.getcwd()
 PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 8765
 BASE = f"http://10.0.2.2:{PORT}"
 STATE = {"notices": "ok", "sha": "ok", "slow": "0", "rev12": 1,
-         "gifts": "ok", "redeem": "ok", "left": "2", "seen": "0", "show": "auto", "invite": "auto", "backpack": "auto", "codes": "0", "single": "0", "signup": "none"}
+         "gifts": "ok", "redeem": "ok", "left": "2", "seen": "0", "show": "auto", "invite": "auto", "backpack": "auto", "codes": "0", "single": "0", "signup": "none", "buy": "none", "plan": "ok"}
 
 SIGNUP = {
     "on": {"show": True, "text_zh": "去官网开通账号（测试）", "text_en": "Get an account (test)", "label": "fatbeecloud.com/test", "url": "https://fatbeecloud.com/zh/"},
     "off": {"show": False, "text_zh": "", "text_en": "", "label": "", "url": ""},
     "bad": {"show": True, "text_zh": "", "text_en": "", "label": "", "url": "https://fatbeecloud.com.example.com/"},
 }
+BUY = {"text_zh": "去官网看看（测试）", "text_en": "See plans (test)", "url_zh": "https://fatbeecloud.com/zh/plans", "url_en": ""}
 LINES = "".join(f"socks://Og==@10.0.2.2:{port}#{name}\n" for port, name in ((18081, "TEST-A"), (18082, "TEST-B")))
 
 NOW = int(time.time())
@@ -160,12 +163,17 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {"data": gift(), **extra})
         if path == "/api/v1/guest/comm/config":
             extra = {"app_signup": SIGNUP[STATE["signup"]]} if STATE["signup"] in SIGNUP else {}
+            if STATE["buy"] == "on":
+                extra["app_buy"] = BUY
             return self.send_json(200, {"status": "success", "data": {"tos_url": None, **extra}})
         if path == "/api/v1/user/getSubscribe":
-            gb = 1024 ** 3
+            gb, plan = 1024 ** 3, STATE["plan"]
             return self.send_json(200, {"status": "success", "data": {
                 "subscribe_url": f"{BASE}/sub", "email": "demo@example.com", "token": "demo", "plan_id": 1, "plan": {"name": "测试套餐", "group_id": 1},
-                "u": 4 * gb, "d": 34 * gb, "transfer_enable": 100 * gb, "expired_at": NOW + 19 * 86400, "reset_day": 12}})
+                "u": 4 * gb, "d": (96 if plan == "nodata" else 34) * gb, "transfer_enable": 100 * gb,
+                "expired_at": NOW - 86400 if plan == "expired" else NOW + 19 * 86400, "reset_day": 12, "packs": {"addon": None, "trial": plan == "trial"}}})
+        if path == "/api/v1/user/server/locked":
+            return self.send_json(200, {"data": [{"name": "LOCKED-C", "type": "vless"}]})
         if path == "/sub":
             return self.send(200, base64.b64encode(LINES.encode()), "text/plain")
         if path == "/api/v1/user/info":

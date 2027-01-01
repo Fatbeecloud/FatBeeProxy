@@ -193,7 +193,6 @@ class DemoMainActivity : BaseComponentActivity() {
         var rows by remember { mutableStateOf(shown.mapIndexed { i, n -> row(i, n, if (scene == "tested") delays[i] else 0L) }) }
         var ui by remember { mutableStateOf(MainUiState(selectedGuid = if (scene == "autopick") null else "demo-0", isTesting = scene == "testing", isRunning = intent.getBooleanExtra("running", false))) }
         remember {
-            BuyActivity.demoNext = true
             TicketActivity.demoNext = true
             // --ez unread true：摆出“客服回复了工单”的红点
             FatbeeTickets.demoUnread(if (intent.getBooleanExtra("unread", false)) setOf(101L) else emptySet())

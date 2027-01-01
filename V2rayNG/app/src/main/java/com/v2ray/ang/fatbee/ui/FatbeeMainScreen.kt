@@ -15,7 +15,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import android.webkit.WebView
-import com.v2ray.ang.fatbee.BuyActivity
+import com.v2ray.ang.fatbee.FatbeeBuy
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -256,6 +256,7 @@ internal fun FatbeeMainContent(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         scope.launch(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeUpdate.autoCheck() } }
         scope.launch(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeAppNotices.autoRefresh() } }
+        scope.launch(Dispatchers.IO) { runCatching { FatbeeBuy.autoRefresh() } }
         scope.launch(Dispatchers.IO) { runCatching { FatbeeGifts.autoRefresh() } }
         scope.launch(Dispatchers.IO) { runCatching { FatbeeLineGroups.autoRefresh() } }
         // 后台定时更新过线路的，把手机里存的重新读出来（只读本机，不联网）
@@ -272,12 +273,11 @@ internal fun FatbeeMainContent(
         withContext(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeUpdater.cleanUp(context) } }
     }
 
-    // 套餐到期或流量用完：进哪一页都弹窗，点“好的”打开 App 里的购买页（购买页是另一个页面，那里不会弹）
+    // 套餐到期或流量用完：进哪一页都弹窗，按钮去官网购买；点旁边可以先关掉
     val planExpired = info?.expiredAt?.let { it <= System.currentTimeMillis() / 1000 } == true
     val dataUsedUp = info?.let { it.total > 0 && it.remaining <= 0 } == true
     val expired = planExpired || dataUsedUp
     var noService by remember { mutableStateOf(false) }
-    var wentToShop by remember { mutableStateOf(false) }
     LaunchedEffect(tab, expired) {
         noService = false
         if (expired) {
@@ -285,16 +285,13 @@ internal fun FatbeeMainContent(
             noService = true
         }
     }
-    // 从购买页回来：马上跟面板同步一次（付了款就恢复）；还没续费的话，这次回来不重复弹，换页再弹
+    // 从官网购买回来：马上跟面板同步一次（付了款就恢复）；还没续费的话，这次回来不重复弹，换页再弹
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        // 购买页有好几个入口（首页按钮、到期提醒、“我的”…），都算
-        val visited = BuyActivity.takeVisited()
+        // 去官网有好几个入口（首页按钮、到期提醒、“我的”…），都算
+        val visited = FatbeeBuy.takeVisited()
         // 用掉过流量重置卡：流量回来了，线路也要重新下载
         val usedGift = FatbeeGifts.takeUsed()
-        if (wentToShop || visited || usedGift) {
-            wentToShop = false
-            onRefresh()
-        }
+        if (visited || usedGift) onRefresh()
     }
 
     // 没在连的时候，“当前线路”就是点“连接”会连上的那条：会员选过运营商的，是那一组最新的第一条（站长改了优先级会跟着变）
@@ -372,14 +369,11 @@ internal fun FatbeeMainContent(
                     Triple(FbTab.Nodes, R.drawable.ic_fb_nodes, R.string.fatbee_tab_nodes),
                     Triple(FbTab.Me, R.drawable.ic_fb_me, R.string.fatbee_tab_me),
                 ).forEach { (t, icon, label) ->
-                    // “节点”和“我的”中间多一个“购买/续费”（站长 12-11 定）：点了直接打开购买页，不换当前页
+                    // “节点”和“我的”中间多一个“官网购买”（站长 12-11 定的位置）：点了用浏览器打开官网，不换当前页
                     if (t == FbTab.Me) {
                         NavigationBarItem(
                             selected = false,
-                            onClick = {
-                                wentToShop = true
-                                BuyActivity.open(context)
-                            },
+                            onClick = { FatbeeBuy.open(context) },
                             icon = { Icon(painterResource(R.drawable.ic_fb_shop), contentDescription = null) },
                             label = { Text(stringResource(R.string.fatbee_tab_buy)) },
                         )
@@ -476,18 +470,17 @@ internal fun FatbeeMainContent(
 
     if (noService && expired) {
         AlertDialog(
-            onDismissRequest = {},
+            onDismissRequest = { noService = false },
             title = { Text(stringResource(if (planExpired) R.string.fatbee_no_service_title else R.string.fatbee_no_data_title), fontWeight = FontWeight.Bold) },
             text = { Text(stringResource(R.string.fatbee_no_service_text)) },
             confirmButton = {
                 Button(
                     onClick = {
                         noService = false
-                        wentToShop = true
-                        BuyActivity.open(context)
+                        FatbeeBuy.open(context)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Honey, contentColor = Ink),
-                ) { Text(stringResource(R.string.fatbee_no_service_ok), fontWeight = FontWeight.Bold) }
+                ) { Text(buyText(), fontWeight = FontWeight.Bold) }
             },
             // 手里有现在就能用的流量重置卡：这个弹窗每换一页都会弹，得留一条路过去用
             dismissButton = if (giftCards && (giftState as? FatbeeGifts.State.On)?.card?.usable == true) {
@@ -610,7 +603,7 @@ private fun HomeTab(
             )
         }
 
-        AccountWarning(info) { BuyActivity.open(context) }
+        AccountWarning(info) { FatbeeBuy.open(context) }
 
         // 线路选择：点一下去“节点”页自己挑（站长 2026-12-09）
         Card(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).clickable(onClick = onOpenNodes)) {
@@ -698,8 +691,8 @@ private fun HomeTab(
 
         // 快捷按钮
         Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            QuickButton(stringResource(R.string.fatbee_buy), "🛒", highlight = true, modifier = Modifier.weight(1f)) {
-                BuyActivity.open(context)
+            QuickButton(buyText(), "🛒", highlight = true, modifier = Modifier.weight(1f)) {
+                FatbeeBuy.open(context)
             }
             // 推荐码、邀请链接都在“我的背包/返佣”那一页；后台把返佣关掉，按钮也收起
             if (features.show(Feature.INVITE)) {
@@ -773,7 +766,7 @@ private fun AccountWarning(info: SubscribeInfo?, onRenew: () -> Unit) {
                 color = if (strong) Color(0xFF9B1C1C) else Color(0xFF3D2E00),
             )
             TextButton(onClick = onRenew) {
-                Text(stringResource(R.string.fatbee_renew_now), color = Ink, fontWeight = FontWeight.Bold)
+                Text(buyText(), color = Ink, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -1030,6 +1023,13 @@ private fun PowerIcon(color: Color, modifier: Modifier = Modifier) {
     }
 }
 
+/** “前往官网购买”：后台改过用后台的 */
+@Composable
+private fun buyText(): String {
+    val config by FatbeeBuy.config.collectAsState()
+    return FatbeeBuy.text(config, FatbeeLang.current()) ?: stringResource(R.string.fatbee_buy)
+}
+
 @Composable
 private fun QuickButton(text: String, emoji: String, highlight: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val dark = MaterialTheme.colorScheme.background.luminanceLow()
@@ -1243,13 +1243,13 @@ private fun NodesTab(
                 }
             }
         }
-        // 试用会员：不再一条条列出锁住的线路（站长 12-11 定），只放一张卡片说升级后线路和流量更多，点了去购买页
+        // 试用会员：不再一条条列出锁住的线路（站长 12-11 定），只放一张卡片说升级后线路和流量更多，点了去官网
         if (lockedToShow(locked, rows.map { it.remarks }, "").isNotEmpty() && filter.isEmpty()) {
             item {
                 Surface(
                     color = Color(0xFFFFF4CC), shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-                        .clip(RoundedCornerShape(16.dp)).clickable { BuyActivity.open(context) },
+                        .clip(RoundedCornerShape(16.dp)).clickable { FatbeeBuy.open(context) },
                 ) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("👑", fontSize = 20.sp)
@@ -1259,7 +1259,7 @@ private fun NodesTab(
                             color = Color(0xFF3D2E00), modifier = Modifier.weight(1f),
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.fatbee_locked_upgrade) + " ›", color = Color(0xFF8A6500), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(buyText() + " ↗", color = Color(0xFF8A6500), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
             }
@@ -1538,9 +1538,7 @@ private fun MeTab(
                 ) { GiftsActivity.open(context) }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
-            MeLine(stringResource(R.string.fatbee_buy), "›") { BuyActivity.open(context) }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            MeLine(stringResource(R.string.fatbee_my_orders), "↗") { FatbeeWeb.openMemberPage(context, scope, "order") }
+            MeLine(buyText(), "↗") { FatbeeBuy.open(context) }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             MeLine(stringResource(R.string.fatbee_recovery_code), "↗") { FatbeeWeb.openPanelPath(context, "/fatbee/recovery") }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

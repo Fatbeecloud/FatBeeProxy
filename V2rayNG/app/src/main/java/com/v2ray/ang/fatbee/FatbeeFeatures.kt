@@ -42,8 +42,6 @@ enum class Feature(val code: String) {
     SPLIT_APPS("split_apps"),
     /** 一键反馈问题 */
     DIAGNOSTICS("diagnostics"),
-    /** 购买页的“按流量” */
-    DATA_PACKS("data_packs"),
     /** “我的背包/返佣”上面的流量重置卡 */
     GIFTS("gifts"),
     /** “我的背包/返佣”下面的推荐码和返佣概况，首页的“邀请返利”按钮也跟着它。两块都没有，入口就没有了，见 [FatbeeGifts.entryShown] */

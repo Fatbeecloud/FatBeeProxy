@@ -35,7 +35,7 @@
     <string name="fatbee_days_left">%1$s · %2$d days left</string>
     <string name="fatbee_long_term">No expiry</string>
     <string name="fatbee_expired">Expired</string>
-    <string name="fatbee_buy">Buy / Renew</string>
+    <string name="fatbee_buy">Buy on our website</string>
     <string name="fatbee_support">Support</string>
     <string name="fatbee_nodes_title">Choose a server</string>
     <string name="fatbee_refresh">Refresh</string>
@@ -54,7 +54,6 @@
     <string name="fatbee_original_ui">Original interface (admin)</string>
     <string name="fatbee_back_new_ui">Back to new interface</string>
     <string name="fatbee_me_expires">Expires %1$s</string>
-    <string name="fatbee_my_orders">My orders</string>
     <string name="fatbee_recovery_code">Recovery code (for account recovery)</string>
     <string name="fatbee_connection_mode">Connection mode</string>
     <string name="fatbee_mode_smart">Smart (recommended)</string>
@@ -83,7 +82,6 @@
     <string name="fatbee_warn_no_traffic">You\'ve used all your data. Renew, or wait for the next reset.</string>
     <string name="fatbee_warn_expiring">Your plan expires in %1$d days.</string>
     <string name="fatbee_warn_low_traffic">Only %1$s of data left.</string>
-    <string name="fatbee_renew_now">Renew</string>
     <string name="fatbee_update_title">New version %1$s</string>
     <string name="fatbee_update_later">Later</string>
     <string name="fatbee_update_check">Check for updates</string>
@@ -94,71 +92,6 @@
     <string name="fatbee_original_project">FatBeeProxy (the original project)</string>
     <string name="fatbee_retry">Try again</string>
 
-    <!-- 原生购买页 -->
-    <string name="fatbee_currency_cny">CNY ¥</string>
-    <string name="fatbee_currency_cad">CAD C$</string>
-    <string name="fatbee_currency_usd">USD $</string>
-    <string name="fatbee_period_monthly">Monthly</string>
-    <string name="fatbee_period_quarterly">Quarterly</string>
-    <string name="fatbee_period_half_yearly">6 months</string>
-    <string name="fatbee_period_yearly">Yearly</string>
-    <string name="fatbee_period_two_yearly">2 years</string>
-    <string name="fatbee_period_three_yearly">3 years</string>
-    <string name="fatbee_shop_balance">Balance: %1$s (use it on the website)</string>
-    <string name="fatbee_shop_current">Current</string>
-    <string name="fatbee_shop_popular">Popular</string>
-    <string name="fatbee_shop_gb_month">%1$d GB / month</string>
-    <string name="fatbee_shop_devices">Up to %1$d devices</string>
-    <string name="fatbee_shop_no_plans">No plans can be bought in the app right now.</string>
-    <string name="fatbee_shop_more_on_web">More options on the website</string>
-    <string name="fatbee_shop_addon_title">Extra data pack</string>
-    <string name="fatbee_shop_addon_unit">%1$s / %2$d GB</string>
-    <string name="fatbee_shop_addon_desc">Adds data to your current plan. Your plan and expiry stay the same.</string>
-    <string name="fatbee_shop_addon_count">%1$d pack(s) · %2$d GB</string>
-    <string name="fatbee_shop_addon_line">Extra data %1$d GB</string>
-    <string name="fatbee_shop_pick_first">Pick what to buy first</string>
-    <string name="fatbee_shop_checkout">Checkout</string>
-    <string name="fatbee_shop_confirm_title">Confirm order</string>
-    <string name="fatbee_shop_order_title">Order</string>
-    <string name="fatbee_shop_starts_at">Starts after your current plan, on %1$s</string>
-    <string name="fatbee_shop_upgrade">Upgrade: takes effect right away</string>
-    <string name="fatbee_shop_upgrade_credit">Credit from current plan</string>
-    <string name="fatbee_shop_vip_discount">Member discount</string>
-    <string name="fatbee_shop_promo_discount">Discount code</string>
-    <string name="fatbee_shop_both_discount">Member + code discount</string>
-    <string name="fatbee_shop_promo">Discount code</string>
-    <string name="fatbee_shop_promo_apply">Apply</string>
-    <string name="fatbee_shop_promo_ok">Code %1$s applied</string>
-    <string name="fatbee_shop_cny_addon_promo">The code is checked when you pay.</string>
-    <string name="fatbee_shop_cny_addon_balance">Note: for CNY data packs, your CNY balance is used first automatically.</string>
-    <string name="fatbee_shop_fee">Payment fee</string>
-    <string name="fatbee_shop_fee_percent">%1$s%% fee</string>
-    <string name="fatbee_shop_to_pay">To pay</string>
-    <string name="fatbee_shop_methods">Payment method</string>
-    <string name="fatbee_shop_no_methods">No payment method for this currency. Please buy on the website.</string>
-    <string name="fatbee_shop_external">Opens payment page</string>
-    <string name="fatbee_shop_pay_note">You\'ll pay on the payment provider\'s page, then come back to the app. We check the result automatically.</string>
-    <string name="fatbee_shop_card">Card</string>
-    <string name="fatbee_shop_pay_with">Pay with %1$s</string>
-    <string name="fatbee_shop_get_free">Get it now</string>
-    <string name="fatbee_shop_unavailable">This payment method can\'t be used right now. Pick another one or buy on the website.</string>
-    <string name="fatbee_shop_order_cancelled">Order cancelled</string>
-    <string name="fatbee_shop_pending_title">You have an unpaid order</string>
-    <string name="fatbee_shop_pending_text">An unpaid order (%1$s) is waiting. Pay it, or cancel it and place this new one?</string>
-    <string name="fatbee_shop_pending_pay">Pay that order</string>
-    <string name="fatbee_shop_pending_cancel">Cancel it, order this</string>
-    <string name="fatbee_shop_waiting">Waiting for payment</string>
-    <string name="fatbee_shop_waiting_text">Finish paying on the payment page, then come back here. We\'ll pick it up automatically.</string>
-    <string name="fatbee_shop_waiting_qr">This payment method shows a QR code on the website. Open your orders on the website to pay.</string>
-    <string name="fatbee_shop_trade_no">Order no. %1$s</string>
-    <string name="fatbee_shop_i_paid">I\'ve paid, check now</string>
-    <string name="fatbee_shop_reopen">Open payment page again</string>
-    <string name="fatbee_shop_pay_on_web">Pay in website orders</string>
-    <string name="fatbee_shop_cancel_order">Cancel this order</string>
-    <string name="fatbee_shop_buy_again">Choose again</string>
-    <string name="fatbee_shop_home">Back to home</string>
-    <string name="fatbee_shop_paid_but">Paid but nothing changed after a few minutes? Contact support with the order number.</string>
-    <string name="fatbee_shop_done">Payment received</string>
 
     <!-- 线路页流量条、一键测速、到期弹窗、首次自动选线 -->
     <string name="fatbee_usage_left">%1$s%% left</string>
@@ -167,12 +100,9 @@
     <string name="fatbee_usage_expires">Until %1$s</string>
     <string name="fatbee_test_all">Test all</string>
     <string name="fatbee_no_service_title">Your plan has expired</string>
-    <string name="fatbee_no_service_text">Tap OK to renew or add data. It takes effect right after you pay.</string>
-    <string name="fatbee_no_service_ok">OK</string>
+    <string name="fatbee_no_service_text">Renew or add data on our website. Once you have paid, come back to the app to keep using it.</string>
     <string name="fatbee_auto_picked">Picked a server for you: %1$s</string>
     <string name="fatbee_no_data_title">You\'ve used all your data</string>
-    <string name="fatbee_shop_done_tip">Your plan is active. Just in case, refresh the server list by hand in about 2 minutes.</string>
-    <string name="fatbee_locked_upgrade">See plans</string>
     <string name="fatbee_pick_line">Choose a server</string>
     <string name="fatbee_pick_line_go">Change ›</string>
     <string name="fatbee_pick_line_note">Ping only shows latency, not packet loss or real speed. Our servers use different premium routes — tap here and pick the one that works best for you.</string>
@@ -208,12 +138,8 @@
     <string name="fatbee_ticket_reply_hint">Add a reply…</string>
     <string name="fatbee_ticket_close">Close ticket</string>
     <string name="fatbee_ticket_close_confirm">Problem solved? You can\'t reply after closing.</string>
-    <!-- 购买页顶上的分档按钮 -->
-    <string name="fatbee_shop_tab_premium">Premium VIP</string>
-    <string name="fatbee_shop_tab_standard">Standard VIP</string>
-    <string name="fatbee_shop_tab_other">Other plans</string>
-    <string name="fatbee_tab_buy">Buy</string>
-    <string name="fatbee_shop_pay_fail_hint">If paying by Alipay or WeChat fails after you scan the code, cancel this order and place a new one. If it still fails, please pay on our website.</string>
+    <!-- 底部导航的“官网购买” -->
+    <string name="fatbee_tab_buy">Buy ↗</string>
     <!-- 试用会员的升级卡片；不走 VPN 的网站（和 iPhone 版同一套文字） -->
     <string name="fatbee_locked_upsell">Upgrade to a premium plan for more lines and more data</string>
     <string name="fatbee_direct_title">Sites that skip the VPN</string>
@@ -255,50 +181,9 @@
     <string name="fatbee_app_notices_updated">Updated</string>
     <string name="fatbee_app_notices_updated_at">Updated %1$s</string>
 
-    <!-- 1.4.0：按流量（不过期流量包）、付款上限 -->
-    <string name="fatbee_pack_mode_month">Monthly plan</string>
-    <string name="fatbee_pack_mode_month_hint">New data every month</string>
-    <string name="fatbee_pack_mode_pack">Data pack</string>
-    <string name="fatbee_pack_mode_pack_hint">Never expires</string>
-    <string name="fatbee_pack_mode_badge">New</string>
-    <string name="fatbee_pack_mode_line">May suit you better, and cost less</string>
-    <string name="fatbee_pack_mode_line_with">%1$s: %2$s</string>
-    <string name="fatbee_pack_group">Data packs</string>
-    <string name="fatbee_pack_recommended">Recommended</string>
-    <string name="fatbee_pack_off">%2$d%% off</string>
-    <string name="fatbee_pack_save">Save %1$s</string>
-    <string name="fatbee_pack_per10">%1$s / 10GB</string>
-    <string name="fatbee_pack_per10_off">%1$s / 10GB after discount</string>
-    <string name="fatbee_pack_validity">Validity</string>
-    <string name="fatbee_pack_promo">Code %1$s</string>
-    <string name="fatbee_pack_left">Your data packs: %1$s left, never expires</string>
+    <!-- 1.4.0：手里的不过期流量包 -->
     <string name="fatbee_pack_included">Incl. %1$s that never expires</string>
-    <string name="fatbee_pack_blocked">This data pack can\'t be bought right now.</string>
-    <string name="fatbee_pack_add_note">Your monthly data is used first, then the data pack. What is left of the pack keeps working after the plan ends.</string>
-    <string name="fatbee_pack_keep_note">Your data pack is kept: during the plan you use %1$s lines and the monthly data first; the pack continues when the plan ends.</string>
-    <string name="fatbee_pack_upgrade_title">Upgrade to %1$s lines</string>
-    <string name="fatbee_pack_upgrade_text">This purchase upgrades you to %1$s lines. The unused value of your %2$s plan is credited.</string>
-    <string name="fatbee_pack_upgrade_credit">Credit this time: %1$s.</string>
-    <string name="fatbee_pack_upgrade_no_credit">Your %1$s plan has no unused value left to credit.</string>
-    <string name="fatbee_pack_upgrade_excess">The extra %1$s goes to your balance.</string>
-    <string name="fatbee_pack_upgrade_ends">Your %1$s plan ends now and its monthly data stops renewing.</string>
-    <string name="fatbee_pack_upgrade_agree">Agree and pay</string>
-    <string name="fatbee_pack_upgrade_cancel">Cancel</string>
-    <string name="fatbee_warn_no_traffic_pack">You\'ve used all your data. Buy more to keep using the service.</string>
-    <string name="fatbee_addon_expiry_plan">Unused data expires on your plan\'s data reset day</string>
-    <string name="fatbee_addon_expiry_month_first">Unused data expires on the 1st of next month</string>
-    <string name="fatbee_addon_expiry_month_purchase">Valid for 1 month from purchase</string>
-    <string name="fatbee_addon_expiry_never">Never expires, use it until it runs out</string>
-    <string name="fatbee_addon_expiry_year_first">Unused data expires on January 1st</string>
-    <string name="fatbee_addon_expiry_year_purchase">Valid for 1 year from purchase</string>
-    <string name="fatbee_addon_expiry_date"> (this purchase: until %1$s)</string>
-    <string name="fatbee_pay_max">Only for payments under ¥%1$s</string>
-    <string name="fatbee_pay_no_fee">No fee</string>
-    <string name="fatbee_pay_tip_high_free">Please use %1$s for this order, **no fee**. %2$s accepts payments under ¥%3$s only.</string>
-    <string name="fatbee_pay_tip_high">Please use %1$s for this order. %2$s accepts payments under ¥%3$s only.</string>
-    <string name="fatbee_pay_tip_low">We suggest **%1$s**; %2$s adds a %3$s fee.</string>
-    <string name="fatbee_pay_tip_over">%1$s accepts payments under ¥%2$s only. Please pay for this order on the website or contact support.</string>
-    <string name="fatbee_pay_on_web">Buy on the website</string>
+    <string name="fatbee_warn_no_traffic_pack">You\'ve used all your data. Buy more on our website to keep using the service.</string>
 
     <!-- 1.4.0：更多功能（开机启动、自动连接） -->
     <string name="fatbee_features">More features</string>

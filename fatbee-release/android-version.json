@@ -3,7 +3,7 @@
   "versionName": "1.4.0",
   "url": "https://fatbeecloud.com/download/android",
   "apk": "https://fatbeecloud.com/downloads/FatBeeProxy-1.4.0.apk",
-  "notes_zh": "1. 购买页新增“按流量”：买一份流量包，用完为止，不会过期。\n2. 节点页最上面有“线路推荐”，电信、移动、联通每天各推荐一条，点一下就用，还能收藏线路、看最近用过的。\n3. “我的”里新增“更多功能”：开机自动启动、打开软件自动连接、线路断了自动换、断网保护说明、通知栏网速，都由你自己打开。\n4. 分应用改得更好懂：勾选的软件不走线路。\n5. 遇到问题可以一键反馈，发什么先给你看。",
-  "notes_en": "1. New on the Buy page: data packs. Use them until they run out. They never expire.\n2. Servers now starts with a recommended line for China Telecom, China Mobile and China Unicom, updated daily. Tap one to use it. You can also star favorites and see recent lines.\n3. New: More features under Me. Start on boot, connect when the app opens, switch lines if one drops, kill switch guide and speed in the notification. All are off until you turn them on.\n4. Split by app is clearer: checked apps stay off the line.\n5. Report a problem in one tap and see what is sent first.",
+  "notes_zh": "1. 注册、购买和续费都改到官网：点“前往官网购买”会用浏览器打开官网，付款后回到 App，套餐和流量自动刷新。\n2. 节点页最上面有“线路推荐”，电信、移动、联通每天各推荐一条，点一下就用，还能收藏线路、看最近用过的。\n3. “我的”里新增“更多功能”：开机自动启动、打开软件自动连接、线路断了自动换、断网保护说明、通知栏网速，都由你自己打开。\n4. 分应用改得更好懂：勾选的软件不走线路。\n5. 遇到问题可以一键反馈，发什么先给你看。",
+  "notes_en": "1. Sign-up, purchases and renewals are now on our website. Tap “Buy on our website”, pay in your browser, then come back and your plan refreshes by itself.\n2. Servers now starts with a recommended line for China Telecom, China Mobile and China Unicom, updated daily. Tap one to use it. You can also star favorites and see recent lines.\n3. New: More features under Me. Start on boot, connect when the app opens, switch lines if one drops, kill switch guide and speed in the notification. All are off until you turn them on.\n4. Split by app is clearer: checked apps stay off the line.\n5. Report a problem in one tap and see what is sent first.",
   "force": false
 }

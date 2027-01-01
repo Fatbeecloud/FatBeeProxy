@@ -51,16 +51,12 @@ data class SubscribeInfo(
     val resetDay: Int?,
     /** 订阅凭证（检查更新接口用）。旧版本存下的信息里没有这个字段 */
     val token: String? = null,
-    /** 当前套餐编号（买流量补充包时用）。1.0 存下的信息里没有 */
+    /** 当前套餐编号。1.0 存下的信息里没有 */
     val planId: Int? = null,
-    /** 当前套餐的流量补充包（面板 getSubscribe 的 packs.addon）；不卖就是 null */
-    val addon: AddonPack? = null,
-    /** 是不是试用套餐（试用不能买补充包） */
+    /** 是不是试用套餐 */
     val trial: Boolean = false,
     /** 手里的补充流量和流量包，每份一条。1.3.0 及以前存下的信息、旧面板没有（null） */
     val addons: List<AddonRecord>? = null,
-    /** 当前套餐的权限组（找它在购买页属于哪一档） */
-    val groupId: Int? = null,
 ) {
     val remaining: Long get() = (total - upload - download).coerceAtLeast(0)
 
@@ -76,24 +72,6 @@ data class AddonRecord(val leftBytes: Long, val dataPack: Boolean)
 
 /** 套餐外的一条线路：只有名字和协议类型，连不上，只用来显示 */
 data class LockedServer(val name: String, val type: String)
-
-/** 流量补充包：每份多少 GB、最多几份、人民币单价和外币单价（分） */
-data class AddonPack(
-    val priceCents: Long?,
-    val unitGb: Int,
-    val maxUnits: Int,
-    val allowCoupon: Boolean,
-    val allowBalance: Boolean,
-    val foreignCents: Map<String, Long>,
-    /** 什么时候作废：plan / month_first / month_purchase / never / year_first / year_purchase；旧面板、旧缓存没有（null） */
-    val expiry: String? = null,
-    /** 现在买的话哪天作废（unix 秒）；用完为止的没有 */
-    val expiresAt: Long? = null,
-) {
-    /** 这个币种的单价（分）；没定价返回 null */
-    fun unitCents(currency: String): Long? =
-        if (currency == "CNY") priceCents?.takeIf { it > 0 } else foreignCents[currency]?.takeIf { it > 0 }
-}
 
 /** 面板公告。content 是 Markdown（App 里转成纯文字显示） */
 data class Notice(
@@ -239,24 +217,6 @@ object XboardApi {
         )
     }
 
-    internal fun parseAddon(o: JsonObject): AddonPack? {
-        val unitGb = o.long("unit_gb")?.toInt() ?: return null
-        val foreign = o.get("foreign_cents")?.takeIf { it.isJsonObject }?.asJsonObject?.entrySet()
-            ?.mapNotNull { (k, v) -> v.takeIf { it.isJsonPrimitive }?.let { runCatching { k to it.asLong }.getOrNull() } }
-            ?.toMap().orEmpty()
-        fun flag(key: String, default: Boolean) = o.get(key)?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asBoolean }.getOrNull() } ?: default
-        return AddonPack(
-            priceCents = o.long("price_cents"),
-            unitGb = unitGb,
-            maxUnits = (o.long("max_units")?.toInt() ?: 1).coerceAtLeast(1),
-            allowCoupon = flag("allow_coupon", true),
-            allowBalance = flag("allow_balance", true),
-            foreignCents = foreign,
-            expiry = o.str("expiry"),
-            expiresAt = o.long("expires_at")?.takeIf { it > 0 },
-        )
-    }
-
     internal fun parseSubscribe(text: String): SubscribeInfo {
         val data = dataObject(text)
         val url = data.str("subscribe_url")
@@ -274,7 +234,6 @@ object XboardApi {
             resetDay = data.long("reset_day")?.toInt(),
             token = data.str("token"),
             planId = data.long("plan_id")?.toInt()?.takeIf { it > 0 },
-            addon = packs?.get("addon")?.takeIf { it.isJsonObject }?.asJsonObject?.let(::parseAddon),
             trial = packs?.get("trial")?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asBoolean }.getOrNull() } ?: false,
             addons = data.get("addons")?.takeIf { it.isJsonArray }?.asJsonArray?.mapNotNull { el ->
                 val o = el.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
@@ -283,7 +242,6 @@ object XboardApi {
                     dataPack = o.get("data_pack")?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asBoolean }.getOrNull() } ?: false,
                 )
             },
-            groupId = plan?.long("group_id")?.toInt(),
         )
     }
 

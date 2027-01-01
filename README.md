@@ -37,7 +37,7 @@ FatBeeProxy 是一款专门为“翻墙”做的 VPN，**操作简单、界面�
 
 ## 二、给站长：Xboard 版安卓客户端（开源）
 
-**你在用 [Xboard](https://github.com/cedar2025/Xboard) 面板运营机场？这就是一个现成的安卓 App。** 改一个配置文件、换上你的名字和图标，编译出来就是你自己品牌的客户端：会员用面板账号登录，线路自动出现，一键连接；**购买页直接使用你 Xboard 后台的套餐和价格**，你在后台改价格，App 里马上跟着变，不用改代码。
+**你在用 [Xboard](https://github.com/cedar2025/Xboard) 面板运营机场？这就是一个现成的安卓 App。** 改一个配置文件、换上你的名字和图标，编译出来就是你自己品牌的客户端：会员用面板账号登录，线路自动出现，一键连接；注册和购买都用浏览器打开你的官网，App 里不收款。
 
 FatBeeProxy 由 **FatBeeCloud** 开发，连接内核基于知名开源项目 [v2rayNG](https://github.com/2dust/v2rayNG)（[Xray](https://github.com/XTLS/Xray-core) 内核），**全部源代码都在这个仓库里，遵循 GPL-3.0 开源**。
 
@@ -51,7 +51,7 @@ FatBeeProxy 由 **FatBeeCloud** 开发，连接内核基于知名开源项目 [v
 ### 技术要点
 
 - **协议**：以 VLESS + Reality（XTLS Vision）为主，也支持 Hysteria2、Trojan、Shadowsocks、VMess、WireGuard 等 Xray 支持的协议。
-- **对接 [Xboard](https://github.com/cedar2025/Xboard) / V2Board 面板**：用面板账号登录（邮箱或账号名），自动拉取订阅、定时更新，显示剩余流量、到期时间和面板公告，支持生成邀请码；购买（使用面板后台的套餐、价格和收款方式）、注册、找回账号走面板网页，免密自动登录。
+- **对接 [Xboard](https://github.com/cedar2025/Xboard) / V2Board 面板**：用面板账号登录（邮箱或账号名），自动拉取订阅、定时更新，显示剩余流量、到期时间和面板公告，支持生成邀请码；注册和购买用浏览器打开官网，找回账号走面板网页。
 - **新界面**：首页一键连接、节点页测速（连通性测试 / TCP Ping）、智能 / 全局模式、浅色 / 深色、多语言。原版 v2rayNG 的全部高级设置都还在。
 
 ### 换个标就能用

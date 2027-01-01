@@ -34,7 +34,7 @@
     <string name="fatbee_days_left">%1$s · 還剩 %2$d 天</string>
     <string name="fatbee_long_term">長期有效</string>
     <string name="fatbee_expired">已到期</string>
-    <string name="fatbee_buy">購買/續費</string>
+    <string name="fatbee_buy">前往官網購買</string>
     <string name="fatbee_support">聯絡客服</string>
     <string name="fatbee_nodes_title">選擇節點</string>
     <string name="fatbee_refresh">重新整理</string>
@@ -53,7 +53,6 @@
     <string name="fatbee_original_ui">原版介面（管理員）</string>
     <string name="fatbee_back_new_ui">返回新介面</string>
     <string name="fatbee_me_expires">到期 %1$s</string>
-    <string name="fatbee_my_orders">我的訂單</string>
     <string name="fatbee_recovery_code">恢復碼（找回帳號用）</string>
     <string name="fatbee_connection_mode">連線模式</string>
     <string name="fatbee_mode_smart">智能模式（推薦）</string>
@@ -82,7 +81,6 @@
     <string name="fatbee_warn_no_traffic">本期流量已用完，續費或等下次重置後才能繼續使用。</string>
     <string name="fatbee_warn_expiring">方案還有 %1$d 天到期。</string>
     <string name="fatbee_warn_low_traffic">流量只剩 %1$s 了。</string>
-    <string name="fatbee_renew_now">去續費</string>
     <string name="fatbee_update_title">有新版本 %1$s</string>
     <string name="fatbee_update_later">稍後</string>
     <string name="fatbee_update_check">檢查更新</string>
@@ -93,71 +91,6 @@
     <string name="fatbee_original_project">FatBeeProxy 原版專案</string>
     <string name="fatbee_retry">重試</string>
 
-    <!-- 原生购买页 -->
-    <string name="fatbee_currency_cny">人民幣 ¥</string>
-    <string name="fatbee_currency_cad">加幣 C$</string>
-    <string name="fatbee_currency_usd">美元 $</string>
-    <string name="fatbee_period_monthly">月付</string>
-    <string name="fatbee_period_quarterly">季付</string>
-    <string name="fatbee_period_half_yearly">半年付</string>
-    <string name="fatbee_period_yearly">年付</string>
-    <string name="fatbee_period_two_yearly">兩年付</string>
-    <string name="fatbee_period_three_yearly">三年付</string>
-    <string name="fatbee_shop_balance">餘額：%1$s（餘額抵扣請到網頁使用）</string>
-    <string name="fatbee_shop_current">目前方案</string>
-    <string name="fatbee_shop_popular">熱門</string>
-    <string name="fatbee_shop_gb_month">每月 %1$d GB</string>
-    <string name="fatbee_shop_devices">最多 %1$d 台裝置</string>
-    <string name="fatbee_shop_no_plans">現在沒有可以在 App 裡購買的方案。</string>
-    <string name="fatbee_shop_more_on_web">更多選項請到網頁購買</string>
-    <string name="fatbee_shop_addon_title">流量補充包</string>
-    <string name="fatbee_shop_addon_unit">%1$s / %2$d GB</string>
-    <string name="fatbee_shop_addon_desc">給目前方案加流量，方案和到期時間不變。</string>
-    <string name="fatbee_shop_addon_count">%1$d 份 = %2$d GB</string>
-    <string name="fatbee_shop_addon_line">流量補充包 %1$d GB</string>
-    <string name="fatbee_shop_pick_first">請先選要買的</string>
-    <string name="fatbee_shop_checkout">去結帳</string>
-    <string name="fatbee_shop_confirm_title">確認訂單</string>
-    <string name="fatbee_shop_order_title">訂單</string>
-    <string name="fatbee_shop_starts_at">目前方案到期後開始（%1$s）</string>
-    <string name="fatbee_shop_upgrade">升級：立即生效</string>
-    <string name="fatbee_shop_upgrade_credit">目前方案剩餘折算</string>
-    <string name="fatbee_shop_vip_discount">會員折扣</string>
-    <string name="fatbee_shop_promo_discount">折扣碼優惠</string>
-    <string name="fatbee_shop_both_discount">會員折扣 + 折扣碼</string>
-    <string name="fatbee_shop_promo">折扣碼</string>
-    <string name="fatbee_shop_promo_apply">使用</string>
-    <string name="fatbee_shop_promo_ok">已使用折扣碼 %1$s</string>
-    <string name="fatbee_shop_cny_addon_promo">折扣碼在付款時核對。</string>
-    <string name="fatbee_shop_cny_addon_balance">注意：人民幣流量補充包會自動先用人民幣餘額抵扣。</string>
-    <string name="fatbee_shop_fee">支付手續費</string>
-    <string name="fatbee_shop_fee_percent">手續費 %1$s%%</string>
-    <string name="fatbee_shop_to_pay">應付</string>
-    <string name="fatbee_shop_methods">付款方式</string>
-    <string name="fatbee_shop_no_methods">這個幣種沒有可用的付款方式，請到網頁購買。</string>
-    <string name="fatbee_shop_external">跳轉付款</string>
-    <string name="fatbee_shop_pay_note">付款在對方的付款頁面完成，付完回到 App 會自動查到帳。</string>
-    <string name="fatbee_shop_card">銀行卡</string>
-    <string name="fatbee_shop_pay_with">用 %1$s 付款</string>
-    <string name="fatbee_shop_get_free">立即開通</string>
-    <string name="fatbee_shop_unavailable">這個付款方式暫時不能用，請換一個或到網頁購買。</string>
-    <string name="fatbee_shop_order_cancelled">訂單已取消</string>
-    <string name="fatbee_shop_pending_title">你有一筆未付款的訂單</string>
-    <string name="fatbee_shop_pending_text">還有一筆未付款的訂單（%1$s）。繼續付這筆，還是取消它、下新的這筆？</string>
-    <string name="fatbee_shop_pending_pay">繼續付那筆</string>
-    <string name="fatbee_shop_pending_cancel">取消它，下新單</string>
-    <string name="fatbee_shop_waiting">等待付款結果</string>
-    <string name="fatbee_shop_waiting_text">在付款頁面付完後回到這裡，會自動查到帳。</string>
-    <string name="fatbee_shop_waiting_qr">這個付款方式要在網頁上掃碼，請到網頁的訂單裡付款。</string>
-    <string name="fatbee_shop_trade_no">訂單號 %1$s</string>
-    <string name="fatbee_shop_i_paid">我已付款，馬上查</string>
-    <string name="fatbee_shop_reopen">重新打開付款頁</string>
-    <string name="fatbee_shop_pay_on_web">到網頁訂單裡付款</string>
-    <string name="fatbee_shop_cancel_order">取消這筆訂單</string>
-    <string name="fatbee_shop_buy_again">重新選擇</string>
-    <string name="fatbee_shop_home">回到首頁</string>
-    <string name="fatbee_shop_paid_but">付了款幾分鐘還沒到帳？帶上訂單號聯絡客服。</string>
-    <string name="fatbee_shop_done">付款成功</string>
 
     <!-- 线路页流量条、一键测速、到期弹窗、首次自动选线 -->
     <string name="fatbee_usage_left">剩餘 %1$s%%</string>
@@ -166,12 +99,9 @@
     <string name="fatbee_usage_expires">到期 %1$s</string>
     <string name="fatbee_test_all">一鍵測速</string>
     <string name="fatbee_no_service_title">方案已到期</string>
-    <string name="fatbee_no_service_text">點「好的」去續費或加流量，付款後馬上恢復。</string>
-    <string name="fatbee_no_service_ok">好的</string>
+    <string name="fatbee_no_service_text">請到官網續費或加流量，付款後回到 App 就能接著用。</string>
     <string name="fatbee_auto_picked">已自動選好線路：%1$s</string>
     <string name="fatbee_no_data_title">流量已用完</string>
-    <string name="fatbee_shop_done_tip">方案已經到帳。以防萬一，請 2 分鐘後到線路頁手動刷新一次。</string>
-    <string name="fatbee_locked_upgrade">去看方案</string>
     <string name="fatbee_pick_line">線路選擇</string>
     <string name="fatbee_pick_line_go">換線路 ›</string>
     <string name="fatbee_pick_line_note">延遲（Ping）只代表回應快慢，不代表實際丟包和網速。我們的線路涵蓋多種頂級優化，點這裡挑一條用著滿意的吧。</string>
@@ -207,12 +137,8 @@
     <string name="fatbee_ticket_reply_hint">補充說明…</string>
     <string name="fatbee_ticket_close">結束工單</string>
     <string name="fatbee_ticket_close_confirm">問題解決了嗎？結束後不能再回覆。</string>
-    <!-- 购买页顶上的分档按钮 -->
-    <string name="fatbee_shop_tab_premium">高端線路VIP</string>
-    <string name="fatbee_shop_tab_standard">標準線路VIP</string>
-    <string name="fatbee_shop_tab_other">其他方案</string>
-    <string name="fatbee_tab_buy">購買/續費</string>
-    <string name="fatbee_shop_pay_fail_hint">如果支付寶或微信掃碼後付款失敗，請取消這筆訂單重新下單；如果還是失敗，請到官網付款。</string>
+    <!-- 底部导航的“官网购买” -->
+    <string name="fatbee_tab_buy">官網購買</string>
     <!-- 试用会员的升级卡片；不走 VPN 的网站（和 iPhone 版同一套文字） -->
     <string name="fatbee_locked_upsell">升級高級會員，將有更多線路和流量</string>
     <string name="fatbee_direct_title">不走 VPN 的網站</string>
@@ -254,50 +180,9 @@
     <string name="fatbee_app_notices_updated">有更新</string>
     <string name="fatbee_app_notices_updated_at">更新於 %1$s</string>
 
-    <!-- 1.4.0：按流量（不过期流量包）、付款上限 -->
-    <string name="fatbee_pack_mode_month">按包月</string>
-    <string name="fatbee_pack_mode_month_hint">每月都有新流量</string>
-    <string name="fatbee_pack_mode_pack">按流量</string>
-    <string name="fatbee_pack_mode_pack_hint">用不過期</string>
-    <string name="fatbee_pack_mode_badge">新款</string>
-    <string name="fatbee_pack_mode_line">也許更適合你，更划算</string>
-    <string name="fatbee_pack_mode_line_with">%1$s：%2$s</string>
-    <string name="fatbee_pack_group">流量包</string>
-    <string name="fatbee_pack_recommended">推薦</string>
-    <string name="fatbee_pack_off">%1$s 折</string>
-    <string name="fatbee_pack_save">省 %1$s</string>
-    <string name="fatbee_pack_per10">%1$s / 10GB</string>
-    <string name="fatbee_pack_per10_off">折後 %1$s / 10GB</string>
-    <string name="fatbee_pack_validity">有效期</string>
-    <string name="fatbee_pack_promo">優惠碼 %1$s</string>
-    <string name="fatbee_pack_left">你的流量包還剩 %1$s，不過期</string>
+    <!-- 1.4.0：手里的不过期流量包 -->
     <string name="fatbee_pack_included">其中流量包 %1$s，不過期</string>
-    <string name="fatbee_pack_blocked">這個流量包現在不能買。</string>
-    <string name="fatbee_pack_add_note">先用方案每月的流量，再用流量包。方案到期後，沒用完的流量包可以接著用。</string>
-    <string name="fatbee_pack_keep_note">你手裡的流量包會保留：包月期間用%1$s線路，先用包月的流量；包月到期後，流量包接著用。</string>
-    <string name="fatbee_pack_upgrade_title">升級為%1$s線路</string>
-    <string name="fatbee_pack_upgrade_text">購買後升級為%1$s線路，%2$s方案剩餘的錢會抵扣。</string>
-    <string name="fatbee_pack_upgrade_credit">這次可以抵扣 %1$s。</string>
-    <string name="fatbee_pack_upgrade_no_credit">%1$s方案已經沒有剩餘的錢可以抵扣。</string>
-    <string name="fatbee_pack_upgrade_excess">多出來的 %1$s 退到你的餘額。</string>
-    <string name="fatbee_pack_upgrade_ends">%1$s方案到此結束，每月的流量不再恢復。</string>
-    <string name="fatbee_pack_upgrade_agree">同意並付款</string>
-    <string name="fatbee_pack_upgrade_cancel">取消</string>
-    <string name="fatbee_warn_no_traffic_pack">流量已用完，購買後才能繼續使用。</string>
-    <string name="fatbee_addon_expiry_plan">沒用完的到你方案的流量重置日作廢</string>
-    <string name="fatbee_addon_expiry_month_first">沒用完的到下個月 1 號作廢</string>
-    <string name="fatbee_addon_expiry_month_purchase">從購買起 1 個月內有效</string>
-    <string name="fatbee_addon_expiry_never">不過期，用完為止</string>
-    <string name="fatbee_addon_expiry_year_first">沒用完的到明年 1 月 1 日作廢</string>
-    <string name="fatbee_addon_expiry_year_purchase">從購買起 1 年內有效</string>
-    <string name="fatbee_addon_expiry_date">（這次買的到 %1$s 作廢）</string>
-    <string name="fatbee_pay_max">單筆只支援 %1$s 元以下</string>
-    <string name="fatbee_pay_no_fee">免手續費</string>
-    <string name="fatbee_pay_tip_high_free">這筆請用%1$s，**免手續費**。%2$s單筆只支援 %3$s 元以下。</string>
-    <string name="fatbee_pay_tip_high">這筆請用%1$s。%2$s單筆只支援 %3$s 元以下。</string>
-    <string name="fatbee_pay_tip_low">建議用**%1$s**；%2$s要加 %3$s 手續費。</string>
-    <string name="fatbee_pay_tip_over">%1$s單筆只支援 %2$s 元以下。這筆請到網頁購買，或聯絡客服。</string>
-    <string name="fatbee_pay_on_web">到網頁購買</string>
+    <string name="fatbee_warn_no_traffic_pack">流量已用完，到官網購買後才能繼續使用。</string>
 
     <!-- 1.4.0：更多功能（开机启动、自动连接） -->
     <string name="fatbee_features">更多功能</string>

@@ -152,7 +152,7 @@ class MainActivity : HelperBaseComponentActivity() {
     /** App 一直没关、过了一阵才回来：线路、流量可能都变了，悄悄再同步一次 */
     override fun onResume() {
         super.onResume()
-        // 等这一轮回到前台的事都办完再看：从购买页回来时界面自己会同步，不用再来一次
+        // 等这一轮回到前台的事都办完再看：从官网购买回来时界面自己会同步，不用再来一次
         window.decorView.post {
             if (isFinishing || !FatbeeSession.isLoggedIn() || syncJob?.isActive == true) return@post
             if (FatbeeSync.isStale(syncedAt, SystemClock.elapsedRealtime())) syncFatbee(quiet = true)

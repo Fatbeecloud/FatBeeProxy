@@ -49,14 +49,14 @@ data class FatbeeSiteLink(
         }
 
         /** 当普通文字：换行和看不见的控制字符换成空格，最多 40 个字（不把表情切成两半） */
-        internal fun plain(text: String?): String? {
+        fun plain(text: String?): String? {
             val s = text.orEmpty().replace(Regex("[\\p{Cc}\\p{Zl}\\p{Zp}\\u202A-\\u202E\\u2066-\\u2069]+"), " ").trim()
             val cut = if (s.codePointCount(0, s.length) <= MAX_TEXT) s else s.substring(0, s.offsetByCodePoints(0, MAX_TEXT))
             return cut.trim().ifEmpty { null }
         }
 
         /** 只认 https 的官网域名和它的子域名；不合格返回 null。打开的是解析过的地址，不是原文 */
-        internal fun safeUrl(text: String?, websiteUrl: String): String? {
+        fun safeUrl(text: String?, websiteUrl: String): String? {
             val url = text?.trim()?.toHttpUrlOrNull() ?: return null
             return url.toString().takeIf { FatbeeUpdater.allowedUrl(url, FatbeeUpdater.allowedDomain(websiteUrl)) }
         }

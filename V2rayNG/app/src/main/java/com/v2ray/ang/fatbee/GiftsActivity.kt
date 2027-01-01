@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.ui.base.BaseComponentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -142,7 +144,8 @@ private fun GiftsScreen(onBack: () -> Unit) {
         failed = !withContext(Dispatchers.IO) { FatbeeGifts.refresh() }
         loading = false
     }
-    LaunchedEffect(Unit) { load() }
+    // 打开时读一次；去官网续费回来也重新读，不然还写着“先续费”
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (!busy) scope.launch { load() } }
 
     val card = (state as? FatbeeGifts.State.On)?.card
     val cards = FatbeeGifts.blockShown(config, state, waiting = loading || failed)
@@ -233,7 +236,7 @@ private fun GiftsScreen(onBack: () -> Unit) {
                 }
                 card != null -> GiftCardView(
                     card, busy = busy && asking == null, changed = changed, say = { text, values -> giftText(context, config, text, values) },
-                    onUse = { ask(card) }, onRenew = { BuyActivity.open(context) },
+                    onUse = { ask(card) }, onRenew = { FatbeeBuy.open(context) },
                 )
                 loading -> Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Honey) }
                 else -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
