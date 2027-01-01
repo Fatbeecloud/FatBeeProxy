@@ -127,7 +127,7 @@ internal fun ReferralSection(config: AppFeatureConfig) {
             }
             val message = when {
                 // 到了上限、后台改成每人一个链接：面板说的是会员看得懂的话，照着显示
-                failure is XboardException && failure.httpCode == 400 -> failure.message?.takeIf { it.isNotBlank() } ?: say(ReferralText.LIMIT)
+                failure is XboardException && failure.httpCode == 400 -> failure.panelMessage ?: say(ReferralText.LIMIT)
                 failure != null -> say(ReferralText.FAILED)
                 else -> null
             }

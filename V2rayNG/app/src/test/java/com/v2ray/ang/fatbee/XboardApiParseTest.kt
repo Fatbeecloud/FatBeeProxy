@@ -47,6 +47,27 @@ class XboardApiParseTest {
         )
     }
 
+    /** 面板说的话照着显示；网关、拦截页、5xx 都不是给会员看的 */
+    @Test
+    fun onlyPanelWordsAreShown() {
+        val said = """{"message":"因账号涉嫌违规，已被巡察AI停用"}"""
+        assertEquals("因账号涉嫌违规，已被巡察AI停用", XboardApi.failure(400, said).panelMessage)
+        assertEquals("太多次", XboardApi.failure(429, """{"message":"太多次"}""").panelMessage)
+        assertEquals("第一句", XboardApi.failure(422, """{"message":"x","errors":{"email":["第一句","第二句"]}}""").panelMessage)
+        listOf(500 to said, 502 to "<html>Bad Gateway</html>", 403 to "<html>blocked</html>", 403 to "{}", 400 to """{"message":""}""", 404 to "").forEach { (code, body) ->
+            assertNull(XboardApi.failure(code, body).panelMessage, "$code $body")
+        }
+        assertNull(assertThrows<XboardException> { XboardApi.parseLogin("""{"message":"ok","data":{}}""") }.panelMessage)
+        assertNull(assertThrows<XboardException> { XboardApi.parseLogin("<html>") }.panelMessage)
+    }
+
+    @Test
+    fun signedOutOnlyWhenPanelSaysSo() {
+        assertTrue(XboardApi.failure(403, """{"message":"未登录或登陆已过期"}""").isUnauthorized)
+        listOf("<html>403 Forbidden</html>", "", "{}").forEach { assertFalse(XboardApi.failure(403, it).isUnauthorized, it) }
+        assertFalse(XboardApi.failure(401, """{"message":"x"}""").isUnauthorized)
+    }
+
     @Test
     fun nonJsonErrorGivesNull() {
         assertNull(XboardApi.parseErrorMessage("<html>502 Bad Gateway</html>"))

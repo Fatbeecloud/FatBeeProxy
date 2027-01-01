@@ -22,7 +22,7 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
- * 面板返回的错误。httpCode 403 = 没登录或登录已过期。
+ * 面板返回的错误。httpCode 403 = 没登录或登录已过期；机房、防护的拦截页也会回 403，那不是面板说的（[fromPanel] = false）。
  * code 是钱包接口给的错误代码（例如 order.price_changed）；body 是面板返回的原文（要从里面再取东西时用）。
  */
 class XboardException(
@@ -30,8 +30,12 @@ class XboardException(
     val httpCode: Int = 0,
     val code: String? = null,
     val body: String? = null,
+    val fromPanel: Boolean = true,
 ) : IOException(message) {
-    val isUnauthorized: Boolean get() = httpCode == 403
+    val isUnauthorized: Boolean get() = httpCode == 403 && fromPanel
+
+    /** 面板写给会员看的那句话。别的（5xx、网页、看不懂的内容）是 null，界面上写“连不上服务器” */
+    val panelMessage: String? get() = message?.takeIf { fromPanel && httpCode in 400..499 && it.isNotBlank() }
 }
 
 data class LoginResult(
@@ -57,6 +61,13 @@ data class SubscribeInfo(
     val trial: Boolean = false,
     /** 手里的补充流量和流量包，每份一条。1.3.0 及以前存下的信息、旧面板没有（null） */
     val addons: List<AddonRecord>? = null,
+    /** 面板的结论：active / expired / exhausted / banned。旧面板、旧缓存没有（null），见 [blocked] */
+    val status: String? = null,
+    val banned: Boolean = false,
+    /** 封号时给会员看的话，面板按语言给好；没有就用内置的 */
+    val bannedText: String? = null,
+    /** 什么时候从面板读到的（手机的钟，unix 秒） */
+    val fetchedAt: Long = 0,
 ) {
     val remaining: Long get() = (total - upload - download).coerceAtLeast(0)
 
@@ -166,7 +177,7 @@ object XboardApi {
     private val syncPanel: String get() = FatbeeAppNotices.debugPanel?.takeIf { BuildConfig.DEBUG } ?: FatbeeConfig.PANEL_URL
 
     @Throws(IOException::class)
-    fun getSubscribe(authData: String): SubscribeInfo {
+    fun getSubscribe(authData: String, quick: Boolean = false): SubscribeInfo {
         val request = Request.Builder()
             .url("$syncPanel/api/v1/user/getSubscribe")
             .get()
@@ -174,7 +185,7 @@ object XboardApi {
             .header("Content-Language", language())
             .header("Authorization", authData)
             .build()
-        return execute(request, ::parseSubscribe)
+        return execute(request, if (quick) quickClient else client, ::parseSubscribe).copy(fetchedAt = System.currentTimeMillis() / 1000)
     }
 
     /**
@@ -198,11 +209,15 @@ object XboardApi {
     private fun <T> execute(request: Request, http: OkHttpClient, parse: (String) -> T): T {
         http.newCall(request).execute().use { response ->
             val text = response.body?.string().orEmpty()
-            if (!response.isSuccessful) {
-                throw XboardException(parseErrorMessage(text) ?: "HTTP ${response.code}", response.code, parseErrorCode(text), text)
-            }
+            if (!response.isSuccessful) throw failure(response.code, text)
             return parse(text)
         }
+    }
+
+    /** 面板说的话只认 4xx、而且是带 message 的 JSON */
+    internal fun failure(httpCode: Int, text: String): XboardException {
+        val message = parseErrorMessage(text)
+        return XboardException(message ?: "HTTP $httpCode", httpCode, parseErrorCode(text), text, fromPanel = message != null && httpCode in 400..499)
     }
 
     /** 钱包接口失败时的错误代码（{"status":"fail","code":"order.pending",...}）；原版接口没有 */
@@ -217,7 +232,7 @@ object XboardApi {
     internal fun parseLogin(text: String): LoginResult {
         val data = dataObject(text)
         val authData = data.str("auth_data")
-        if (authData.isNullOrBlank()) throw XboardException(parseErrorMessage(text) ?: "Login failed")
+        if (authData.isNullOrBlank()) throw XboardException("Bad response")
         return LoginResult(
             authData = authData,
             isAdmin = data.get("is_admin")?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false,
@@ -249,6 +264,9 @@ object XboardApi {
                     dataPack = o.get("data_pack")?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asBoolean }.getOrNull() } ?: false,
                 )
             },
+            status = data.str("subscription_status"),
+            banned = FatbeeFeatures.bool(data.get("banned")) == true,
+            bannedText = FatbeeSiteLink.plain(FatbeeSiteLink.string(data, "banned_text"), 200),
         )
     }
 
@@ -382,7 +400,7 @@ object XboardApi {
         val errors = obj.get("errors")?.takeIf { it.isJsonObject }?.asJsonObject
         val firstError = errors?.entrySet()?.firstOrNull()?.value?.let { v ->
             if (v.isJsonArray && v.asJsonArray.size() > 0) v.asJsonArray[0].asString else null
-        }
+        }?.takeIf { it.isNotBlank() }
         firstError ?: obj.str("message")?.takeIf { it.isNotBlank() }
     } catch (_: Exception) {
         null

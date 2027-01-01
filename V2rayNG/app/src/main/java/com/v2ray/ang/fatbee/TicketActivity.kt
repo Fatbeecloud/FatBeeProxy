@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
+import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.ui.base.BaseComponentActivity
 import kotlinx.coroutines.Dispatchers
@@ -108,6 +109,8 @@ class TicketActivity : BaseComponentActivity() {
             startPage = startPage,
             onBack = { finish() },
             onSessionExpired = {
+                LauncherManager.stopService(this)
+                FatbeeSession.expire()
                 startActivity(Intent(this, LoginActivity::class.java)
                     .putExtra(LoginActivity.EXTRA_MESSAGE, getString(R.string.fatbee_session_expired))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
@@ -149,7 +152,7 @@ private fun TicketScreen(source: TicketSource, startPage: String?, onBack: () ->
 
     fun fail(e: Throwable): String {
         if (e is XboardException && e.isUnauthorized) onSessionExpired()
-        return (e as? XboardException)?.message ?: msgNetwork
+        return (e as? XboardException)?.panelMessage ?: msgNetwork
     }
 
     val goBack: () -> Unit = {

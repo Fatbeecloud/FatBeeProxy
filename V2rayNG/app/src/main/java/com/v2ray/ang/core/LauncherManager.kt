@@ -9,7 +9,9 @@ import com.v2ray.ang.R
 import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.extension.toastError
+import com.v2ray.ang.fatbee.Blocked
 import com.v2ray.ang.fatbee.FatbeeAutoStart
+import com.v2ray.ang.fatbee.FatbeeGate
 import com.v2ray.ang.fatbee.FatbeeLineGroups
 import com.v2ray.ang.fatbee.FatbeePrefs
 import com.v2ray.ang.fatbee.FatbeeSelection
@@ -23,6 +25,8 @@ import com.v2ray.ang.service.CoreRootService
 import com.v2ray.ang.service.CoreVpnService
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 object LauncherManager {
 
@@ -43,7 +47,7 @@ object LauncherManager {
             return false
         }
         try {
-            startContextService(context)
+            startIfUsable(context, sayWhy = true)
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "LauncherManager: ${e.message}", e)
             context.toast(e.message ?: e.javaClass.simpleName)
@@ -70,7 +74,7 @@ object LauncherManager {
         }
 
         try {
-            startContextService(context)
+            startIfUsable(context, sayWhy = false)
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "LauncherManager: ${e.message}", e)
             context.toast(e.message ?: e.javaClass.simpleName)
@@ -98,6 +102,39 @@ object LauncherManager {
     fun restartServiceOrStart(context: Context, startIfStopped: () -> Unit) {
         MessageHelper.sendMsg2ServiceForResult(context, AppConfig.MSG_STATE_RESTART, "") { handled ->
             if (!handled) startIfStopped()
+        }
+    }
+
+    /**
+     * fatbee: 不管从哪里连（快捷开关、小组件、开机、重连），账号到期、用完、被封就不连。手上的信息说不能用才去问面板，
+     * 能用的直接连。会员在首页点的“连接”已经问过了（见 MainActivity.whenUsable），到这里直接过。
+     */
+    private fun startIfUsable(context: Context, sayWhy: Boolean) {
+        if (FatbeeGate.blocked() == null) return startContextService(context)
+        FatbeePrefs.newConnecting()
+        FatbeeGate.scope.launch(Dispatchers.Main) {
+            val verdict = FatbeeGate.check()
+            LogUtil.i(AppConfig.TAG, "FatBee: account looked unusable, asked the panel: $verdict")
+            if (verdict == FatbeeGate.Verdict.GO) {
+                if (FatbeePrefs.connectingCancelled()) return@launch
+                try {
+                    startContextService(context)
+                } catch (e: Exception) {
+                    LogUtil.e(AppConfig.TAG, "LauncherManager: ${e.message}", e)
+                    if (sayWhy) context.toast(e.message ?: e.javaClass.simpleName)
+                }
+                return@launch
+            }
+            MessageHelper.sendMsg2UI(context, AppConfig.MSG_STATE_NOT_RUNNING, "")
+            if (!sayWhy) return@launch
+            context.toast(
+                when (FatbeeGate.blocked()) {
+                    Blocked.BANNED -> R.string.fatbee_banned_title
+                    Blocked.EXPIRED -> R.string.fatbee_no_service_title
+                    Blocked.EXHAUSTED -> R.string.fatbee_no_data_title_pack
+                    null -> R.string.fatbee_toggle_login_first
+                }
+            )
         }
     }
 

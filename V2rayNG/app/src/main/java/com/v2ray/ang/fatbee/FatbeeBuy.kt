@@ -12,7 +12,6 @@ package com.v2ray.ang.fatbee
 
 import android.content.Context
 import com.google.gson.JsonObject
-import com.v2ray.ang.fatbee.XboardApi.str
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,7 +31,7 @@ object FatbeeBuy {
     /** 最近读到的公开设置；还没读到是 null。不存到手机里 */
     val config: StateFlow<JsonObject?> = _config.asStateFlow()
 
-    /** 回到主界面时读一次，读不到就保留原来的。阻塞调用，要在后台线程里用 */
+    /** 每次同步时读一次，读不到就保留原来的。阻塞调用，要在后台线程里用 */
     fun refresh() {
         try {
             _config.value = XboardApi.siteConfig()
@@ -46,11 +45,11 @@ object FatbeeBuy {
 
     /** 按钮上的字；null 用内置的（跟着语言） */
     internal fun text(data: JsonObject?, lang: FatbeeLang.Lang): String? =
-        part(data)?.let { FatbeeLang.pick(lang, FatbeeSiteLink.plain(it.str("text_zh")), FatbeeSiteLink.plain(it.str("text_en"))) }
+        part(data)?.let { FatbeeLang.pick(lang, FatbeeSiteLink.plain(FatbeeSiteLink.string(it, "text_zh")), FatbeeSiteLink.plain(FatbeeSiteLink.string(it, "text_en"))) }
 
     internal fun url(data: JsonObject?, lang: FatbeeLang.Lang, websiteUrl: String = FatbeeConfig.WEBSITE_URL): String {
         val english = lang == FatbeeLang.Lang.EN
-        return FatbeeSiteLink.safeUrl(part(data)?.str(if (english) "url_en" else "url_zh"), websiteUrl)
+        return FatbeeSiteLink.safeUrl(part(data)?.let { FatbeeSiteLink.string(it, if (english) "url_en" else "url_zh") }, websiteUrl)
             ?: (websiteUrl.trimEnd('/') + if (english) "/#buy" else "/zh/#buy")
     }
 

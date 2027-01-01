@@ -105,6 +105,9 @@
     <string name="fatbee_no_service_title">Your plan has expired</string>
     <string name="fatbee_no_service_text">Renew or add data on our website. This app updates by itself when you come back.</string>
     <string name="fatbee_auto_picked">Picked a server for you: %1$s</string>
+    <string name="fatbee_banned_title">Account suspended</string>
+    <string name="fatbee_banned_text">This account has been suspended by our monitoring AI for a suspected policy violation.</string>
+    <string name="fatbee_warn_expiring_one">Your plan expires in 1 day.</string>
     <string name="fatbee_no_data_title">You\'ve used all your data</string>
     <string name="fatbee_pick_line">Choose a server</string>
     <string name="fatbee_pick_line_go">Change ›</string>

@@ -104,7 +104,10 @@
     <string name="fatbee_no_service_title">套餐已到期</string>
     <string name="fatbee_no_service_text">到官网续费或加流量，付款后回到这里会自动更新。</string>
     <string name="fatbee_auto_picked">已自动选好线路：%1$s</string>
-    <string name="fatbee_no_data_title">本月流量已用完</string>
+    <string name="fatbee_banned_title">账号已停用</string>
+    <string name="fatbee_banned_text">因账号涉嫌违规，已被巡察AI停用</string>
+    <string name="fatbee_warn_expiring_one">套餐还有 1 天到期。</string>
+    <string name="fatbee_no_data_title">本期流量已用完</string>
     <string name="fatbee_pick_line">线路选择</string>
     <string name="fatbee_pick_line_go">换线路 ›</string>
     <string name="fatbee_pick_line_note">延迟（Ping）只代表响应快慢，不代表实际丢包和网速。我们的线路涵盖多种顶级优化，点这里挑一条用着满意的吧。</string>

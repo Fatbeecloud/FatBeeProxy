@@ -113,14 +113,14 @@ class LoginActivity : BaseComponentActivity() {
             try {
                 FatbeeSync.login(account, password)
             } catch (e: XboardException) {
-                return@withContext e.message ?: getString(R.string.fatbee_error_network)
+                return@withContext e.panelMessage ?: getString(R.string.fatbee_error_network)
             } catch (e: IOException) {
                 return@withContext getString(R.string.fatbee_error_network)
             }
         }
         when (result) {
             is String -> return result
-            is FatbeeSync.Result.Ok -> if (result.nodeCount == 0) toast(R.string.fatbee_no_nodes, long = true)
+            is FatbeeSync.Result.Ok -> if (result.nodeCount == 0 && result.info.blocked() == null) toast(R.string.fatbee_no_nodes, long = true)   // 到期、用完、被封的，首页会弹窗说清楚
             is FatbeeSync.Result.Failed -> toast(R.string.fatbee_error_network, long = true)
             FatbeeSync.Result.SessionExpired -> return getString(R.string.fatbee_session_expired)
         }
@@ -198,7 +198,7 @@ private fun LoginScreen(
     onForgot: () -> Unit,
 ) {
     // 先照内置的显示；读到后台写的再换。“仅通官网备用节点”拨动后再读一次（原来可能就是因为连不上）
-    var site by remember { mutableStateOf(FatbeeSiteLink.builtIn()) }
+    var site by remember { mutableStateOf(FatbeeSiteLink.builtIn(FatbeeLang.current())) }
     val relayOn by FatbeeRelay.enabled.collectAsState()
     LaunchedEffect(relayOn) {
         // 读不到：保持现在显示的，不提示

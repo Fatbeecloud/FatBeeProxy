@@ -140,5 +140,12 @@ class FatbeeSyncTest {
         assertFalse(FatbeeSync.isStale(at, at + 10 * 60_000L - 1))
         assertTrue(FatbeeSync.isStale(at, at + 10 * 60_000L))
         assertTrue(FatbeeSync.isStale(0L, at))
+        // 离开过 App 又回来：30 秒内同步成功过就不用；正显示到期、用完、被封的每次都同步
+        fun back(after: Long, blocked: Boolean = false, syncedAt: Long = at) = FatbeeSync.shouldSync(returned = true, blocked = blocked, syncedAt = syncedAt, now = at + after)
+        assertFalse(back(29_999))
+        assertTrue(back(30_000))
+        assertTrue(back(1, blocked = true))
+        assertTrue(back(1, syncedAt = 0L), "还没成功过")
+        assertFalse(FatbeeSync.shouldSync(returned = false, blocked = true, syncedAt = at, now = at + 60_000), "在 App 里走动不算")
     }
 }

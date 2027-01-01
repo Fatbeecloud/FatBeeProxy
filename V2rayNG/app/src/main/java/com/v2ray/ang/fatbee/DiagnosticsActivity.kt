@@ -117,7 +117,7 @@ class DiagnosticsActivity : BaseComponentActivity() {
                     toast(getString(R.string.fatbee_ticket_sent), long = true)
                     finish()
                 } catch (e: IOException) {
-                    error = (e as? XboardException)?.message ?: networkError
+                    error = (e as? XboardException)?.panelMessage ?: networkError
                 } finally {
                     busy = false
                 }

@@ -104,7 +104,10 @@
     <string name="fatbee_no_service_title">方案已到期</string>
     <string name="fatbee_no_service_text">到官網續費或加流量，付款後回到這裡會自動更新。</string>
     <string name="fatbee_auto_picked">已自動選好線路：%1$s</string>
-    <string name="fatbee_no_data_title">本月流量已用完</string>
+    <string name="fatbee_banned_title">帳號已停用</string>
+    <string name="fatbee_banned_text">因賬號涉嫌違規，已被巡察AI停用</string>
+    <string name="fatbee_warn_expiring_one">方案還有 1 天到期。</string>
+    <string name="fatbee_no_data_title">本期流量已用完</string>
     <string name="fatbee_pick_line">線路選擇</string>
     <string name="fatbee_pick_line_go">換線路 ›</string>
     <string name="fatbee_pick_line_note">延遲（Ping）只代表回應快慢，不代表實際丟包和網速。我們的線路涵蓋多種頂級優化，點這裡挑一條用著滿意的吧。</string>

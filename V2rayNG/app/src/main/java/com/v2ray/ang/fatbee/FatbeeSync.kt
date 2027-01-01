@@ -182,7 +182,18 @@ object FatbeeSync {
     /** 回到前台要不要再同步一次。[syncedAt] 是上次同步成功的时间（开机以来的毫秒），0 = 还没成功过 */
     internal fun isStale(syncedAt: Long, now: Long): Boolean = syncedAt <= 0L || now - syncedAt >= RESYNC_AFTER_MS
 
+    /**
+     * 主界面回到最前面时要不要同步。[returned] = 离开过 App 又回来：同步，不过离上次成功不到 30 秒就不用了；
+     * 正显示到期、用完、被封（[blocked]）的每次都同步，他多半刚去官网付了款。
+     */
+    internal fun shouldSync(returned: Boolean, blocked: Boolean, syncedAt: Long, now: Long): Boolean = when {
+        syncedAt <= 0L -> true
+        returned -> blocked || now - syncedAt >= RETURN_SKIP_MS
+        else -> isStale(syncedAt, now)
+    }
+
     private const val RESYNC_AFTER_MS = 10 * 60_000L
+    private const val RETURN_SKIP_MS = 30_000L
 }
 
 /** 同步一次要用到的外面的东西（面板、手机里的存储）。单独列出来，才能测“同步到一半会员退出了、换账号了” */

@@ -40,6 +40,7 @@ class FatbeeBuyTest {
         assertEquals("去官网选套餐", FatbeeBuy.text(d, Lang.ZH_CN))
         assertEquals("去官网选套餐", FatbeeBuy.text(d, Lang.ZH_TW))
         assertNull(FatbeeBuy.text(d, Lang.EN))
+        assertNull(FatbeeBuy.text(data("""{"text_zh":12}"""), Lang.ZH_CN), "类型不对：用内置的")
         assertEquals("https://www.fatbeecloud.com/zh/plans#a", FatbeeBuy.url(d, Lang.ZH_CN, site))
         assertEquals("https://fatbeecloud.com/#buy", FatbeeBuy.url(d, Lang.EN, site), "不是 https：用内置的")
         assertEquals("https://fatbeecloud.com/zh/#buy", FatbeeBuy.url(data("""{"url_zh":"https://fatbeecloud.com.evil.com/"}"""), Lang.ZH_CN, site))

@@ -15,7 +15,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import android.webkit.WebView
+import com.v2ray.ang.fatbee.Blocked
 import com.v2ray.ang.fatbee.FatbeeBuy
+import com.v2ray.ang.fatbee.FatbeeGate
+import com.v2ray.ang.fatbee.blocked
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -256,7 +259,6 @@ internal fun FatbeeMainContent(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         scope.launch(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeUpdate.autoCheck() } }
         scope.launch(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeAppNotices.autoRefresh() } }
-        scope.launch(Dispatchers.IO) { runCatching { FatbeeBuy.refresh() } }
         scope.launch(Dispatchers.IO) { runCatching { FatbeeGifts.autoRefresh() } }
         scope.launch(Dispatchers.IO) { runCatching { FatbeeLineGroups.autoRefresh() } }
         // 后台定时更新过线路的，把手机里存的重新读出来（只读本机，不联网）
@@ -273,18 +275,22 @@ internal fun FatbeeMainContent(
         withContext(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeUpdater.cleanUp(context) } }
     }
 
-    // 套餐到期或流量用完：进哪一页都弹窗，按钮去官网购买，也可以先关闭
-    val planExpired = info?.expiredAt?.let { it <= System.currentTimeMillis() / 1000 } == true
-    val dataUsedUp = info?.let { it.total > 0 && it.remaining <= 0 } == true
-    val expired = planExpired || dataUsedUp
-    var noService by remember { mutableStateOf(false) }
-    LaunchedEffect(tab, expired) {
-        noService = false
-        if (expired) {
-            delay(700)
-            noService = true
-        }
+    // 到期、流量用完、被封：打开软件弹一次（弹之前再问一次面板，续上了就不弹）；点“连接”、连着时发现不能用了，由 MainActivity 让它弹
+    val blocked = info?.blocked()
+    val blockedNow by rememberUpdatedState(blocked)
+    val blockedAlert by FatbeeGate.alert.collectAsState()
+    var greeted by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (greeted) return@LaunchedEffect
+        delay(700)
+        if (blockedNow != null) FatbeeGate.check()
+        // 手上的信息说能用，也可能刚刚到期：等打开时的那次同步回来再看一眼
+        else withTimeoutOrNull(5_000) { FatbeePrefs.syncDone.first { it } }
+        greeted = true
+        delay(100)   // 刚读到的信息先到界面上
+        if (blockedNow != null) FatbeeGate.alert.value = true
     }
+    LaunchedEffect(blocked == null) { if (blocked == null) FatbeeGate.alert.value = false }
     // 用掉过流量重置卡：流量回来了，跟面板同步一次，线路也要重新下载。从官网购买回来的同步在 MainActivity.onResume
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (FatbeeGifts.takeUsed()) onRefresh()
@@ -301,6 +307,7 @@ internal fun FatbeeMainContent(
 
     // “正在连接…”：点了连接、服务还没起来的这段时间。首页和线路页都有连接按钮，共用这一个
     var pending by remember { mutableStateOf(false) }
+    LaunchedEffect(blockedAlert) { if (blockedAlert) pending = false }
     LaunchedEffect(uiState.isRunning) {
         pending = false
         if (uiState.isRunning && FatbeePrefs.connectedAt == 0L) FatbeePrefs.connectedAt = System.currentTimeMillis()
@@ -335,7 +342,7 @@ internal fun FatbeeMainContent(
     val runningNow by rememberUpdatedState(uiState.isRunning)
     val defaultNow by rememberUpdatedState(defaultLine)
     LaunchedEffect(syncDone, rows.isNotEmpty()) {
-        if (!syncDone || rows.isEmpty() || !FatbeePrefs.autoPickPending || uiState.isRunning || expired) return@LaunchedEffect
+        if (!syncDone || rows.isEmpty() || !FatbeePrefs.autoPickPending || uiState.isRunning || blocked != null) return@LaunchedEffect
         onAction(MainAction.TestRealAllServers)
         withTimeoutOrNull(5_000) { snapshotFlow { testingNow }.first { it } } ?: return@LaunchedEffect
         withTimeoutOrNull(90_000) { snapshotFlow { testingNow }.first { !it } }
@@ -455,38 +462,42 @@ internal fun FatbeeMainContent(
         }
     }
 
-    if (noService && expired) {
+    if (blockedAlert && info != null && blocked != null) {
+        val close = { FatbeeGate.alert.value = false }
         AlertDialog(
-            onDismissRequest = { noService = false },
+            onDismissRequest = close,
             title = { Text(stringResource(
-                when {
-                    planExpired -> R.string.fatbee_no_service_title
-                    info?.resetDay == null -> R.string.fatbee_no_data_title_pack   // 流量包会员没有“本月”
-                    else -> R.string.fatbee_no_data_title
+                when (blocked) {
+                    Blocked.BANNED -> R.string.fatbee_banned_title
+                    Blocked.EXPIRED -> R.string.fatbee_no_service_title
+                    // 流量包会员（套餐没有到期日）没有“本期”
+                    Blocked.EXHAUSTED -> if (info.expiredAt == null) R.string.fatbee_no_data_title_pack else R.string.fatbee_no_data_title
                 }
             ), fontWeight = FontWeight.Bold) },
-            text = { Text(stringResource(R.string.fatbee_no_service_text)) },
+            text = { Text(if (blocked == Blocked.BANNED) bannedText(info) else stringResource(R.string.fatbee_no_service_text)) },
             confirmButton = {
-                Button(
+                // 被封的没有购买按钮
+                if (blocked == Blocked.BANNED) TextButton(onClick = close) { Text(stringResource(R.string.fatbee_close), color = MaterialTheme.colorScheme.onSurface) }
+                else Button(
                     onClick = {
-                        noService = false
+                        close()
                         FatbeeBuy.open(context)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Honey, contentColor = Ink),
                 ) { Text(buyText(), fontWeight = FontWeight.Bold) }
             },
-            dismissButton = {
+            dismissButton = if (blocked == Blocked.BANNED) null else ({
                 Row {
-                    TextButton(onClick = { noService = false }) { Text(stringResource(R.string.fatbee_close), color = MaterialTheme.colorScheme.onSurface) }
+                    TextButton(onClick = close) { Text(stringResource(R.string.fatbee_close), color = MaterialTheme.colorScheme.onSurface) }
                     // 手里有现在就能用的流量重置卡：留一条路过去用
                     if (giftCards && (giftState as? FatbeeGifts.State.On)?.card?.usable == true) {
                         TextButton(onClick = {
-                            noService = false
+                            close()
                             GiftsActivity.open(context)
                         }) { Text(giftsTitle(context, featureConfig, giftCards)) }
                     }
                 }
-            },
+            }),
         )
     }
     noticeDialog?.let { n -> NoticeDialog(n, onDismiss = { noticeDialog = null }) }
@@ -734,19 +745,24 @@ private fun LineSwitchedCard(from: String, to: String, onBack: () -> Unit, onOk:
     }
 }
 
-/** 套餐到期 / 流量用完 / 快到期 / 流量快用完：首页显示一条醒目提示，带“去续费” */
+/** 封号的原话：面板给了就用面板的 */
+@Composable
+private fun bannedText(info: SubscribeInfo): String = info.bannedText ?: stringResource(R.string.fatbee_banned_text)
+
+/** 被封 / 套餐到期 / 流量用完 / 快到期 / 流量快用完：首页显示一条醒目提示，带“前往官网购买”（被封的没有） */
 @Composable
 private fun AccountWarning(info: SubscribeInfo?, onRenew: () -> Unit) {
     info ?: return
     val nowSec = System.currentTimeMillis() / 1000
     val exp = info.expiredAt
     val daysLeft = exp?.let { ((it - nowSec) / 86400).toInt() }
-    val expired = exp != null && exp <= nowSec
-    val noData = info.total > 0 && info.remaining <= 0
+    val blocked = info.blocked(nowSec)
     val (text, strong) = when {
-        expired -> stringResource(R.string.fatbee_warn_expired) to true
-        // 不会重置的（流量包会员）：别叫人“等下次重置”
-        noData -> stringResource(if (info.resetDay == null) R.string.fatbee_warn_no_traffic_pack else R.string.fatbee_warn_no_traffic) to true
+        blocked == Blocked.BANNED -> bannedText(info) to true
+        blocked == Blocked.EXPIRED -> stringResource(R.string.fatbee_warn_expired) to true
+        // 不会重置的（流量包会员，套餐没有到期日）：别叫人“等下次重置”
+        blocked == Blocked.EXHAUSTED -> stringResource(if (exp == null) R.string.fatbee_warn_no_traffic_pack else R.string.fatbee_warn_no_traffic) to true
+        daysLeft == 1 -> stringResource(R.string.fatbee_warn_expiring_one) to false
         daysLeft != null && daysLeft <= 7 -> stringResource(R.string.fatbee_warn_expiring, daysLeft.coerceAtLeast(0)) to false
         info.total > 0 && info.remaining < info.total / 10 -> stringResource(R.string.fatbee_warn_low_traffic, gb(info.remaining)) to false
         else -> return
@@ -761,7 +777,7 @@ private fun AccountWarning(info: SubscribeInfo?, onRenew: () -> Unit) {
                 text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
                 color = if (strong) Color(0xFF9B1C1C) else Color(0xFF3D2E00),
             )
-            TextButton(onClick = onRenew) {
+            if (blocked != Blocked.BANNED) TextButton(onClick = onRenew) {
                 Text(buyText(), color = Ink, fontWeight = FontWeight.Bold)
             }
         }

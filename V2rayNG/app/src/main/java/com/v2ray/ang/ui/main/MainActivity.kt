@@ -7,7 +7,10 @@ import com.v2ray.ang.fatbee.FatbeeAutoStart
 import com.v2ray.ang.fatbee.FatbeeFeatures
 import com.v2ray.ang.fatbee.FatbeeLineGroups
 import com.v2ray.ang.fatbee.FatbeeSelection
+import com.v2ray.ang.fatbee.FatbeeBuy
 import com.v2ray.ang.fatbee.FatbeeForeground
+import com.v2ray.ang.fatbee.FatbeeGate
+import com.v2ray.ang.fatbee.blocked
 import com.v2ray.ang.fatbee.FatbeeSession
 import com.v2ray.ang.fatbee.Feature
 import com.v2ray.ang.fatbee.FeatureActivity
@@ -156,8 +159,50 @@ class MainActivity : HelperBaseComponentActivity() {
         // 等这一轮回到前台的事都办完再看
         window.decorView.post {
             val returned = FatbeeForeground.takeReturned()
-            if (isFinishing || !FatbeeSession.isLoggedIn() || syncJob?.isActive == true) return@post
-            if (returned || FatbeeSync.isStale(syncedAt, SystemClock.elapsedRealtime())) syncFatbee(quiet = true)
+            if (isFinishing) return@post
+            if (!FatbeeSession.isLoggedIn()) return@post signedOut()   // 在别处（快捷开关、工单）发现登录失效了
+            if (syncJob?.isActive == true) return@post
+            if (FatbeeSync.shouldSync(returned, FatbeeGate.blocked() != null, syncedAt, SystemClock.elapsedRealtime())) syncFatbee(quiet = true)
+        }
+    }
+
+    /** 登录失效：断开，回登录页说一声 */
+    private fun signedOut() {
+        LauncherManager.stopService(this)
+        openLogin(getString(R.string.fatbee_session_expired))
+    }
+
+    private var gateJob: Job? = null
+
+    /**
+     * 会员自己点的连接、换线：账号到期、用完、被封就不连，弹窗说清楚（见 [FatbeeGate]）。
+     * 手上的信息说能用就直接 [go]，不先问面板。
+     */
+    private fun whenUsable(go: () -> Unit) {
+        if (FatbeeGate.blocked() == null) return go()
+        if (gateJob?.isActive == true) return
+        FatbeePrefs.newConnecting()
+        gateJob = lifecycleScope.launch {
+            when (FatbeeGate.check()) {
+                FatbeeGate.Verdict.SIGNED_OUT -> signedOut()
+                FatbeeGate.Verdict.BLOCKED -> {
+                    if (mainViewModel.uiState.value.isRunning) LauncherManager.stopService(this@MainActivity)
+                    FatbeeGate.alert.value = true
+                }
+                FatbeeGate.Verdict.GO -> {
+                    // 刚付完款：到期时登录的手里还没有线路，先拿到再连；有线路的先连，随后再更新
+                    val noLines = MmkvManager.getSelectServer().isNullOrEmpty()
+                    if (noLines) {
+                        syncJob?.join()
+                        syncFatbee(quiet = true)
+                        syncJob?.join()
+                        mainViewModel.refreshSelectedGuid()
+                    }
+                    if (FatbeePrefs.connectingCancelled()) return@launch
+                    go()
+                    if (!noLines && syncJob?.isActive != true) syncFatbee(quiet = true)
+                }
+            }
         }
     }
 
@@ -183,22 +228,31 @@ class MainActivity : HelperBaseComponentActivity() {
             // 线路页的推荐分组：读不到就不显示
             lifecycleScope.launch(Dispatchers.IO) { runCatching { FatbeeLineGroups.refresh() } }
         }
+        // “前往官网购买”写什么、打开哪里：读不到就保持原来的
+        lifecycleScope.launch(Dispatchers.IO) { runCatching { FatbeeBuy.refresh() } }
         syncJob = lifecycleScope.launch(Dispatchers.IO) {
             val result = FatbeeSync.sync()
             withContext(Dispatchers.Main) {
                 FatbeePrefs.syncDone.value = true
                 when (result) {
-                    FatbeeSync.Result.SessionExpired -> openLogin(getString(R.string.fatbee_session_expired))
+                    FatbeeSync.Result.SessionExpired -> signedOut()
                     is FatbeeSync.Result.Ok -> {
                         // 一条线路都没拿到（到期、流量用完、订阅没下载成）不算成功：下次回来马上再试，会员在网页续了费也能很快恢复
                         if (result.nodeCount > 0) syncedAt = SystemClock.elapsedRealtime()
-                        // 正连着的那条换了地址、端口、密钥：让 VPN 服务自己比一比，变了就重连（没在连接就什么也不会发生）
-                        MessageHelper.sendMsg2Service(this@MainActivity, AppConfig.MSG_FATBEE_LINES_UPDATED, "")
+                        val blocked = result.info.blocked() != null
+                        if (blocked) {
+                            // 连着的时候到期、用完、被封了：断开，说清楚，不留着一个上不了网的“已连接”
+                            LauncherManager.stopService(this@MainActivity)
+                            if (mainViewModel.uiState.value.isRunning) FatbeeGate.alert.value = true
+                        } else {
+                            // 正连着的那条换了地址、端口、密钥：让 VPN 服务自己比一比，变了就重连（没在连接就什么也不会发生）
+                            MessageHelper.sendMsg2Service(this@MainActivity, AppConfig.MSG_FATBEE_LINES_UPDATED, "")
+                        }
                         val subId = FatbeeSession.subscriptionId
                         mainViewModel.setupGroupTab(forceRefresh = true).invokeOnCompletion {
                             if (subId != null) runOnUiThread { mainViewModel.onAction(MainAction.SelectGroup(subId)) }
                         }
-                        if (result.nodeCount == 0 && !quiet) toast(R.string.fatbee_no_nodes, long = true)
+                        if (result.nodeCount == 0 && !quiet && !blocked) toast(R.string.fatbee_no_nodes, long = true)
                         else if (showResult) toast(R.string.fatbee_refreshed)
                     }
                     is FatbeeSync.Result.Failed -> if (showResult) toast(R.string.fatbee_error_network) // 网络不好就先用上次的节点
@@ -259,7 +313,7 @@ class MainActivity : HelperBaseComponentActivity() {
                     MainAction.ImportClipboard -> importClipboard()
                     MainAction.ImportConfigLocal -> importConfigLocal()
                     is MainAction.ImportManually -> importManually(action.type)
-                    MainAction.RestartService -> LauncherManager.restartServiceOrStart(this, ::requestServiceStart)
+                    MainAction.RestartService -> whenUsable { LauncherManager.restartServiceOrStart(this, ::requestServiceStart) }
                     MainAction.LocateSelectedServer -> mainViewModel.triggerLocateSelectedServer()
                     is MainAction.SelectServer -> setSelectServer(action.guid)
                     is MainAction.EditServer -> editServer(action.guid, action.profile)
@@ -322,7 +376,7 @@ class MainActivity : HelperBaseComponentActivity() {
         if (mainViewModel.uiState.value.isRunning) {
             LauncherManager.stopService(this)
         } else {
-            requestServiceStart()
+            whenUsable(::requestServiceStart)
         }
     }
 
@@ -437,7 +491,9 @@ class MainActivity : HelperBaseComponentActivity() {
         if (now != guid) mainViewModel.onAction(MainAction.RefreshGroups)
         if (now == null) return
         mainViewModel.refreshSelectedGuid()
-        if (now != before) LauncherManager.restartService(this)
+        if (now == before) return
+        // 没在连着：只是换了选中的，不用问面板
+        if (mainViewModel.uiState.value.isRunning) whenUsable { LauncherManager.restartService(this) } else LauncherManager.restartService(this)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {

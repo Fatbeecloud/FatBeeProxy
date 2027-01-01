@@ -46,9 +46,9 @@ STATE = {"notices": "ok", "sha": "ok", "slow": "0", "rev12": 1,
          "gifts": "ok", "redeem": "ok", "left": "2", "seen": "0", "show": "auto", "invite": "auto", "backpack": "auto", "codes": "0", "single": "0", "signup": "none", "buy": "none", "plan": "ok"}
 
 SIGNUP = {
-    "on": {"show": True, "text_zh": "去官网开通账号（测试）", "text_en": "Get an account (test)", "label": "fatbeecloud.com/test", "url": "https://fatbeecloud.com/zh/", "note_zh": "后台写的说明（测试）", "note_en": "Note from the panel (test)"},
-    "off": {"show": False, "text_zh": "", "text_en": "", "label": "", "url": ""},
-    "bad": {"show": True, "text_zh": "", "text_en": "", "label": "", "url": "https://fatbeecloud.com.example.com/"},
+    "on": {"show": True, "text_zh": "去官网开通账号（测试）", "text_en": "Get an account (test)", "label": "fatbeecloud.com/test", "url_zh": "https://fatbeecloud.com/zh/", "url_en": "https://fatbeecloud.com/", "note_zh": "后台写的说明（测试）", "note_en": "Note from the panel (test)"},
+    "off": {"show": False, "text_zh": "", "text_en": "", "label": "", "url_zh": "", "url_en": ""},
+    "bad": {"show": True, "text_zh": "", "text_en": "", "label": "", "url_zh": "https://fatbeecloud.com.example.com/", "url_en": "https://fatbeecloud.com.example.com/"},
 }
 BUY = {"text_zh": "去官网看看（测试）", "text_en": "See plans (test)", "url_zh": "https://fatbeecloud.com/zh/plans", "url_en": ""}
 LINES = "".join(f"socks://Og==@10.0.2.2:{port}#{name}\n" for port, name in ((18081, "TEST-A"), (18082, "TEST-B")))
@@ -171,7 +171,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {"status": "success", "data": {
                 "subscribe_url": f"{BASE}/sub", "email": "demo@example.com", "token": "demo", "plan_id": 1, "plan": {"name": "测试套餐", "group_id": 1},
                 "u": 4 * gb, "d": (96 if plan == "nodata" else 34) * gb, "transfer_enable": 100 * gb,
-                "expired_at": NOW - 86400 if plan == "expired" else NOW + 19 * 86400, "reset_day": 12, "packs": {"addon": None, "trial": plan == "trial"}}})
+                "expired_at": NOW - 86400 if plan == "expired" else NOW + 19 * 86400, "reset_day": 12,
+                "subscription_status": {"expired": "expired", "nodata": "exhausted", "banned": "banned"}.get(plan, "active"), "banned": plan == "banned", "packs": {"addon": None, "trial": plan == "trial"}}})
         if path == "/api/v1/user/server/locked":
             return self.send_json(200, {"data": [{"name": "LOCKED-C", "type": "vless"}]})
         if path == "/sub":

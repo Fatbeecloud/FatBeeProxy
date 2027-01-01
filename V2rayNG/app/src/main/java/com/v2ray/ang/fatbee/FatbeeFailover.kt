@@ -24,6 +24,7 @@ import com.tencent.mmkv.MMKV
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.CoreServiceManager
+import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.helper.NotificationHelper
@@ -151,6 +152,8 @@ object FatbeeFailover {
 
     /** 通知上的“换回去” */
     fun switchBackFromNotification(service: Service) {
+        // 账号已经不能用了：走重连那条路，会先问面板，不能用就断开
+        if (FatbeeGate.blocked() != null) return LauncherManager.restartService(service)
         val guid = takeBack(service) ?: return
         MmkvManager.setSelectServer(guid)
         CoreServiceManager.reloadForFailover()

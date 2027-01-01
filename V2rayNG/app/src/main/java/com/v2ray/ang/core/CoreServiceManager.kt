@@ -22,6 +22,7 @@ import com.v2ray.ang.enums.BrowserDialerMode
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.fatbee.FatbeeFailover
+import com.v2ray.ang.fatbee.FatbeeGate
 import com.v2ray.ang.fatbee.FatbeeKillSwitch
 import com.v2ray.ang.fatbee.FatbeeLineGroups
 import com.v2ray.ang.fatbee.FatbeeLines
@@ -125,6 +126,13 @@ object CoreServiceManager {
         // fatbee: 还没起来，会员就点了取消：不连了。返回 false，服务自己会收尾
         if (FatbeePrefs.connectingCancelled()) {
             LogUtil.i(AppConfig.TAG, "FatBee: cancelled before the core started")
+            return false
+        }
+
+        // fatbee: 系统自己拉起来的（始终开启的 VPN）不经过 LauncherManager：账号不能用就先不连，问过面板、能用了再连
+        if (FatbeeGate.blocked() != null) {
+            LogUtil.i(AppConfig.TAG, "FatBee: account looks unusable, not starting")
+            LauncherManager.startService(service.applicationContext)
             return false
         }
 
