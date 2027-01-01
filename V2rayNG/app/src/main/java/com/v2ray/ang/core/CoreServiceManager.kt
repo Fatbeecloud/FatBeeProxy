@@ -129,9 +129,9 @@ object CoreServiceManager {
             return false
         }
 
-        // fatbee: 系统自己拉起来的（始终开启的 VPN）不经过 LauncherManager：账号不能用就先不连，问过面板、能用了再连
-        if (FatbeeGate.blocked() != null) {
-            LogUtil.i(AppConfig.TAG, "FatBee: account looks unusable, not starting")
+        // fatbee: 系统自己拉起来的（始终开启的 VPN）不经过 LauncherManager：手上的信息说不能用就先不连，问过面板再说
+        if (FatbeeGate.mustAsk()) {
+            LogUtil.i(AppConfig.TAG, "FatBee: account looks unusable, asking the panel first")
             LauncherManager.startService(service.applicationContext)
             return false
         }

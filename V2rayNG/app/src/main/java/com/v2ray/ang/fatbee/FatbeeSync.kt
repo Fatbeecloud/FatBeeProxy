@@ -189,11 +189,11 @@ object FatbeeSync {
 
     /**
      * 主界面回到最前面时要不要同步。[returned] = 离开过 App 又回来：同步，不过离上次成功不到 30 秒就不用了；
-     * 正显示到期、用完、被封（[blocked]）的每次都同步，他多半刚去官网付了款。
+     * 首页正显示提示（[warned]，见 hasWarning）的每次都同步，他多半刚去官网付了款。
      */
-    internal fun shouldSync(returned: Boolean, blocked: Boolean, syncedAt: Long, now: Long): Boolean = when {
+    internal fun shouldSync(returned: Boolean, warned: Boolean, syncedAt: Long, now: Long): Boolean = when {
         syncedAt <= 0L -> true
-        returned -> blocked || now - syncedAt >= RETURN_SKIP_MS
+        returned -> warned || now - syncedAt >= RETURN_SKIP_MS
         else -> isStale(syncedAt, now)
     }
 

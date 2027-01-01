@@ -106,11 +106,11 @@ object LauncherManager {
     }
 
     /**
-     * fatbee: 不管从哪里连（快捷开关、小组件、开机、重连），账号到期、用完、被封就不连。手上的信息说不能用才去问面板，
-     * 能用的直接连。会员在首页点的“连接”已经问过了（见 MainActivity.whenUsable），到这里直接过。
+     * fatbee: 不管从哪里连（快捷开关、小组件、开机、重连），手上的信息说不能用就先问面板，明确说到期、用完、被封才不连，
+     * 问不到的放行；能用的直接连。会员在首页点的“连接”已经问过了（见 MainActivity.whenUsable），到这里直接过。
      */
     private fun startIfUsable(context: Context, sayWhy: Boolean) {
-        if (FatbeeGate.blocked() == null) return startContextService(context)
+        if (!FatbeeGate.mustAsk()) return startContextService(context)
         FatbeePrefs.newConnecting()
         FatbeeGate.scope.launch(Dispatchers.Main) {
             val verdict = FatbeeGate.check()

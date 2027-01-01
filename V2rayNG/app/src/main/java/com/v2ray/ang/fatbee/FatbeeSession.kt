@@ -65,6 +65,7 @@ object FatbeeSession {
         kv.encode(KEY_INFO, JsonUtil.toJson(info))
         kv.encode(KEY_INFO_TIME, System.currentTimeMillis())
         _info.value = info
+        FatbeePrefs.clearLetThrough()   // 面板有回音了：之后连不连照它说的
     }
 
     private val _info by lazy { MutableStateFlow(lastInfo()) }

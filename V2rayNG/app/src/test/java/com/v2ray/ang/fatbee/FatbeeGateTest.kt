@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Test
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -60,10 +61,10 @@ class FatbeeGateTest {
         assertNull(Gson().fromJson("""{"subscribeUrl":"x","email":"e","upload":0,"download":0,"total":10}""", SubscribeInfo::class.java).blocked(now))
     }
 
-    private fun check(before: Blocked?, after: Blocked? = before, answer: () -> Boolean = { true }): Pair<Verdict, Int> {
+    private fun check(before: Blocked?, after: Blocked? = before, letThrough: () -> Unit = { fail("面板回答了，不该记放行") }, answer: () -> Boolean? = { true }): Pair<Verdict, Int> {
         var state = before
         var asked = 0
-        val verdict = runBlocking { FatbeeGate.check(2_000, { state }) { asked++; answer().also { state = after } } }
+        val verdict = runBlocking { FatbeeGate.check(2_000, { state }) { asked++; answer().also { state = after } }, letThrough) }
         return verdict to asked
     }
 
@@ -81,9 +82,30 @@ class FatbeeGateTest {
     fun doesNotWaitForever() {
         val never = CountDownLatch(1)
         val from = System.nanoTime()
-        val verdict = runBlocking { FatbeeGate.check(200, { Blocked.EXPIRED }) { never.await(20, TimeUnit.SECONDS) } }
+        var passed = 0
+        val verdict = runBlocking { FatbeeGate.check(200, { Blocked.EXPIRED }, { never.await(20, TimeUnit.SECONDS) }, { passed++ }) }
         never.countDown()
-        assertEquals(Verdict.BLOCKED, verdict)
-        assertTrue(System.nanoTime() - from < 5_000_000_000L, "面板不回应，到点就弹窗")
+        assertEquals(Verdict.GO to 1, verdict to passed, "问不到就放行，并记下来")
+        assertTrue(System.nanoTime() - from < 5_000_000_000L, "面板不回应，到点就不等了")
+    }
+
+    /** 断网、面板挂了、回来的看不懂：三种都放行，不拦刚续费的人 */
+    @Test
+    fun cannotAskMeansGo() = Blocked.entries.forEach {
+        var passed = 0
+        assertEquals(Verdict.GO to 1, check(it, letThrough = { passed++ }) { null }, "$it")
+        assertEquals(1, passed)
+    }
+
+    @Test
+    fun warnings() {
+        fun i(days: Long?, used: Long) = info(expiredAt = days?.let { now + it * 86400 + 60 }, used = used)
+        assertFalse(i(30, 5).hasWarning(now))
+        assertFalse(i(null, 5).hasWarning(now))
+        assertFalse(i(8, 9).hasWarning(now), "正好剩 10%、还有 8 天")
+        assertTrue(i(7, 5).hasWarning(now))
+        assertTrue(i(null, 10).hasWarning(now))
+        assertTrue(info(banned = true).hasWarning(now))
+        assertTrue(SubscribeInfo(subscribeUrl = "", email = "", planName = null, upload = 0, download = 95, total = 100, expiredAt = null, resetDay = null).hasWarning(now))
     }
 }

@@ -19,6 +19,9 @@ import com.v2ray.ang.fatbee.Blocked
 import com.v2ray.ang.fatbee.FatbeeBuy
 import com.v2ray.ang.fatbee.FatbeeGate
 import com.v2ray.ang.fatbee.blocked
+import com.v2ray.ang.fatbee.daysLeft
+import com.v2ray.ang.fatbee.expiringSoon
+import com.v2ray.ang.fatbee.lowTraffic
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -284,7 +287,8 @@ internal fun FatbeeMainContent(
     LaunchedEffect(Unit) {
         if (greeted) return@LaunchedEffect
         delay(700)
-        if (blockedNow != null) FatbeeGate.check()
+        // 问不到面板的不弹、不断开
+        if (blockedNow != null) { if (FatbeeGate.check() != FatbeeGate.Verdict.BLOCKED) { greeted = true; return@LaunchedEffect } }
         // 手上的信息说能用，也可能刚刚到期：等打开时的那次同步回来再看一眼
         else withTimeoutOrNull(5_000) { FatbeePrefs.syncDone.first { it } }
         greeted = true
@@ -762,7 +766,7 @@ private fun AccountWarning(info: SubscribeInfo?, onRenew: () -> Unit) {
     info ?: return
     val nowSec = System.currentTimeMillis() / 1000
     val exp = info.expiredAt
-    val daysLeft = exp?.let { ((it - nowSec) / 86400).toInt() }
+    val daysLeft = info.daysLeft(nowSec)
     val blocked = info.blocked(nowSec)
     val (text, strong) = when {
         blocked == Blocked.BANNED -> bannedText(info) to true
@@ -770,8 +774,8 @@ private fun AccountWarning(info: SubscribeInfo?, onRenew: () -> Unit) {
         // 不会重置的（流量包会员，套餐没有到期日）：别叫人“等下次重置”
         blocked == Blocked.EXHAUSTED -> stringResource(if (exp == null) R.string.fatbee_warn_no_traffic_pack else R.string.fatbee_warn_no_traffic) to true
         daysLeft == 1 -> stringResource(R.string.fatbee_warn_expiring_one) to false
-        daysLeft != null && daysLeft <= 7 -> stringResource(R.string.fatbee_warn_expiring, daysLeft.coerceAtLeast(0)) to false
-        info.total > 0 && info.remaining < info.total / 10 -> stringResource(R.string.fatbee_warn_low_traffic, gb(info.remaining)) to false
+        daysLeft != null && info.expiringSoon(nowSec) -> stringResource(R.string.fatbee_warn_expiring, daysLeft.coerceAtLeast(0)) to false
+        info.lowTraffic() -> stringResource(R.string.fatbee_warn_low_traffic, gb(info.remaining)) to false
         else -> return
     }
     Surface(

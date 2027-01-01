@@ -11,6 +11,7 @@ import com.v2ray.ang.fatbee.FatbeeBuy
 import com.v2ray.ang.fatbee.FatbeeForeground
 import com.v2ray.ang.fatbee.FatbeeGate
 import com.v2ray.ang.fatbee.blocked
+import com.v2ray.ang.fatbee.hasWarning
 import com.v2ray.ang.fatbee.FatbeeSession
 import com.v2ray.ang.fatbee.Feature
 import com.v2ray.ang.fatbee.FeatureActivity
@@ -163,7 +164,7 @@ class MainActivity : HelperBaseComponentActivity() {
             mainViewModel.checkService()   // 连着的那个服务可能已经被系统杀掉了
             if (!FatbeeSession.isLoggedIn()) return@post signedOut()   // 在别处（快捷开关、工单）发现登录失效了
             if (syncJob?.isActive == true) return@post
-            if (FatbeeSync.shouldSync(returned, FatbeeGate.blocked() != null, syncedAt, SystemClock.elapsedRealtime())) syncFatbee(quiet = true)
+            if (FatbeeSync.shouldSync(returned, FatbeeSession.lastInfo()?.hasWarning() == true, syncedAt, SystemClock.elapsedRealtime())) syncFatbee(quiet = true)
         }
     }
 
@@ -181,8 +182,11 @@ class MainActivity : HelperBaseComponentActivity() {
 
     private var gateJob: Job? = null
 
+    /** 刚替他去连，随后的同步要是说账号不能用，也要弹窗（这时可能还没显示“已连接”） */
+    private var connecting = false
+
     /**
-     * 会员自己点的连接、换线：账号到期、用完、被封就不连，弹窗说清楚（见 [FatbeeGate]）。
+     * 会员自己点的连接、换线：面板明确说到期、用完、被封就不连，弹窗说清楚（见 [FatbeeGate]）。
      * 手上的信息说能用就直接 [go]，不先问面板。
      */
     private fun whenUsable(go: () -> Unit) {
@@ -208,6 +212,7 @@ class MainActivity : HelperBaseComponentActivity() {
                     }
                     if (FatbeePrefs.connectingCancelled()) return@launch
                     go()
+                    connecting = true
                     if (!noLines && syncJob?.isActive != true) syncFatbee(quiet = true)
                 }
             }
@@ -242,6 +247,7 @@ class MainActivity : HelperBaseComponentActivity() {
             val result = FatbeeSync.sync()
             withContext(Dispatchers.Main) {
                 FatbeePrefs.syncDone.value = true
+                val connecting = connecting.also { this@MainActivity.connecting = false }
                 when (result) {
                     FatbeeSync.Result.SessionExpired -> signedOut()
                     is FatbeeSync.Result.Ok -> {
@@ -252,7 +258,7 @@ class MainActivity : HelperBaseComponentActivity() {
                             // 连着的时候到期、用完、被封了：断开，说清楚，不留着一个上不了网的“已连接”
                             val running = mainViewModel.uiState.value.isRunning
                             stopVpn()
-                            if (running) FatbeeGate.alert.value = true
+                            if (running || connecting) FatbeeGate.alert.value = true
                         } else {
                             // 正连着的那条换了地址、端口、密钥：让 VPN 服务自己比一比，变了就重连（没在连接就什么也不会发生）
                             MessageHelper.sendMsg2Service(this@MainActivity, AppConfig.MSG_FATBEE_LINES_UPDATED, "")

@@ -40,9 +40,23 @@ internal fun SubscribeInfo.blocked(nowSec: Long = System.currentTimeMillis() / 1
     }
 }
 
+/** 离到期还有几天，没有到期日返回 null */
+internal fun SubscribeInfo.daysLeft(nowSec: Long): Int? = expiredAt?.let { ((it - nowSec) / 86400).toInt() }
+
+/** 7 天内到期 */
+internal fun SubscribeInfo.expiringSoon(nowSec: Long): Boolean = daysLeft(nowSec).let { it != null && it <= 7 }
+
+/** 流量剩不到 10% */
+internal fun SubscribeInfo.lowTraffic(): Boolean = total > 0 && remaining < total / 10
+
+/** 首页正显示任何一条提示：到期、用完、被封、还有几天到期、流量只剩多少 */
+internal fun SubscribeInfo.hasWarning(nowSec: Long = System.currentTimeMillis() / 1000): Boolean =
+    blocked(nowSec) != null || expiringSoon(nowSec) || lowTraffic()
+
 /**
  * 连接之前看一眼账号能不能用，免得显示“已连接”却上不了网。手上的信息说能用：直接连，不耽误；
- * 说不能用：先再问一次面板（最多 5 秒），刚在官网付完款的人马上就能连；还是不能用、或者问不到，就不连。
+ * 说不能用：先再问一次面板（最多 5 秒）。面板这次明确说到期、用完、被封才不连；
+ * 问不到（超时、断网、面板挂了）就放行：宁可让不能用的人连一次，也不拦住刚续费的客人。
  */
 object FatbeeGate {
     enum class Verdict { GO, BLOCKED, SIGNED_OUT }
@@ -58,30 +72,40 @@ object FatbeeGate {
     /** 手上的信息怎么说（界面和 VPN 服务两个进程都从存储里读） */
     fun blocked(): Blocked? = FatbeeSession.lastInfo()?.blocked()
 
-    suspend fun check(): Verdict = check(ASK_MS, ::blocked, ::ask)
+    /** 连之前要不要先问面板：手上的信息说不能用，而且不是刚因为问不到放行的 */
+    fun mustAsk(): Boolean = blocked() != null && !FatbeePrefs.letThrough()
 
-    /** [ask] 会卡住（等网络），放到别处跑，到点就不等它了 */
-    internal suspend fun check(waitMs: Long, blocked: () -> Blocked?, ask: () -> Boolean): Verdict {
+    suspend fun check(): Verdict = check(ASK_MS, ::blocked, ::ask, FatbeePrefs::markLetThrough)
+
+    /**
+     * [ask] 会卡住（等网络），放到别处跑，到点就不等它了。
+     * 问不到而放行的要记一笔（[letThrough]）：真正去连的时候还有一两道同样的关口，别又拦下来、又去问
+     */
+    internal suspend fun check(waitMs: Long, blocked: () -> Blocked?, ask: () -> Boolean?, letThrough: () -> Unit): Verdict {
         if (blocked() == null) return Verdict.GO
         val asking = scope.async { ask() }
-        return when {
-            withTimeoutOrNull(waitMs) { asking.await() } == false -> Verdict.SIGNED_OUT
-            blocked() == null -> Verdict.GO
-            else -> Verdict.BLOCKED
+        return when (withTimeoutOrNull(waitMs) { asking.await() }) {
+            false -> Verdict.SIGNED_OUT
+            true -> if (blocked() == null) Verdict.GO else Verdict.BLOCKED
+            null -> {
+                letThrough()
+                Verdict.GO
+            }
         }
     }
 
-    /** 读一次套餐信息存下来。返回 false = 登录失效了；问不到也返回 true，照手上的信息来 */
-    private fun ask(): Boolean {
+    /** 读一次套餐信息存下来。true = 面板回答了；false = 登录失效了；null = 问不到 */
+    private fun ask(): Boolean? {
         val auth = FatbeeSession.authData ?: return false
         try {
             val info = XboardApi.getSubscribe(auth, quick = true)
             FatbeeSession.ifStill(auth) { FatbeeSession.saveInfo(info) }
+            return true
         } catch (e: XboardException) {
             if (e.isUnauthorized && FatbeeSession.ifStill(auth) { FatbeeSession.expire() }) return false
         } catch (_: Exception) {
-            // 没网、回来的看不懂：照手上的信息来
+            // 没网、回来的看不懂
         }
-        return true
+        return null
     }
 }

@@ -25,6 +25,7 @@ object FatbeePrefs {
     private const val KEY_CONNECTED_AT = "connected_at"
     private const val KEY_AUTO_PICK = "auto_pick_pending"
     private const val KEY_CANCELLED_AT = "connect_cancelled_at"
+    private const val KEY_LET_THROUGH_AT = "let_through_at"
     private const val CANCEL_VALID_MS = 30_000L
 
     /**
@@ -92,6 +93,15 @@ object FatbeePrefs {
 
     /** 时间都是开机以来的毫秒；重启过手机的，记的时间会比现在晚，不算 */
     internal fun isJustCancelled(at: Long, now: Long): Boolean = at > 0L && now - at in 0 until CANCEL_VALID_MS
+
+    /** 手上的信息说不能用、又问不到面板，放行去连（见 FatbeeGate）。界面和 VPN 服务两个进程都看；只管这一次连接，面板一有回音就作废 */
+    fun markLetThrough() {
+        kv.encode(KEY_LET_THROUGH_AT, SystemClock.elapsedRealtime())
+    }
+
+    fun clearLetThrough() = kv.removeValueForKey(KEY_LET_THROUGH_AT)
+
+    fun letThrough(): Boolean = isJustCancelled(kv.decodeLong(KEY_LET_THROUGH_AT, 0L), SystemClock.elapsedRealtime())
 
     /** 试用会员能看到、但不能选的线路（每次同步时更新；不是试用就是空的） */
     val lockedServers = MutableStateFlow<List<LockedServer>>(emptyList())
