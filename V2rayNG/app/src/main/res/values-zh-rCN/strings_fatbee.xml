@@ -356,4 +356,8 @@
     <string name="fatbee_referral_rules">返佣使用规则</string>
     <string name="fatbee_referral_more">更多返佣操作请到官网会员中心</string>
     <string name="fatbee_referral_failed">没有读到，请检查网络后再试</string>
+    <string name="fatbee_topup">充值</string>
+    <string name="fatbee_topup_text">充值请去官网</string>
+    <string name="fatbee_topup_button">前往官网充值</string>
+    <string name="fatbee_site_no_browser">打不开浏览器，网址已复制，请粘贴到浏览器里打开。</string>
 </resources>

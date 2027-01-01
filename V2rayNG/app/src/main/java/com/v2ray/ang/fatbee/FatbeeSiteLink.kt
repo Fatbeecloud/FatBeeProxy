@@ -10,7 +10,15 @@
  */
 package com.v2ray.ang.fatbee
 
+import android.content.Context
+import android.content.Intent
+import androidx.core.net.toUri
 import com.google.gson.JsonObject
+import com.v2ray.ang.AppConfig
+import com.v2ray.ang.R
+import com.v2ray.ang.extension.toast
+import com.v2ray.ang.util.LogUtil
+import com.v2ray.ang.util.Utils
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.text.BreakIterator
 import java.util.Locale
@@ -32,6 +40,17 @@ data class FatbeeSiteLink(
     val note: String? = null,
 ) {
     companion object {
+        /** 用系统浏览器打开官网的网址，原样交出去。打不开（手机上没有浏览器）：把网址复制好，说一声 */
+        fun open(context: Context, url: String) {
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "FatBee: no browser to open the website", e)
+                Utils.setClipboard(context, url)
+                context.toast(R.string.fatbee_site_no_browser, long = true)
+            }
+        }
+
         private const val MAX_TEXT = 40
         private const val MAX_NOTE = 80
         private const val MAX_URL = 200

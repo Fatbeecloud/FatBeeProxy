@@ -1539,6 +1539,9 @@ private fun MeTab(
             }
         }
         Card(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+            // 充值（站长 2027-01-01 要的）：单独一页，App 里不收钱
+            MeLine(com.v2ray.ang.fatbee.topUpTitle(), "›") { com.v2ray.ang.fatbee.TopUpActivity.open(context) }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             MeLine(buyText(), "↗") { FatbeeBuy.open(context) }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             // 今日促销/公告（站长 12-14 要的）：站长在后台“APP端公告”里发给安卓的消息；有没看过或改过的就出红点

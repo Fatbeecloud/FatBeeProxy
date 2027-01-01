@@ -357,4 +357,8 @@
     <string name="fatbee_referral_rules">Commission rules</string>
     <string name="fatbee_referral_more">More referral options are in the member center on our website</string>
     <string name="fatbee_referral_failed">Could not load this. Check your connection and try again</string>
+    <string name="fatbee_topup">Top up</string>
+    <string name="fatbee_topup_text">Please top up on our website</string>
+    <string name="fatbee_topup_button">Top up on our website</string>
+    <string name="fatbee_site_no_browser">Couldn\'t open a browser. The web address has been copied — paste it into your browser.</string>
 </resources>

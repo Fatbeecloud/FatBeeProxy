@@ -208,6 +208,10 @@
         <activity
             android:name=".fatbee.AppNoticesActivity"
             android:exported="false" />
+        <!-- fatbee: 充值（只写着去官网充值） -->
+        <activity
+            android:name=".fatbee.TopUpActivity"
+            android:exported="false" />
         <!-- fatbee: 我的背包/返佣（流量重置卡、推荐码）。转屏不重开，确认弹窗不会丢 -->
         <activity
             android:name=".fatbee.GiftsActivity"

@@ -12,7 +12,6 @@ package com.v2ray.ang.fatbee
 
 import android.content.Context
 import com.google.gson.JsonObject
-import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,7 +40,7 @@ object FatbeeBuy {
     }
 
     /** 买完切回来，主界面会自己跟面板同步一次（见 [FatbeeForeground]） */
-    fun open(context: Context) = Utils.openUri(context, url(_config.value, FatbeeLang.current()))
+    fun open(context: Context) = FatbeeSiteLink.open(context, url(_config.value, FatbeeLang.current()))
 
     /** 按钮上的字；null 用内置的（跟着语言） */
     internal fun text(data: JsonObject?, lang: FatbeeLang.Lang): String? =
