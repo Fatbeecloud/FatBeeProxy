@@ -1164,9 +1164,13 @@ private fun NodesTab(
         if (current != null) item { LineInUse(current, isRunning) }
         item { UsageStrip(info) }
         // 收藏、最近用过：各一行，左右滑。两个小标题后台都能改（favorites.title、favorites.recent），空着用内置的
-        if (!searching) {
-            listOf(featureTitle(features, Feature.FAVORITES) to liked, featureWords(features, Feature.FAVORITES, "recent", stringResource(R.string.fatbee_recent_lines)) to used)
-                .filter { it.second.isNotEmpty() }.let { quick -> if (quick.isNotEmpty()) item { Column { quick.forEach { (title, lines) -> QuickLines(title, lines, selectedGuid, onSelect) } } } }
+        if (!searching && (liked.isNotEmpty() || used.isNotEmpty())) {
+            item {
+                Column {
+                    if (liked.isNotEmpty()) QuickLines(featureTitle(features, Feature.FAVORITES), liked, selectedGuid, onSelect)
+                    if (used.isNotEmpty()) QuickLines(featureWords(features, Feature.FAVORITES, "recent", stringResource(R.string.fatbee_recent_lines)), used, selectedGuid, onSelect)
+                }
+            }
         }
         item {
             Text(stringResource(R.string.fatbee_recommended), fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 6.dp))
