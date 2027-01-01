@@ -187,6 +187,7 @@ class MainActivity : HelperBaseComponentActivity() {
                 FatbeeGate.Verdict.SIGNED_OUT -> signedOut()
                 FatbeeGate.Verdict.BLOCKED -> {
                     if (mainViewModel.uiState.value.isRunning) LauncherManager.stopService(this@MainActivity)
+                    FatbeeSession.reloadInfo()
                     FatbeeGate.alert.value = true
                 }
                 FatbeeGate.Verdict.GO -> {

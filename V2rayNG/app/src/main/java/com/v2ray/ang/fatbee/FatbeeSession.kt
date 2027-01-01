@@ -74,6 +74,11 @@ object FatbeeSession {
     fun lastInfo(): SubscribeInfo? =
         kv.decodeString(KEY_INFO)?.let { JsonUtil.fromJsonSafe(it, SubscribeInfo::class.java) }
 
+    /** VPN 服务在另一个进程，它也会问面板、存新的：界面弹窗之前重新读一次，免得还拿着旧的 */
+    fun reloadInfo() {
+        _info.value = lastInfo()
+    }
+
     /** 退出登录：清掉通行证和缓存信息，保留上次输入的账号方便再次登录 */
     fun clear() = exclusive {
         kv.removeValuesForKeys(arrayOf(KEY_AUTH, KEY_SUB_ID, KEY_INFO, KEY_INFO_TIME))

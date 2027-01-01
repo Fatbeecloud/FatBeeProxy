@@ -23,7 +23,7 @@
   /_mode/single/0 | 1                              每人一个推广链接
   /_mode/signup/none | on | off | bad              公开设置里的 app_signup：没有 / 改了字 / 不显示 / 网址写错
   /_mode/buy/none | on                            公开设置里的 app_buy：没有 / 改了字和网址
-  /_mode/plan/ok | expired | nodata | trial        订阅信息：正常 / 到期 / 流量用完 / 试用
+  /_mode/plan/ok | expired | nodata | trial | banned   订阅信息：正常 / 到期 / 流量用完 / 试用 / 被封
   /_mode/sha/ok | bad | missing                    .sha256 正常 / 对不上 / 没有
   /_mode/slow/0 | 1                                下载限速（1 = 每秒约 2 MB，方便截“下载中”）
 登录（账号随意，密码填 wrong 就说密码错）、订阅信息、线路也有假的：开过一次演示页（--es mock）再打开登录页就连它（调试版）。
