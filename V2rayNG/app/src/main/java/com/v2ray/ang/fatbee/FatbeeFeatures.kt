@@ -240,7 +240,7 @@ object FatbeeFeatures {
     }
 
     internal fun textOf(o: JsonObject?): PanelText =
-        if (o == null) PanelText() else PanelText(o.str("zh").orEmpty(), o.str("zh_hant").orEmpty(), o.str("en").orEmpty())
+        if (o == null) PanelText() else listOf("zh", "zh_hant", "en").map { FatbeeSiteLink.string(o, it).orEmpty() }.let { (zh, hant, en) -> PanelText(zh, hant, en) }
 
     private fun JsonObject.objectOrEmpty(key: String): JsonObject =
         get(key)?.takeIf { it.isJsonObject }?.asJsonObject ?: JsonObject()

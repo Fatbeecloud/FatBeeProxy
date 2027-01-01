@@ -12,6 +12,9 @@ import java.io.Closeable
 interface MainDataSource : Closeable {
     val mainServiceEvent: Flow<MainServiceEvent>
 
+    /** fatbee: 问一声 VPN 服务还在不在，它会回 StateRunning / StateNotRunning；不在了就没有回音 */
+    fun askServiceState()
+
     fun getSelectedSubscriptionId(): String
     fun setSelectedSubscriptionId(id: String)
 

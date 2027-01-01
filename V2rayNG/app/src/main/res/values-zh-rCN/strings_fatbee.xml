@@ -107,6 +107,7 @@
     <string name="fatbee_banned_title">账号已停用</string>
     <string name="fatbee_banned_text">因账号涉嫌违规，已被巡察AI停用</string>
     <string name="fatbee_warn_expiring_one">套餐还有 1 天到期。</string>
+    <string name="fatbee_split_all_confirm">现在是“勾选的不走线路”。列表里的软件全勾上，就都直接上网、不走线路了。确定要这样吗？</string>
     <string name="fatbee_no_data_title">本期流量已用完</string>
     <string name="fatbee_pick_line">线路选择</string>
     <string name="fatbee_pick_line_go">换线路 ›</string>

@@ -101,4 +101,25 @@ class SplitAppsTest {
             assertEquals(emptySet<String>(), leaked, "bypass=$bypass $before -> $after")
         }
     }
+
+    /** “勾选的不走线路”下一下子全勾上才要先问；另一种模式、取消勾选、只多勾几个都不问 */
+    @Test
+    fun askBeforeEverythingGoesDirect() {
+        val apps = listOf("a", "b", "c")
+        fun asks(bypass: Boolean, before: Set<String>, change: (Set<String>, List<String>) -> Set<String>) =
+            AppSelection.allWouldGoDirect(bypass, before, change(before, apps), apps)
+        assertTrue(asks(true, emptySet(), AppSelection::selectAll))
+        assertTrue(asks(true, setOf("a"), AppSelection::selectAll))
+        assertTrue(asks(true, emptySet(), AppSelection::invert))
+        assertFalse(asks(true, setOf("a"), AppSelection::invert))
+        assertFalse(asks(true, apps.toSet(), AppSelection::selectAll))
+        assertFalse(asks(false, emptySet(), AppSelection::selectAll))
+        assertEquals(setOf("x"), AppSelection.selectAll(setOf("x", "a", "b", "c"), apps))
+    }
+
+    /** 菜单里只有全选、反选：导入、导出、自动选中在默认模式下意思会反过来 */
+    @Test
+    fun menuHasNoListImport() {
+        assertEquals(listOf("SelectAll", "InvertSelection"), com.v2ray.ang.ui.perappproxy.PerAppMenuAction.entries.map { it.name })
+    }
 }

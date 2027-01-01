@@ -79,7 +79,9 @@ import com.v2ray.ang.fatbee.ui.languageName
 import com.v2ray.ang.ui.base.BaseComponentActivity
 import com.v2ray.ang.ui.main.MainActivity
 import com.v2ray.ang.util.Utils
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -92,7 +94,13 @@ class LoginActivity : BaseComponentActivity() {
 
     companion object {
         const val EXTRA_MESSAGE = "fatbee_message"
+
+        /** 正在进行的登录。不跟着页面走：途中转屏、换语言，新开的页面接着等它，登上了直接进主界面 */
+        private var running: Deferred<Attempt>? = null
     }
+
+    /** 一次登录的结果：[error] 不是 null 就是没登上 */
+    private class Attempt(val error: String? = null, val result: FatbeeSync.Result? = null)
 
     @Composable
     override fun ScreenContent() {
@@ -101,6 +109,9 @@ class LoginActivity : BaseComponentActivity() {
             initialAccount = FatbeeSession.account,
             initialError = notice,
             onLogin = ::doLogin,
+            // 已经有结果、但没人等到（页面关掉了）的旧登录不算
+            onResume = running?.takeIf { it.isActive || FatbeeSession.isLoggedIn() }?.let { { finishLogin(it) } }
+                ?: if (FatbeeSession.isLoggedIn()) ({ openMain(); null }) else null,
             onSite = { url -> Utils.openUri(this, url) },
             onForgot = { FatbeeWeb.openUrl(this, FatbeeConfig.webUrl("forgetpassword")) },
         )
@@ -109,24 +120,36 @@ class LoginActivity : BaseComponentActivity() {
     /** 返回 null 表示成功（已跳转），否则返回要显示的错误 */
     private suspend fun doLogin(account: String, password: String): String? {
         if (account.isBlank() || password.isEmpty()) return getString(R.string.fatbee_error_empty)
-        val result = withContext(Dispatchers.IO) {
+        val offline = getString(R.string.fatbee_error_network)
+        val login = FatbeeGate.scope.async {
             try {
-                FatbeeSync.login(account, password)
+                Attempt(result = FatbeeSync.login(account, password))
             } catch (e: XboardException) {
-                return@withContext e.panelMessage ?: getString(R.string.fatbee_error_network)
+                Attempt(e.panelMessage ?: offline)
             } catch (e: IOException) {
-                return@withContext getString(R.string.fatbee_error_network)
+                Attempt(offline)
             }
         }
-        when (result) {
-            is String -> return result
+        running = login
+        return finishLogin(login)
+    }
+
+    private suspend fun finishLogin(login: Deferred<Attempt>): String? {
+        val done = login.await()
+        if (running === login) running = null
+        when (val result = done.result) {
+            null -> return done.error
             is FatbeeSync.Result.Ok -> if (result.nodeCount == 0 && result.info.blocked() == null) toast(R.string.fatbee_no_nodes, long = true)   // 到期、用完、被封的，首页会弹窗说清楚
             is FatbeeSync.Result.Failed -> toast(R.string.fatbee_error_network, long = true)
             FatbeeSync.Result.SessionExpired -> return getString(R.string.fatbee_session_expired)
         }
+        openMain()
+        return null
+    }
+
+    private fun openMain() {
         startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))
         finish()
-        return null
     }
 }
 
@@ -194,6 +217,7 @@ private fun LoginScreen(
     initialAccount: String,
     initialError: String?,
     onLogin: suspend (String, String) -> String?,
+    onResume: (suspend () -> String?)?,
     onSite: (String) -> Unit,
     onForgot: () -> Unit,
 ) {
@@ -209,8 +233,14 @@ private fun LoginScreen(
     var password by rememberSaveable { mutableStateOf("") }
     var showPassword by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf(initialError) }
-    // 不跟着转屏保存：页面重开时登录动作已经断了，存下来会一直转圈点不动
-    var busy by remember { mutableStateOf(false) }
+    // 不跟着转屏保存：页面重开时，还在登录就接着等（见 LoginActivity.running）
+    var busy by remember { mutableStateOf(onResume != null) }
+    LaunchedEffect(Unit) {
+        if (onResume != null) {
+            error = onResume()
+            busy = false
+        }
+    }
     var pickLanguage by rememberSaveable { mutableStateOf(false) }
     val features by FatbeeFeatures.config.collectAsState()
     val scope = rememberCoroutineScope()

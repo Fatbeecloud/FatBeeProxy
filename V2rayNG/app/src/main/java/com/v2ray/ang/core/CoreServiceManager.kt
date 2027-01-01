@@ -290,7 +290,7 @@ object CoreServiceManager {
         networkMonitor = NetworkMonitor(
             connectivity = connectivity,
             onUnderlyingNetworksChanged = { networks -> serviceControl?.get()?.setUnderlyingNetworks(networks) },
-            onHandover = { reloadCore() },
+            onHandover = ::reloadAfterHandover,
         ).also { it.register() }
     }
 
@@ -336,6 +336,29 @@ object CoreServiceManager {
             isReloading = false
         }
     }
+
+    /**
+     * fatbee: 换了网络，原地重连。新网络刚连上时常常还查不到域名，多试两次；都不行就断开说一声，
+     * 不留一个连着却没网的状态（接口还在、核心已经停了，整部手机都上不了网）。在后台线程里，可以等
+     */
+    private fun reloadAfterHandover() {
+        if (!isRunning()) return
+        repeat(HANDOVER_TRIES) { i ->
+            if (i > 0) Thread.sleep(HANDOVER_WAIT_MS)
+            // 重连好了；或者这期间会员断开了、自动换线那边正在重连，都不归这里管
+            if (reloadCore(quiet = true)) {
+                // 途中界面要是问过一次，会以为已经断开：说一声还连着
+                getService()?.let { MessageHelper.sendMsg2UI(it, AppConfig.MSG_STATE_RUNNING, "") }
+                return
+            }
+            if (isStopped || isReloading || isRunning()) return
+        }
+        LogUtil.w(AppConfig.TAG, "FatBee: cannot reconnect after the network changed, stopping")
+        getService()?.let(FatbeeFailover::giveUp)
+    }
+
+    private const val HANDOVER_TRIES = 3
+    private const val HANDOVER_WAIT_MS = 2_000L
 
     // ---------- fatbee: 自动换线要用的三件事 ----------
 

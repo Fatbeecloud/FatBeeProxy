@@ -36,7 +36,7 @@ class NoImportTest {
         assertTrue(actions.none { it.startsWith("android.intent.action.SEND") || it == "android.intent.action.VIEW" }, actions.toString())
         assertTrue(elements(manifest, "data").none { it.hasAttribute("android:scheme") })
         val open = elements(manifest, "activity").filter { it.getAttribute("android:exported") == "true" }.map { it.getAttribute("android:name") }
-        assertEquals(listOf(".ui.main.MainActivity", ".ui.shortcut.TaskerActivity"), open)
+        assertEquals(listOf(".ui.main.MainActivity"), open)
     }
 
     /** 长按桌面图标：没有“扫码导入”，剩下几项写的是真正的包名（写错了点了没反应） */
@@ -53,12 +53,42 @@ class NoImportTest {
         }
     }
 
-    /** 能被别的软件叫到的广播入口只有这两个：开机（系统才发得出来）和自动化软件。磁贴、小组件、断开都只收自己人的 */
+    /** 能被别的软件叫到的广播入口只有开机这一个（系统才发得出来）。自动化软件、磁贴、小组件、断开都只收自己人的 */
     @Test
     fun otherAppsCannotStopTheVpn() {
         val open = elements("src/main/AndroidManifest.xml", "receiver").filter { it.getAttribute("android:exported") == "true" }.map { it.getAttribute("android:name") }
-        assertEquals(listOf(".receiver.BootReceiver", ".receiver.TaskerReceiver"), open)
+        assertEquals(listOf(".receiver.BootReceiver"), open)
         assertEquals(ContextCompat.RECEIVER_NOT_EXPORTED, Utils.receiverFlags())
+    }
+
+    /** 通行证、线路密钥不进云备份，也不跟着换机直传走 */
+    @Test
+    fun nothingIsBackedUp() {
+        val app = elements("src/main/AndroidManifest.xml", "application").single()
+        assertEquals("false", app.getAttribute("android:allowBackup"))
+        assertEquals("@xml/data_extraction_rules", app.getAttribute("android:dataExtractionRules"))
+        listOf("cloud-backup", "device-transfer").forEach { tag ->
+            val part = elements("src/main/res/xml/data_extraction_rules.xml", tag).single().getElementsByTagName("exclude")
+            val domains = (0 until part.length).map { (part.item(it) as Element).getAttribute("domain") }
+            assertTrue(domains.containsAll(listOf("root", "file", "database", "sharedpref")), "$tag $domains")
+        }
+    }
+
+    /** 面板、官网只信系统证书、不许明文；调试包才多信一份测试证书 */
+    @Test
+    fun panelTrustsOnlySystemCertificates() {
+        val file = "src/main/res/xml/network_security_config.xml"
+        val ours = elements(file, "domain-config").single()
+        assertEquals("false", ours.getAttribute("cleartextTrafficPermitted"))
+        val domain = ours.getElementsByTagName("domain").item(0) as Element
+        assertEquals("fatbeecloud.com" to "true", domain.textContent.trim() to domain.getAttribute("includeSubdomains"))
+        val certs = ours.getElementsByTagName("certificates")
+        assertEquals(listOf("system"), (0 until certs.length).map { (certs.item(it) as Element).getAttribute("src") })
+        val properties = File("../gradle.properties").readText()
+        listOf("fatbeePanelUrl", "fatbeeWebsiteUrl").forEach { key ->
+            val host = java.net.URI(Regex("(?m)^$key=(.+)$").find(properties)!!.groupValues[1].trim()).host
+            assertTrue(host == "fatbeecloud.com" || host.endsWith(".fatbeecloud.com"), host)
+        }
     }
 
     /** 自动化软件的设置页只有“默认”，不列手机里的线路 */

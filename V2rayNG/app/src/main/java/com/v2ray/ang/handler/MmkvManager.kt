@@ -706,6 +706,23 @@ object MmkvManager {
     }
 
     /**
+     * fatbee: 退出登录后调用。删掉一项只是在文件里记一笔，订阅地址、线路密钥的原文还留着：把这两个文件重写一遍，只留还在用的。
+     */
+    fun scrubDeleted() = withProfileIndexLock {
+        listOf(subStorage, profileFullStorage).forEach { kv -> rewrite(kv, kv.allKeys().orEmpty().associateWith { kv.decodeString(it).orEmpty() }) }
+    }
+
+    /**
+     * fatbee: 清空 [kv] 再写回 [keep]。clearAll 只把长度记成 0，旧内容还在文件里，所以先写一段比整个文件还长的空白盖过去，再清一次
+     */
+    internal fun rewrite(kv: MMKV, keep: Map<String, String>) {
+        kv.clearAll()
+        kv.encode("blank", ByteArray(kv.totalSize().toInt()))
+        kv.clearAll()
+        keep.forEach { (key, value) -> kv.encode(key, value) }
+    }
+
+    /**
      * fatbee: changes a stored subscription in place. Does nothing once it has been removed,
      * so a late update cannot bring a deleted subscription back.
      */

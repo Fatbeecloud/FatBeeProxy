@@ -14,7 +14,7 @@ android {
         applicationId = "com.fatbeecloud.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 10
+        versionCode = 11
         versionName = "1.4.0"
         // fatbee: 新版本提醒拿这个数跟官网版本文件（fatbee-release/android-version.json）里的 versionCode 比。
         // 不用 BuildConfig.VERSION_CODE：实测它跟这里写的数不一样（下面打包时还会再给安装包换算一次内部版本号）

@@ -47,7 +47,11 @@ object FatbeeSync {
     private fun enter(auth: String, typedAccount: String): Result {
         FatbeeSession.exclusive {
             // 上次是登录过期、没点退出的，手机里还留着那个账号的线路：换了账号就先清掉
-            if (isOtherAccount(FatbeeSession.account, typedAccount)) forgetAccount(AngApplication.application)
+            if (isOtherAccount(FatbeeSession.account, typedAccount)) {
+                LauncherManager.stopService(AngApplication.application)   // 还连着上一个账号的线路就先断开
+                forgetAccount(AngApplication.application)
+                MmkvManager.scrubDeleted()
+            }
             FatbeeSession.saveLogin(auth, typedAccount)
         }
         // 同一个账号过期重登、上次选的线路还在：接着用，不替他挑最快的
@@ -133,6 +137,7 @@ object FatbeeSync {
         FatbeeSession.exclusive {
             forgetAccount(context)
             FatbeeSession.clear()
+            MmkvManager.scrubDeleted()
         }
         FatbeeFailover.dismiss(context)
     }

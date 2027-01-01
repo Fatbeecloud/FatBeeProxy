@@ -11,6 +11,7 @@
 package com.v2ray.ang.fatbee
 
 import com.tencent.mmkv.MMKV
+import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.util.JsonUtil
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -81,7 +82,9 @@ object FatbeeSession {
 
     /** 退出登录：清掉通行证和缓存信息，保留上次输入的账号方便再次登录 */
     fun clear() = exclusive {
-        kv.removeValuesForKeys(arrayOf(KEY_AUTH, KEY_SUB_ID, KEY_INFO, KEY_INFO_TIME))
+        // 通行证、订阅地址在文件里也不留
+        val last = kv.decodeString(KEY_ACCOUNT)
+        MmkvManager.rewrite(kv, if (last == null) emptyMap() else mapOf(KEY_ACCOUNT to last))
         _info.value = null
     }
 

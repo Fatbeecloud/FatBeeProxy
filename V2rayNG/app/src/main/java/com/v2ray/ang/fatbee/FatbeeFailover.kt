@@ -156,8 +156,21 @@ object FatbeeFailover {
         if (FatbeeGate.blocked() != null) return LauncherManager.restartService(service)
         val guid = takeBack(service) ?: return
         MmkvManager.setSelectServer(guid)
-        CoreServiceManager.reloadForFailover()
+        // 原地重连没成：整个重新连一次，不留一个连着却没网的状态
+        if (!CoreServiceManager.reloadForFailover()) LauncherManager.restartService(service)
         MessageHelper.sendMsg2UI(service, AppConfig.MSG_FATBEE_LINE_CHANGED, "")
+    }
+
+    /** 怎么都连不上：断开，留一条通知 */
+    internal fun giveUp(service: Service) {
+        LogUtil.w(AppConfig.TAG, "FatBee: line lost and cannot reconnect, stopping")
+        CoreServiceManager.stopForFailover()
+        show(
+            service,
+            FatbeeFeatures.words(Feature.FAILOVER, "failed_title", FatbeeLang.of(service)) ?: service.getString(R.string.fatbee_failover_gave_up_title),
+            FatbeeFeatures.words(Feature.FAILOVER, "failed", FatbeeLang.of(service)) ?: service.getString(R.string.fatbee_failover_gave_up_text),
+            back = false,
+        )
     }
 
     private fun notifications(context: Context) =
@@ -203,16 +216,7 @@ object FatbeeFailover {
         private fun words(part: String, values: Map<String, String> = emptyMap()): String? =
             FatbeeFeatures.words(Feature.FAILOVER, part, FatbeeLang.of(service), values)
 
-        override fun giveUp() {
-            LogUtil.w(AppConfig.TAG, "FatBee: line lost and cannot reconnect, stopping")
-            CoreServiceManager.stopForFailover()
-            show(
-                service,
-                words("failed_title") ?: service.getString(R.string.fatbee_failover_gave_up_title),
-                words("failed") ?: service.getString(R.string.fatbee_failover_gave_up_text),
-                back = false,
-            )
-        }
+        override fun giveUp() = giveUp(service)
 
         override fun selected(): String? = MmkvManager.getSelectServer()
         /** 测的这十几秒里线路更新过、编号作废了的，选不上，原来选中的不变 */

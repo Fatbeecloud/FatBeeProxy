@@ -77,6 +77,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -288,7 +289,10 @@ internal fun FatbeeMainContent(
         else withTimeoutOrNull(5_000) { FatbeePrefs.syncDone.first { it } }
         greeted = true
         delay(100)   // 刚读到的信息先到界面上
-        if (blockedNow != null) FatbeeGate.alert.value = true
+        if (blockedNow != null) {
+            LauncherManager.stopService(context)   // 正连着的先断开，不然连“前往官网购买”都打不开
+            FatbeeGate.alert.value = true
+        }
     }
     LaunchedEffect(blocked == null) { if (blocked == null) FatbeeGate.alert.value = false }
     // 用掉过流量重置卡：流量回来了，跟面板同步一次，线路也要重新下载。从官网购买回来的同步在 MainActivity.onResume
@@ -745,6 +749,9 @@ private fun LineSwitchedCard(from: String, to: String, onBack: () -> Unit, onOk:
     }
 }
 
+/** 按钮的字超过这么多就不跟提示挤在一行（内置的英文“Buy on our website”18 个，不受影响） */
+private const val LONG_BUTTON = 20
+
 /** 封号的原话：面板给了就用面板的 */
 @Composable
 private fun bannedText(info: SubscribeInfo): String = info.bannedText ?: stringResource(R.string.fatbee_banned_text)
@@ -772,14 +779,20 @@ private fun AccountWarning(info: SubscribeInfo?, onRenew: () -> Unit) {
         shape = RoundedCornerShape(16.dp),
         color = if (strong) Color(0xFFFDECEC) else HoneyPale,
     ) {
-        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
-                color = if (strong) Color(0xFF9B1C1C) else Color(0xFF3D2E00),
-            )
-            if (blocked != Blocked.BANNED) TextButton(onClick = onRenew) {
-                Text(buyText(), color = Ink, fontWeight = FontWeight.Bold)
+        val color = if (strong) Color(0xFF9B1C1C) else Color(0xFF3D2E00)
+        val buy = buyText()
+        val button: @Composable () -> Unit = {
+            if (blocked != Blocked.BANNED) TextButton(onClick = onRenew) { Text(buy, color = Ink, fontWeight = FontWeight.Bold) }
+        }
+        // 后台的按钮字能写到 40 个：长的自己占一行，不把提示挤成一列
+        if (buy.length > LONG_BUTTON && blocked != Blocked.BANNED) {
+            Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
+                Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = color)
+                Box(Modifier.align(Alignment.End)) { button() }
             }
+        } else Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), color = color)
+            button()
         }
     }
 }
@@ -1058,7 +1071,7 @@ private fun QuickButton(text: String, emoji: String, highlight: Boolean = false,
             Text(emoji, fontSize = 20.sp)
             Spacer(Modifier.height(4.dp))
             Text(
-                text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = if (highlight) hiFg else MaterialTheme.colorScheme.onSurface,
             )
         }
@@ -1271,7 +1284,7 @@ private fun NodesTab(
                             color = Color(0xFF3D2E00), modifier = Modifier.weight(1f),
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text(buyText() + " ↗", color = Color(0xFF8A6500), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(buyText() + " ↗", color = Color(0xFF8A6500), fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.widthIn(max = 140.dp))
                     }
                 }
             }

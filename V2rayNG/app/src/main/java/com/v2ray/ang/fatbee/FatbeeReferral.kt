@@ -73,7 +73,7 @@ object FatbeeReferral {
             stat?.takeIf { i < it.size() }?.get(i)?.takeIf { it.isJsonPrimitive }?.let { v -> runCatching { v.asDouble.toLong() }.getOrNull() } ?: 0L
         val rate = stat(3)
         val rules = c.get("commission_rules")?.takeIf { it.isJsonObject }?.asJsonObject ?: JsonObject()
-        val zh = rules.str("zh")?.trim().orEmpty()
+        val zh = FatbeeSiteLink.string(rules, "zh")?.trim().orEmpty()
         return Referral(
             codes = XboardApi.parseInviteCodes(invite),
             invited = stat(0), earned = stat(1), pending = stat(2), rate = rate, available = stat(4),
@@ -81,7 +81,7 @@ object FatbeeReferral {
             confirmDays = c.long("commission_confirm_days")?.toInt()?.takeIf { it > 0 },
             levels = if (c.long("commission_distribution_enable") != 1L) emptyList()
             else (1..3).map { percent((c.long("commission_distribution_l$it") ?: 0L) * rate) },
-            rules = PanelText(zh, zh, rules.str("en")?.trim().orEmpty()),
+            rules = PanelText(zh, zh, FatbeeSiteLink.string(rules, "en")?.trim().orEmpty()),
         )
     }
 

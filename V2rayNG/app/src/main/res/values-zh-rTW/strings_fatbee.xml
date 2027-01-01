@@ -107,6 +107,7 @@
     <string name="fatbee_banned_title">帳號已停用</string>
     <string name="fatbee_banned_text">因賬號涉嫌違規，已被巡察AI停用</string>
     <string name="fatbee_warn_expiring_one">方案還有 1 天到期。</string>
+    <string name="fatbee_split_all_confirm">現在是「勾選的不走線路」。清單裡的軟體全勾上，就都直接上網、不走線路了。確定要這樣嗎？</string>
     <string name="fatbee_no_data_title">本期流量已用完</string>
     <string name="fatbee_pick_line">線路選擇</string>
     <string name="fatbee_pick_line_go">換線路 ›</string>

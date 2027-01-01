@@ -309,8 +309,8 @@ object FatbeeGifts {
     /** 面板只分中文、英文：繁体界面也用中文那份（跟网页一样） */
     private fun words(o: JsonObject, key: String): PanelText {
         val w = o.get(key)?.takeIf { it.isJsonObject }?.asJsonObject ?: return PanelText()
-        val zh = w.str("zh").orEmpty()
-        return PanelText(zh, zh, w.str("en").orEmpty())
+        val zh = FatbeeSiteLink.string(w, "zh").orEmpty()
+        return PanelText(zh, zh, FatbeeSiteLink.string(w, "en").orEmpty())
     }
 
     private fun JsonObject.flag(key: String): Boolean =

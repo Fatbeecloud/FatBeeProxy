@@ -89,8 +89,10 @@ class MainRepository(
             IntentFilter(AppConfig.BROADCAST_ACTION_ACTIVITY),
             Utils.receiverFlags()
         )
-        MessageHelper.sendMsg2Service(app, AppConfig.MSG_REGISTER_CLIENT, "")
+        askServiceState()
     }
+
+    override fun askServiceState() = MessageHelper.sendMsg2Service(app, AppConfig.MSG_REGISTER_CLIENT, "")
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return

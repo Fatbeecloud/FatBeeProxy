@@ -8,4 +8,18 @@
                 tools:ignore="AcceptsUserCertificates" />
         </trust-anchors>
     </base-config>
+    <!-- fatbee: 面板和官网（登录、订阅、升级包）只信系统自带的证书，不许明文。线路、本机回环照上面的，不受影响。
+         换成自己的面板时，这里的域名要跟 gradle.properties 里的一起改 -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">fatbeecloud.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+    <!-- 只有调试包才再信会员自己装的证书（测试用），正式包里系统会忽略这一段 -->
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
 </network-security-config>

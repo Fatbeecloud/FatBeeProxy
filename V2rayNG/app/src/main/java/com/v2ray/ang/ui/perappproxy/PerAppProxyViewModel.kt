@@ -4,17 +4,13 @@ import android.app.Application
 import android.content.Context
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.AppInfo
-import com.v2ray.ang.dto.UrlContentRequest
 import com.v2ray.ang.fatbee.FatbeeFeatures
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsChangeManager
-import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.ui.AppSelection
 import com.v2ray.ang.ui.base.BaseViewModel
 import com.v2ray.ang.util.AppManagerUtil
-import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.LogUtil
-import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -149,15 +145,7 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
 
     // Bulk actions
     fun selectAll() {
-        val displayedApps = _displayedApps.value
-        val currentSelection = _blacklist.value
-        val allSelected = displayedApps.all { it.packageName in currentSelection }
-        val newSelection = currentSelection.toMutableSet().apply {
-            displayedApps.forEach { app ->
-                if (allSelected) remove(app.packageName) else add(app.packageName)
-            }
-        }
-        select(newSelection)
+        select(AppSelection.selectAll(_blacklist.value, _displayedApps.value.map { it.packageName }))
     }
 
     fun invertSelection() {
@@ -165,96 +153,7 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
         select(AppSelection.invert(_blacklist.value, packageNames))
     }
 
-    fun selectProxyAppAuto(context: Context) {
-        val applicationContext = context.applicationContext
-        launchLoading {
-            val url = AppConfig.ANDROID_PACKAGE_NAME_LIST_URL
-            var content = withContext(Dispatchers.IO) {
-                HttpUtil.getUrlContent(
-                    UrlContentRequest(
-                        url = url,
-                        timeout = 5000
-                    )
-                )
-            }
-            if (content.isNullOrEmpty()) {
-                val proxyUsername = SettingsManager.getSocksUsername()
-                val proxyPassword = SettingsManager.getSocksPassword()
-                val httpPort = SettingsManager.getHttpPort()
-                content = withContext(Dispatchers.IO) {
-                    HttpUtil.getUrlContent(
-                        UrlContentRequest(
-                            url = url,
-                            timeout = 5000,
-                            httpPort = httpPort,
-                            proxyUsername = proxyUsername,
-                            proxyPassword = proxyPassword
-                        )
-                    )
-                } ?: ""
-            }
-            applyProxyAppList(
-                content = content,
-                context = applicationContext,
-                forceGoogleApps = true
-            )
-        }
-    }
-
-    fun importProxyApp(content: String?, context: Context) {
-        if (content.isNullOrEmpty()) return
-
-        val applicationContext = context.applicationContext
-        launchLoading {
-            applyProxyAppList(
-                content = content,
-                context = applicationContext,
-                forceGoogleApps = false
-            )
-        }
-    }
-
-    fun exportProxyApp(): String {
-        return buildString {
-            append(_bypassApps.value)
-            _blacklist.value.forEach { packageName ->
-                append(System.lineSeparator())
-                append(packageName)
-            }
-        }
-    }
-
-    private suspend fun applyProxyAppList(content: String, context: Context, forceGoogleApps: Boolean) {
-        val installedApps = appsAll ?: return
-
-        try {
-            val proxyAppList = if (content.isEmpty()) {
-                withContext(Dispatchers.IO) {
-                    Utils.readTextFromAssets(context, "proxy_package_name")
-                }
-            } else content
-            if (proxyAppList.isNullOrEmpty()) return
-            // fatbee: 剪贴板里不是软件名单（一个都对不上）就不动。不然“勾选的不走线路”下会当成全都不用走，所有软件一起直接上网
-            if (!forceGoogleApps && installedApps.none { it.packageName in proxyAppList }) return
-
-            val bypassApps = _bypassApps.value
-            val newBlacklist = withContext(Dispatchers.Default) {
-                AppSelection.fromProxyList(
-                    packageNames = installedApps.map { it.packageName },
-                    proxyAppList = proxyAppList,
-                    bypassApps = bypassApps,
-                    forceGoogleApps = forceGoogleApps
-                )
-            }
-            select(newBlacklist)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Error selecting proxy app", e)
-        }
-    }
-
-    /** fatbee: 勾选、全选、反选、自动选、导入都从这里走：什么时候顺手打开功能，只有 [AppSelection.turnsOnByItself] 一条规矩 */
+    /** fatbee: 勾选、全选、反选都从这里走：什么时候顺手打开功能，只有 [AppSelection.turnsOnByItself] 一条规矩 */
     private fun select(newSelection: Set<String>) {
         val before = _blacklist.value
         if (newSelection == before) return

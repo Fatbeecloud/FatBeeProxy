@@ -160,6 +160,7 @@ class MainActivity : HelperBaseComponentActivity() {
         window.decorView.post {
             val returned = FatbeeForeground.takeReturned()
             if (isFinishing) return@post
+            mainViewModel.checkService()   // 连着的那个服务可能已经被系统杀掉了
             if (!FatbeeSession.isLoggedIn()) return@post signedOut()   // 在别处（快捷开关、工单）发现登录失效了
             if (syncJob?.isActive == true) return@post
             if (FatbeeSync.shouldSync(returned, FatbeeGate.blocked() != null, syncedAt, SystemClock.elapsedRealtime())) syncFatbee(quiet = true)
@@ -170,6 +171,12 @@ class MainActivity : HelperBaseComponentActivity() {
     private fun signedOut() {
         LauncherManager.stopService(this)
         openLogin(getString(R.string.fatbee_session_expired))
+    }
+
+    /** 断开，并盯着它真的停了（见 MainViewModel.stopRequested） */
+    private fun stopVpn() {
+        LauncherManager.stopService(this)
+        mainViewModel.stopRequested()
     }
 
     private var gateJob: Job? = null
@@ -186,7 +193,7 @@ class MainActivity : HelperBaseComponentActivity() {
             when (FatbeeGate.check()) {
                 FatbeeGate.Verdict.SIGNED_OUT -> signedOut()
                 FatbeeGate.Verdict.BLOCKED -> {
-                    if (mainViewModel.uiState.value.isRunning) LauncherManager.stopService(this@MainActivity)
+                    stopVpn()
                     FatbeeSession.reloadInfo()
                     FatbeeGate.alert.value = true
                 }
@@ -243,8 +250,9 @@ class MainActivity : HelperBaseComponentActivity() {
                         val blocked = result.info.blocked() != null
                         if (blocked) {
                             // 连着的时候到期、用完、被封了：断开，说清楚，不留着一个上不了网的“已连接”
-                            LauncherManager.stopService(this@MainActivity)
-                            if (mainViewModel.uiState.value.isRunning) FatbeeGate.alert.value = true
+                            val running = mainViewModel.uiState.value.isRunning
+                            stopVpn()
+                            if (running) FatbeeGate.alert.value = true
                         } else {
                             // 正连着的那条换了地址、端口、密钥：让 VPN 服务自己比一比，变了就重连（没在连接就什么也不会发生）
                             MessageHelper.sendMsg2Service(this@MainActivity, AppConfig.MSG_FATBEE_LINES_UPDATED, "")
@@ -375,7 +383,7 @@ class MainActivity : HelperBaseComponentActivity() {
 
     private fun handleFabAction() {
         if (mainViewModel.uiState.value.isRunning) {
-            LauncherManager.stopService(this)
+            stopVpn()
         } else {
             whenUsable(::requestServiceStart)
         }

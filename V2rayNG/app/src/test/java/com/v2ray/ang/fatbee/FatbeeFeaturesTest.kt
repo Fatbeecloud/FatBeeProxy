@@ -25,6 +25,13 @@ class FatbeeFeaturesTest {
         "favorites":{"show":0},"tray_speed":{"default":"1"},"坏的":"x"},
         "texts":{"auto_start.title":{"zh":"开机就连","zh_hant":"","en":" Start with phone "}}}}"""
 
+    /** 后台把文字写成了数字、开关、空值：当没写，用 App 内置的，不把“123”“true”显示给会员 */
+    @Test
+    fun wrongTypesFallBack() {
+        val c = FatbeeFeatures.parse("""{"data":{"features":{},"texts":{"favorites.title":{"zh":123,"zh_hant":true,"en":null}}},"platform":"android"}""")!!
+        FatbeeLang.Lang.entries.forEach { assertNull(c.text(Feature.FAVORITES, "title", it)) }
+    }
+
     @Test
     fun readsPanelSettings() {
         val c = FatbeeFeatures.parse(sample)!!

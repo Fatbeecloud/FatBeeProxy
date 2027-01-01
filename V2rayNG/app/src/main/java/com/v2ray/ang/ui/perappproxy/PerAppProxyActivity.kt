@@ -45,7 +45,7 @@ import com.v2ray.ang.fatbee.Feature
 import com.v2ray.ang.fatbee.featureTitle
 import com.v2ray.ang.fatbee.featureWords
 import com.v2ray.ang.dto.AppInfo
-import com.v2ray.ang.extension.toastSuccess
+import com.v2ray.ang.ui.AppSelection
 import com.v2ray.ang.ui.base.BaseComponentActivity
 import com.v2ray.ang.ui.compose.AppDivider
 import com.v2ray.ang.ui.compose.AppDropdownMenuItems
@@ -55,14 +55,11 @@ import com.v2ray.ang.ui.compose.ConfirmDialog
 import com.v2ray.ang.ui.compose.ItemDivider
 import com.v2ray.ang.ui.compose.NavigationBarsBottomPadding
 import com.v2ray.ang.ui.compose.verticalScrollbar
-import com.v2ray.ang.util.Utils
 
-private enum class PerAppMenuAction(@StringRes val labelRes: Int) {
+internal enum class PerAppMenuAction(@StringRes val labelRes: Int) {
     SelectAll(R.string.menu_item_select_all),
     InvertSelection(R.string.menu_item_invert_selection),
-    SelectProxyApps(R.string.menu_item_select_proxy_app),
-    ImportSelection(R.string.menu_item_import_proxy_app),
-    ExportSelection(R.string.menu_item_export_proxy_app)
+    // fatbee: 原版的“自动选中需代理应用”“从剪贴板导入”“导出”去掉了：名单是按“只有勾选的走线路”写的，换个模式意思正好反过来
 }
 
 class PerAppProxyActivity : BaseComponentActivity() {
@@ -95,16 +92,6 @@ class PerAppProxyActivity : BaseComponentActivity() {
             onSearch = { viewModel.filterApps(it) },
             onSelectAll = { viewModel.selectAll() },
             onInvertSelection = { viewModel.invertSelection() },
-            onSelectProxyAuto = { viewModel.selectProxyAppAuto(this) },
-            onImportProxyApp = {
-                val content = Utils.getClipboard(applicationContext)
-                viewModel.importProxyApp(content, this)
-            },
-            onExportProxyApp = {
-                val export = viewModel.exportProxyApp()
-                Utils.setClipboard(applicationContext, export)
-                toastSuccess(R.string.toast_success)
-            }
         )
     }
 }
@@ -123,15 +110,15 @@ fun PerAppProxyScreen(
     onSearch: (String) -> Unit,
     onSelectAll: () -> Unit,
     onInvertSelection: () -> Unit,
-    onSelectProxyAuto: () -> Unit,
-    onImportProxyApp: () -> Unit,
-    onExportProxyApp: () -> Unit
 ) {
     var showSearch by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var showMenu by remember { mutableStateOf(false) }
     var showInfoDialog by rememberSaveable { mutableStateOf(false) }
     val onInfoClick = { showInfoDialog = true }
+    // fatbee: “勾选的不走线路”下一下子全勾上，等于所有软件都不走线路，先问一句
+    var confirm by rememberSaveable { mutableStateOf<PerAppMenuAction?>(null) }
+    val shown = apps.map { it.packageName }
     val listState = rememberLazyListState()
 
     // fatbee: 标题、说明、提示后台都能改
@@ -184,11 +171,8 @@ fun PerAppProxyScreen(
                             AppDropdownMenuItems(PerAppMenuAction.entries, { it.labelRes }) { action ->
                                 showMenu = false
                                 when (action) {
-                                    PerAppMenuAction.SelectAll -> onSelectAll()
-                                    PerAppMenuAction.InvertSelection -> onInvertSelection()
-                                    PerAppMenuAction.SelectProxyApps -> onSelectProxyAuto()
-                                    PerAppMenuAction.ImportSelection -> onImportProxyApp()
-                                    PerAppMenuAction.ExportSelection -> onExportProxyApp()
+                                    PerAppMenuAction.SelectAll -> if (AppSelection.allWouldGoDirect(bypassApps, blacklist, AppSelection.selectAll(blacklist, shown), shown)) confirm = action else onSelectAll()
+                                    PerAppMenuAction.InvertSelection -> if (AppSelection.allWouldGoDirect(bypassApps, blacklist, AppSelection.invert(blacklist, shown), shown)) confirm = action else onInvertSelection()
                                 }
                             }
                         }
@@ -298,6 +282,14 @@ fun PerAppProxyScreen(
                 }
             }
         }
+    }
+
+    confirm?.let { action ->
+        ConfirmDialog(
+            message = featureWords(features, Feature.SPLIT_APPS, "all_confirm", stringResource(R.string.fatbee_split_all_confirm)),
+            onConfirm = { if (action == PerAppMenuAction.SelectAll) onSelectAll() else onInvertSelection() },
+            onDismiss = { confirm = null },
+        )
     }
 
     if (showInfoDialog) {

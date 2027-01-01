@@ -126,7 +126,22 @@ class MainViewModel(
         }
     }
 
+    /**
+     * fatbee: 服务的进程可能被系统杀掉，来不及说一声，界面就一直是“已连接”、点了也没反应。所以等它回音：
+     * 回到前台时问一次，[ANSWER_MS] 没回音就是没在连；点了断开，[STOP_MS] 没回音也当已经断开。
+     * 回音来晚了也不要紧，到时候再改过来。
+     */
+    private val serviceWatch = ServiceWatch(viewModelScope) { if (uiState.value.isRunning) updateRunningState(false) }
+
+    fun checkService() {
+        serviceWatch.expect(ANSWER_MS)
+        dataSource.askServiceState()
+    }
+
+    fun stopRequested() = serviceWatch.expect(STOP_MS, stop = true)
+
     private fun handleServiceEvent(event: MainServiceEvent) {
+        serviceWatch.heard(event)
         when (event) {
             MainServiceEvent.StateRunning -> updateRunningState(true, clearTestingText = false)
             MainServiceEvent.StateNotRunning -> updateRunningState(false, clearTestingText = false)
