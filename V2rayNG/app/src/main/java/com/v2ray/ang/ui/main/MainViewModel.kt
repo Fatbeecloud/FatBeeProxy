@@ -302,6 +302,7 @@ class MainViewModel(
             MainAction.RefreshGroups -> setupGroupTab(forceRefresh = true)
             MainAction.TestAllServers -> testAllRealPing(true)
             MainAction.TestRealAllServers -> testAllRealPing()
+            is MainAction.TestServers -> testAllRealPing(only = action.guids)
             MainAction.CancelTesting -> cancelAllPing()
             MainAction.RemoveAllServers -> removeAllServerAsync()
             MainAction.RemoveDuplicateServers -> removeDuplicateServerAsync()
@@ -861,22 +862,24 @@ class MainViewModel(
         }
     }
 
-    fun testAllRealPing(onlyTcp: Boolean = false) {
+    /** [only] fatbee: 只测这几条（节点页现在列出来的）；null = 全部 */
+    fun testAllRealPing(onlyTcp: Boolean = false, only: List<String>? = null) {
         cancelAllPing()
         val groupId = uiState.value.selectedGroupId
-        val servers = currentServers()
+        val servers = currentServers().filter { only == null || it.guid in only }
         if (servers.isEmpty()) {
             return
         }
         val serverGuids = servers.map { it.guid }
+        val testing = serverGuids.toHashSet()
         mutableServerGroupState(groupId).update { current ->
             current.copy(
                 servers = current.servers.map { server ->
-                    if (server.testDelayMillis == 0L) server
+                    if (server.testDelayMillis == 0L || server.guid !in testing) server
                     else server.copy(testDelayMillis = 0L)
                 },
                 rows = current.rows.map { row ->
-                    if (row.testDelayMillis == 0L) row
+                    if (row.testDelayMillis == 0L || row.guid !in testing) row
                     else row.copy(testDelayMillis = 0L)
                 }
             )
@@ -885,7 +888,7 @@ class MainViewModel(
         val message = TestServiceMessage(
             key = AppConfig.MSG_MEASURE_CONFIG_START,
             subscriptionId = groupId,
-            serverGuids = if (keywordFilter.isNotEmpty()) serverGuids else emptyList(),
+            serverGuids = if (keywordFilter.isNotEmpty() || only != null) serverGuids else emptyList(),
             onlyTcp = onlyTcp
         )
         _uiState.update {

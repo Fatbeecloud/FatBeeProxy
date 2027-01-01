@@ -200,11 +200,15 @@
     <string name="fatbee_auto_connect_desc">Open the app and it connects to your last line, no tap needed.</string>
 
     <!-- 1.4.0：线路页的推荐分组（组名后台能改，这里是后台没写时用的） -->
-    <string name="fatbee_recommended">Recommended lines</string>
-    <string name="fatbee_all_lines">All lines</string>
+    <string name="fatbee_recommended">Recommended nodes</string>
+    <string name="fatbee_all_lines">All nodes</string>
     <string name="fatbee_group_telecom">China Telecom</string>
     <string name="fatbee_group_unicom">China Unicom</string>
     <string name="fatbee_group_mobile">China Mobile</string>
+    <string name="fatbee_group_general">All three carriers</string>
+    <string name="fatbee_group_ai">Best for AI</string>
+    <string name="fatbee_line_in_use">In use: %1$s</string>
+    <string name="fatbee_line_current">Current line: %1$s</string>
 
     <!-- 1.4.0：线路断了自动换 -->
     <string name="fatbee_failover">Switch lines if one drops</string>

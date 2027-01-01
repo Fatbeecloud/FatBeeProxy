@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** 线路页的“线路推荐”和推荐分组：照面板给的来 */
+/** 节点页的分组和每日推荐：照面板给的来 */
 class FatbeeLineGroupsTest {
 
     private val sample = """{"data":{"groups":[
@@ -117,27 +117,55 @@ class FatbeeLineGroupsTest {
             .forEach { assertNull(FatbeeLineGroups.parseDaily(it), it) }
     }
 
+    private fun tabs(json: String, vararg phone: String) =
+        FatbeeLineGroups.tabs(FatbeeLineGroups.parse(json)!!, FatbeeLineGroups.parseDaily(json), phone.toList()) { it }
+    private fun view(json: String, vararg phone: String) = tabs(json, *phone).map { it.code to it.rows }
+
     @Test
-    fun showsTheLineThatWillBeUsed() {
-        val d = FatbeeLineGroups.parseDaily(dailyJson)
-        val g = FatbeeLineGroups.parse(dailyJson)!!
-        fun shown(vararg phone: String) = FatbeeLineGroups.shownDaily(d, g, phone.toList()) { it }.map { it.first.code to it.second }
-        assertEquals(listOf("unicom" to "东京 01", "telecom" to "香港 01 🟢"), shown("香港 01 🟢", "东京 01", "洛杉矶 01"))
-        assertEquals(listOf("unicom" to "东京 01", "telecom" to "东京 01"), shown("东京 01"), "推荐的那条手机里还没有：显示的跟真连的一样，都是这一组的下一条")
-        assertEquals(emptyList<Pair<String, String>>(), shown("洛杉矶 01"), "一条都对不上：整块不显示")
-        assertEquals(listOf("香港 01"), FatbeeLineGroups.shownDaily(d, emptyList(), listOf("香港 01")) { it }.map { it.second }, "没有分组也认推荐的线路名")
-        assertTrue(FatbeeLineGroups.shownDaily(null, g, listOf("香港 01")) { it }.isEmpty(), "关掉了")
+    fun nodeTabs() {
+        val all = arrayOf("洛杉矶 01", "香港 01", "新加坡 01", "东京 01")
+        assertEquals(
+            listOf("telecom" to listOf("香港 01", "东京 01"), "unicom" to listOf("东京 01"), "general" to listOf("洛杉矶 01"), "mobile" to listOf("新加坡 01"), "all" to all.toList()),
+            view(dailyJson, *all), "先后照面板，所有节点最后、照订阅的顺序",
+        )
+        assertEquals(listOf("general" to listOf("洛杉矶 01"), "all" to listOf("洛杉矶 01")), view(dailyJson, "洛杉矶 01"), "没有可用线路的组不显示")
+        assertEquals(listOf("all" to listOf("别的")), view(dailyJson, "别的"), "一组都没有")
+        assertEquals(listOf("all" to emptyList<String>()), view(dailyJson), "一条线路都没有，所有节点也在")
     }
 
     @Test
-    fun marksTheRowInUse() {
-        fun item(code: String) = DailyLine(code, PanelText(), "")
-        val shown = listOf(item("telecom") to "香港 01", item("mobile") to "香港 01", item("unicom") to "东京 01")
-        assertEquals(setOf("mobile"), FatbeeLineGroups.inUse(shown, "香港 01", "mobile"), "两家同一条线：只标选的那家")
-        assertEquals(setOf("telecom", "mobile"), FatbeeLineGroups.inUse(shown, "香港 01", null))
-        assertEquals(setOf("unicom"), FatbeeLineGroups.inUse(shown, "东京 01", "telecom"), "连着的时候站长改了推荐：照真正在用的标")
-        assertEquals(emptySet<String>(), FatbeeLineGroups.inUse(shown, "洛杉矶 01", "telecom"))
-        assertEquals(emptySet<String>(), FatbeeLineGroups.inUse(shown, null, null))
+    fun dailyLineGoesFirst() {
+        fun json(groups: String, daily: String) = """{"data":{"groups":[$groups],"daily":{"items":[$daily]}}}"""
+        val telecom = """{"code":"telecom","lines":[{"name":"a"},{"name":"b"}]}"""
+        fun pick(line: String, code: String = "telecom") = """{"code":"$code","title":{"zh":"电信"},"line":{"name":"$line"}}"""
+        assertEquals(listOf("b", "a"), view(json(telecom, pick("b")), "a", "b", "c").first().second)
+        assertEquals(listOf("c", "a", "b"), view(json(telecom, pick("c")), "a", "b", "c").first().second, "组里没有也加进去")
+        assertEquals(listOf("a", "b"), view(json(telecom, pick("没有")), "a", "b").first().second)
+        val only = tabs(json("", pick("a")), "a", "b")
+        assertEquals(listOf("telecom", "all"), only.map { it.code }, "只有每日推荐")
+        assertNull(only[0].title.pick(FatbeeLang.Lang.ZH_CN), "名字用内置的“电信优化节点”，不用每日推荐的短名字")
+        assertEquals(listOf("telecom", "all"), view(json("""{"code":"telecom","lines":[]}""", pick("a")), "a").map { it.first }, "空组加每日推荐")
+    }
+
+    @Test
+    fun panelRenamesReordersAndUnknownCodes() {
+        val t = tabs("""{"data":{"groups":[{"code":"ai","title":{"zh":"AI 专用","zh_hant":5,"en":""},"lines":[{"name":"a"}]},
+            {"code":"cable","title":{"zh":"广电"},"lines":[{"name":"a"}]},{"code":"all","lines":[{"name":"a"}]},{"code":"telecom","lines":[{"name":"a"}]}],"daily":null}}""", "a", "b")
+        assertEquals(listOf("ai", "telecom", "all"), t.map { it.code }, "认不出的跳过；接口里冒出来的 all 不算")
+        assertEquals("AI 专用", t[0].title.pick(FatbeeLang.Lang.ZH_CN))
+        assertNull(t[0].title.pick(FatbeeLang.Lang.ZH_TW), "类型不对：用内置的")
+        assertNull(t[0].title.pick(FatbeeLang.Lang.EN))
+        assertEquals(listOf("a", "b"), t.last().rows)
+    }
+
+    @Test
+    fun remembersTheChosenTab() {
+        val t = tabs(dailyJson, "香港 01", "东京 01")
+        assertEquals("telecom", FatbeeLineGroups.openTab(t, null).code, "第一次：第一个有线路的组")
+        assertEquals("unicom", FatbeeLineGroups.openTab(t, "unicom").code)
+        assertEquals("all", FatbeeLineGroups.openTab(t, "all").code)
+        assertEquals("telecom", FatbeeLineGroups.openTab(t, "mobile").code, "记住的那组没了")
+        assertEquals("all", FatbeeLineGroups.openTab(tabs(dailyJson, "别的"), "telecom").code, "一组都没有")
     }
 
     @Test

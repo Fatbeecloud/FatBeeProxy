@@ -244,9 +244,9 @@ class MainActivity : HelperBaseComponentActivity() {
             lifecycleScope.launch(Dispatchers.IO) {
                 if (runCatching { FatbeeFeatures.refresh() }.getOrDefault(false)) LauncherManager.restartService(this@MainActivity)   // 没在连接就什么也不会发生
             }
-            // 线路页的推荐分组：读不到就不显示
-            lifecycleScope.launch(Dispatchers.IO) { runCatching { FatbeeLineGroups.refresh() } }
         }
+        // 节点页的分组：读不到就保持上次的
+        lifecycleScope.launch(Dispatchers.IO) { runCatching { FatbeeLineGroups.refresh() } }
         // “前往官网购买”写什么、打开哪里：读不到就保持原来的
         lifecycleScope.launch(Dispatchers.IO) { runCatching { FatbeeBuy.refresh() } }
         syncJob = lifecycleScope.launch(Dispatchers.IO) {
