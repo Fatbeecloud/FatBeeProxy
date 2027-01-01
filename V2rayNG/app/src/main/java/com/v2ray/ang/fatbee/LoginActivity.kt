@@ -240,21 +240,23 @@ private fun LoginScreen(
         ) {
             // 键盘弹出、小屏、横屏时地方不够：先收起上面的标志和标题，让登录按钮和下面几行留在屏幕里
             val tight = maxHeight < 560.dp
+            // 小屏手机没弹键盘时：标志小一点、间距窄一点，“前往官网注册”和下面那句说明不用滚动就看得到
+            val small = maxHeight < 680.dp
             Column(
                 modifier = Modifier
                     .widthIn(max = 440.dp)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 28.dp, vertical = if (tight) 12.dp else 48.dp),
+                    .padding(horizontal = 28.dp, vertical = if (tight) 12.dp else if (small) 16.dp else 48.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (!tight) {
                     Image(
                         painter = painterResource(R.drawable.ic_fatbee_logo),
                         contentDescription = null,
-                        modifier = Modifier.size(88.dp),
+                        modifier = Modifier.size(if (small) 56.dp else 88.dp),
                     )
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(if (small) 8.dp else 16.dp))
                     Text(
                         text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.headlineMedium,
@@ -270,7 +272,7 @@ private fun LoginScreen(
                             textAlign = TextAlign.Center,
                         )
                     }
-                    Spacer(Modifier.height(32.dp))
+                    Spacer(Modifier.height(if (small) 16.dp else 32.dp))
                 }
 
                 OutlinedTextField(
