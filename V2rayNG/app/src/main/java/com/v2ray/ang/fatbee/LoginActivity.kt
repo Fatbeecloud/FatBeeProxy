@@ -209,7 +209,8 @@ private fun LoginScreen(
     var password by rememberSaveable { mutableStateOf("") }
     var showPassword by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf(initialError) }
-    var busy by rememberSaveable { mutableStateOf(false) }
+    // 不跟着转屏保存：页面重开时登录动作已经断了，存下来会一直转圈点不动
+    var busy by remember { mutableStateOf(false) }
     var pickLanguage by rememberSaveable { mutableStateOf(false) }
     val features by FatbeeFeatures.config.collectAsState()
     val scope = rememberCoroutineScope()
@@ -367,7 +368,7 @@ private fun LoginScreen(
                     )
                 }
                 RelaySwitch(Modifier.padding(top = 20.dp))
-                TextButton(onClick = { pickLanguage = true }, colors = inkTextButtonColors(), modifier = Modifier.padding(top = 12.dp)) {
+                TextButton(onClick = { pickLanguage = true }, enabled = !busy, colors = inkTextButtonColors(), modifier = Modifier.padding(top = 12.dp)) {
                     Text("🌐 " + languageName() + " ▾", fontSize = 13.sp)
                 }
             }
