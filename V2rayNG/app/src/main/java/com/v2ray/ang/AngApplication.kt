@@ -37,6 +37,9 @@ class AngApplication : Application() {
 
         MmkvManager.initialize(this)
 
+        // fatbee: 去过浏览器、别的软件再回来，要跟面板同步一次
+        com.v2ray.ang.fatbee.FatbeeForeground.watch(this)
+
         AppLocaleManager.initialize(this)
 
         // Initialize WorkManager with the custom configuration

@@ -46,6 +46,8 @@ enum class Feature(val code: String) {
     GIFTS("gifts"),
     /** “我的背包/返佣”下面的推荐码和返佣概况，首页的“邀请返利”按钮也跟着它。两块都没有，入口就没有了，见 [FatbeeGifts.entryShown] */
     INVITE("invite"),
+    /** 登录页名字下面那句介绍（login.line）；没有开关和标题，show = false 就不显示 */
+    LOGIN("login"),
 }
 
 /** 一个功能的后台设置；null = 后台没写，按 App 内置的来。backpack 只有 gifts 有：“我的背包”总开关开着没有 */

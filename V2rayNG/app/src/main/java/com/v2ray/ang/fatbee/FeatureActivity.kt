@@ -172,6 +172,8 @@ private fun builtIn(f: Feature): Pair<Int, Int> = when (f) {
     Feature.FAVORITES -> R.string.fatbee_favorites to R.string.fatbee_features_desc
     Feature.GIFTS -> R.string.fatbee_gifts_title to R.string.fatbee_gifts_desc
     Feature.INVITE -> R.string.fatbee_referral_title to R.string.fatbee_referral_subtitle
+    // 只有登录页那一句话，没有标题
+    Feature.LOGIN -> R.string.fatbee_login_button to R.string.fatbee_login_line
 }
 
 /** 功能的名字：后台写了就用后台的，没写用内置的 */

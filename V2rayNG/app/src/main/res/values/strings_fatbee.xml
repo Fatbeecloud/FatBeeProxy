@@ -2,7 +2,6 @@
 <!-- FatBeeCloud 自己加的文字（英文，也是其他语言的默认值）。原版文字在 strings.xml，不在这里改。 -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="fatbee_login_title">Sign in</string>
-    <string name="fatbee_login_subtitle">Enter your email or username, and your password.</string>
     <string name="fatbee_account_hint">Email or username</string>
     <string name="fatbee_password_hint">Password</string>
     <string name="fatbee_password_show">Show</string>
@@ -36,6 +35,9 @@
     <string name="fatbee_days_left">%1$s · %2$d days left</string>
     <string name="fatbee_long_term">No expiry</string>
     <string name="fatbee_expired">Expired</string>
+    <string name="fatbee_login_line">A layer of protection for your connection, on public Wi-Fi and networks you don\'t know.</string>
+    <string name="fatbee_no_data_title_pack">You\'ve used all your data</string>
+    <string name="fatbee_my_orders">My orders</string>
     <string name="fatbee_buy">Buy on our website</string>
     <string name="fatbee_support">Support</string>
     <string name="fatbee_nodes_title">Choose a server</string>
@@ -101,7 +103,7 @@
     <string name="fatbee_usage_expires">Until %1$s</string>
     <string name="fatbee_test_all">Test all</string>
     <string name="fatbee_no_service_title">Your plan has expired</string>
-    <string name="fatbee_no_service_text">Renew or add data on our website. Once you have paid, come back to the app to keep using it.</string>
+    <string name="fatbee_no_service_text">Renew or add data on our website. This app updates by itself when you come back.</string>
     <string name="fatbee_auto_picked">Picked a server for you: %1$s</string>
     <string name="fatbee_no_data_title">You\'ve used all your data</string>
     <string name="fatbee_pick_line">Choose a server</string>
@@ -139,8 +141,6 @@
     <string name="fatbee_ticket_reply_hint">Add a reply…</string>
     <string name="fatbee_ticket_close">Close ticket</string>
     <string name="fatbee_ticket_close_confirm">Problem solved? You can\'t reply after closing.</string>
-    <!-- 底部导航的“官网购买” -->
-    <string name="fatbee_tab_buy">Buy ↗</string>
     <!-- 试用会员的升级卡片；不走 VPN 的网站（和 iPhone 版同一套文字） -->
     <string name="fatbee_locked_upsell">Upgrade to a premium plan for more lines and more data</string>
     <string name="fatbee_direct_title">Sites that skip the VPN</string>
@@ -184,7 +184,7 @@
 
     <!-- 1.4.0：手里的不过期流量包 -->
     <string name="fatbee_pack_included">Incl. %1$s that never expires</string>
-    <string name="fatbee_warn_no_traffic_pack">You\'ve used all your data. Buy more on our website to keep using the service.</string>
+    <string name="fatbee_warn_no_traffic_pack">Your data pack is used up. Buy another pack or a plan to keep using the service.</string>
 
     <!-- 1.4.0：更多功能（开机启动、自动连接） -->
     <string name="fatbee_features">More features</string>
@@ -303,7 +303,6 @@
     <string name="fatbee_gifts_terms">{times}. Valid until {date}. Use it before your plan expires.</string>
     <string name="fatbee_gifts_terms_no_date">{times}. Use it before your plan expires.</string>
     <string name="fatbee_gifts_expired">Your plan has expired. Renew it to use this gift.</string>
-    <string name="fatbee_gifts_renew">Renew first</string>
     <string name="fatbee_gifts_use">Use now</string>
     <string name="fatbee_gifts_low_title">A bit early to use it</string>
     <string name="fatbee_gifts_low_body">You have used only {used} so far. It is better to wait until you have almost run out.</string>

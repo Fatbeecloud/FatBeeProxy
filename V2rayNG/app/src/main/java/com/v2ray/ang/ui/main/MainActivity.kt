@@ -7,6 +7,7 @@ import com.v2ray.ang.fatbee.FatbeeAutoStart
 import com.v2ray.ang.fatbee.FatbeeFeatures
 import com.v2ray.ang.fatbee.FatbeeLineGroups
 import com.v2ray.ang.fatbee.FatbeeSelection
+import com.v2ray.ang.fatbee.FatbeeForeground
 import com.v2ray.ang.fatbee.FatbeeSession
 import com.v2ray.ang.fatbee.Feature
 import com.v2ray.ang.fatbee.FeatureActivity
@@ -149,13 +150,14 @@ class MainActivity : HelperBaseComponentActivity() {
     private var syncedAt = 0L
     private var syncJob: Job? = null
 
-    /** App 一直没关、过了一阵才回来：线路、流量可能都变了，悄悄再同步一次 */
+    /** 离开过 App 再回来（比如在官网买完切回来）：套餐、流量、线路可能都变了，悄悄再同步一次 */
     override fun onResume() {
         super.onResume()
-        // 等这一轮回到前台的事都办完再看：从官网购买回来时界面自己会同步，不用再来一次
+        // 等这一轮回到前台的事都办完再看
         window.decorView.post {
+            val returned = FatbeeForeground.takeReturned()
             if (isFinishing || !FatbeeSession.isLoggedIn() || syncJob?.isActive == true) return@post
-            if (FatbeeSync.isStale(syncedAt, SystemClock.elapsedRealtime())) syncFatbee(quiet = true)
+            if (returned || FatbeeSync.isStale(syncedAt, SystemClock.elapsedRealtime())) syncFatbee(quiet = true)
         }
     }
 

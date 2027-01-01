@@ -145,16 +145,21 @@ object XboardApi {
         guestConfig(FatbeeConfig.PANEL_URL)
     }
 
-    /** 不用登录就能读的公开设置（登录页“前往官网注册”那两行写什么，见 [FatbeeSiteLink]） */
+    private val quickClient by lazy { client.newBuilder().callTimeout(5, TimeUnit.SECONDS).build() }
+
+    /** 不用登录就能读的公开设置（“前往官网注册”“前往官网购买”写什么，见 [FatbeeSiteLink]、[FatbeeBuy]）。最多等 5 秒 */
     @Throws(IOException::class)
-    fun guestConfig(panel: String = syncPanel): JsonObject {
+    fun siteConfig(): JsonObject = guestConfig(syncPanel, quickClient)
+
+    @Throws(IOException::class)
+    private fun guestConfig(panel: String, http: OkHttpClient = client): JsonObject {
         val request = Request.Builder()
             .url("$panel/api/v1/guest/comm/config")
             .get()
             .header("Accept", "application/json")
             .header("Content-Language", language())
             .build()
-        return execute(request, ::dataObject)
+        return execute(request, http, ::dataObject)
     }
 
     /** 登录和同步线路用的那几个接口。调试版可以改连电脑上的假面板（见 DemoMainActivity 的 --es mock）；正式版永远是真面板 */
@@ -188,8 +193,10 @@ object XboardApi {
         return execute(request) { rewriteQuickLoginUrl(parseQuickLoginUrl(it), FatbeeConfig.PANEL_URL) }
     }
 
-    internal fun <T> execute(request: Request, parse: (String) -> T): T {
-        client.newCall(request).execute().use { response ->
+    internal fun <T> execute(request: Request, parse: (String) -> T): T = execute(request, client, parse)
+
+    private fun <T> execute(request: Request, http: OkHttpClient, parse: (String) -> T): T {
+        http.newCall(request).execute().use { response ->
             val text = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
                 throw XboardException(parseErrorMessage(text) ?: "HTTP ${response.code}", response.code, parseErrorCode(text), text)

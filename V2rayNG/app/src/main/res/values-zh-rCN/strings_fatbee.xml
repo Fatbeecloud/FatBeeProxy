@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fatbee_login_title">登录会员账户</string>
-    <string name="fatbee_login_subtitle">请输入邮箱或账号，以及密码。</string>
     <string name="fatbee_account_hint">邮箱或账号</string>
     <string name="fatbee_password_hint">密码</string>
     <string name="fatbee_password_show">显示</string>
@@ -35,6 +34,9 @@
     <string name="fatbee_days_left">%1$s · 还剩 %2$d 天</string>
     <string name="fatbee_long_term">长期有效</string>
     <string name="fatbee_expired">已到期</string>
+    <string name="fatbee_login_line">在公共 Wi-Fi 和陌生的网络里，给你的连接加一层保护。</string>
+    <string name="fatbee_no_data_title_pack">流量已用完</string>
+    <string name="fatbee_my_orders">我的订单</string>
     <string name="fatbee_buy">前往官网购买</string>
     <string name="fatbee_support">联系客服</string>
     <string name="fatbee_nodes_title">选择节点</string>
@@ -100,9 +102,9 @@
     <string name="fatbee_usage_expires">到期 %1$s</string>
     <string name="fatbee_test_all">一键测速</string>
     <string name="fatbee_no_service_title">套餐已到期</string>
-    <string name="fatbee_no_service_text">请到官网续费或加流量，付款后回到 App 就能接着用。</string>
+    <string name="fatbee_no_service_text">到官网续费或加流量，付款后回到这里会自动更新。</string>
     <string name="fatbee_auto_picked">已自动选好线路：%1$s</string>
-    <string name="fatbee_no_data_title">流量已用完</string>
+    <string name="fatbee_no_data_title">本月流量已用完</string>
     <string name="fatbee_pick_line">线路选择</string>
     <string name="fatbee_pick_line_go">换线路 ›</string>
     <string name="fatbee_pick_line_note">延迟（Ping）只代表响应快慢，不代表实际丢包和网速。我们的线路涵盖多种顶级优化，点这里挑一条用着满意的吧。</string>
@@ -138,8 +140,6 @@
     <string name="fatbee_ticket_reply_hint">补充说明…</string>
     <string name="fatbee_ticket_close">结束工单</string>
     <string name="fatbee_ticket_close_confirm">问题解决了吗？结束后不能再回复。</string>
-    <!-- 底部导航的“官网购买” -->
-    <string name="fatbee_tab_buy">官网购买</string>
     <!-- 试用会员的升级卡片；不走 VPN 的网站（和 iPhone 版同一套文字） -->
     <string name="fatbee_locked_upsell">升级高级会员，将有更多线路和流量</string>
     <string name="fatbee_direct_title">不走 VPN 的网站</string>
@@ -183,7 +183,7 @@
 
     <!-- 1.4.0：手里的不过期流量包 -->
     <string name="fatbee_pack_included">其中流量包 %1$s，不过期</string>
-    <string name="fatbee_warn_no_traffic_pack">流量已用完，到官网购买后才能继续使用。</string>
+    <string name="fatbee_warn_no_traffic_pack">流量包已用完，买新的流量包或套餐后才能继续使用。</string>
 
     <!-- 1.4.0：更多功能（开机启动、自动连接） -->
     <string name="fatbee_features">更多功能</string>
@@ -302,7 +302,6 @@
     <string name="fatbee_gifts_terms">{times}，{date}前有效，请在套餐到期前使用。</string>
     <string name="fatbee_gifts_terms_no_date">{times}，请在套餐到期前使用。</string>
     <string name="fatbee_gifts_expired">你的套餐已到期，续费后才能使用这份礼物。</string>
-    <string name="fatbee_gifts_renew">先续费再使用</string>
     <string name="fatbee_gifts_use">立即使用</string>
     <string name="fatbee_gifts_low_title">现在用有点早</string>
     <string name="fatbee_gifts_low_body">你现在只用了 {used}，建议等快用完时再用。</string>

@@ -52,6 +52,7 @@ import com.v2ray.ang.extension.toast
 import com.v2ray.ang.ui.base.BaseComponentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.v2ray.ang.fatbee.ui.buyText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -84,7 +85,6 @@ internal enum class GiftText(val part: String, val builtIn: Int) {
     TERMS("terms", R.string.fatbee_gifts_terms),
     TERMS_NO_DATE("terms_no_date", R.string.fatbee_gifts_terms_no_date),
     EXPIRED("expired", R.string.fatbee_gifts_expired),
-    RENEW("renew", R.string.fatbee_gifts_renew),
     USE("use", R.string.fatbee_gifts_use),
     LOW_TITLE("low_title", R.string.fatbee_gifts_low_title),
     LOW_BODY("low_body", R.string.fatbee_gifts_low_body),
@@ -174,7 +174,7 @@ private fun GiftsScreen(onBack: () -> Unit) {
                 FatbeeGifts.Step.GONE -> context.toast(say(GiftText.FAILED), long = true)
                 FatbeeGifts.Step.WAIT -> context.toast(fresh?.wait.orEmpty(), long = true)
                 FatbeeGifts.Step.CHANGED -> context.toast(say(GiftText.CHANGED), long = true)
-                FatbeeGifts.Step.RENEW -> Unit   // 卡片上已经换成“先续费再使用”
+                FatbeeGifts.Step.RENEW -> Unit   // 卡片上已经换成“前往官网购买”
                 FatbeeGifts.Step.LOW -> {
                     confirming = fresh
                     asking = Asking.LOW
@@ -339,7 +339,7 @@ private fun GiftCardView(
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = Honey, contentColor = Color(0xFF14130F)),
-            ) { Text(say(if (card.needsRenew) GiftText.RENEW else GiftText.USE, none), fontWeight = FontWeight.Bold) }
+            ) { Text(if (card.needsRenew) buyText() else say(GiftText.USE, none), fontWeight = FontWeight.Bold) }
         }
     }
 }

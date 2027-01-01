@@ -25,6 +25,19 @@ object FatbeeLang {
         EN("en-US"),
     }
 
+    /** 后台只写了中文的，繁体界面转成繁体字。安卓 10 以下系统没有这个功能，照原样显示 */
+    fun traditional(text: String): String {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return text
+        return runCatching { android.icu.text.Transliterator.getInstance("Hans-Hant").transliterate(text) }.getOrDefault(text)
+    }
+
+    /** 面板公开设置里的一格：英文界面用英文那格，中文用中文那格，繁体转一下；空的返回 null */
+    internal fun pick(lang: Lang, zh: String?, en: String?): String? = when (lang) {
+        Lang.EN -> en
+        Lang.ZH_CN -> zh
+        Lang.ZH_TW -> zh?.let(::traditional)
+    }
+
     fun current(): Lang = of(AppCompatDelegate.getApplicationLocales().get(0) ?: Locale.getDefault())
 
     /**

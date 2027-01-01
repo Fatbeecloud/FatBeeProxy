@@ -256,7 +256,7 @@ internal fun FatbeeMainContent(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         scope.launch(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeUpdate.autoCheck() } }
         scope.launch(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeAppNotices.autoRefresh() } }
-        scope.launch(Dispatchers.IO) { runCatching { FatbeeBuy.autoRefresh() } }
+        scope.launch(Dispatchers.IO) { runCatching { FatbeeBuy.refresh() } }
         scope.launch(Dispatchers.IO) { runCatching { FatbeeGifts.autoRefresh() } }
         scope.launch(Dispatchers.IO) { runCatching { FatbeeLineGroups.autoRefresh() } }
         // 后台定时更新过线路的，把手机里存的重新读出来（只读本机，不联网）
@@ -273,7 +273,7 @@ internal fun FatbeeMainContent(
         withContext(Dispatchers.IO) { runCatching { com.v2ray.ang.fatbee.FatbeeUpdater.cleanUp(context) } }
     }
 
-    // 套餐到期或流量用完：进哪一页都弹窗，按钮去官网购买；点旁边可以先关掉
+    // 套餐到期或流量用完：进哪一页都弹窗，按钮去官网购买，也可以先关闭
     val planExpired = info?.expiredAt?.let { it <= System.currentTimeMillis() / 1000 } == true
     val dataUsedUp = info?.let { it.total > 0 && it.remaining <= 0 } == true
     val expired = planExpired || dataUsedUp
@@ -285,13 +285,9 @@ internal fun FatbeeMainContent(
             noService = true
         }
     }
-    // 从官网购买回来：马上跟面板同步一次（付了款就恢复）；还没续费的话，这次回来不重复弹，换页再弹
+    // 用掉过流量重置卡：流量回来了，跟面板同步一次，线路也要重新下载。从官网购买回来的同步在 MainActivity.onResume
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        // 去官网有好几个入口（首页按钮、到期提醒、“我的”…），都算
-        val visited = FatbeeBuy.takeVisited()
-        // 用掉过流量重置卡：流量回来了，线路也要重新下载
-        val usedGift = FatbeeGifts.takeUsed()
-        if (visited || usedGift) onRefresh()
+        if (FatbeeGifts.takeUsed()) onRefresh()
     }
 
     // 没在连的时候，“当前线路”就是点“连接”会连上的那条：会员选过运营商的，是那一组最新的第一条（站长改了优先级会跟着变）
@@ -369,15 +365,6 @@ internal fun FatbeeMainContent(
                     Triple(FbTab.Nodes, R.drawable.ic_fb_nodes, R.string.fatbee_tab_nodes),
                     Triple(FbTab.Me, R.drawable.ic_fb_me, R.string.fatbee_tab_me),
                 ).forEach { (t, icon, label) ->
-                    // “节点”和“我的”中间多一个“官网购买”（站长 12-11 定的位置）：点了用浏览器打开官网，不换当前页
-                    if (t == FbTab.Me) {
-                        NavigationBarItem(
-                            selected = false,
-                            onClick = { FatbeeBuy.open(context) },
-                            icon = { Icon(painterResource(R.drawable.ic_fb_shop), contentDescription = null) },
-                            label = { Text(stringResource(R.string.fatbee_tab_buy)) },
-                        )
-                    }
                     NavigationBarItem(
                         selected = tab == t,
                         onClick = { tab = t },
@@ -471,7 +458,13 @@ internal fun FatbeeMainContent(
     if (noService && expired) {
         AlertDialog(
             onDismissRequest = { noService = false },
-            title = { Text(stringResource(if (planExpired) R.string.fatbee_no_service_title else R.string.fatbee_no_data_title), fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(
+                when {
+                    planExpired -> R.string.fatbee_no_service_title
+                    info?.resetDay == null -> R.string.fatbee_no_data_title_pack   // 流量包会员没有“本月”
+                    else -> R.string.fatbee_no_data_title
+                }
+            ), fontWeight = FontWeight.Bold) },
             text = { Text(stringResource(R.string.fatbee_no_service_text)) },
             confirmButton = {
                 Button(
@@ -482,15 +475,18 @@ internal fun FatbeeMainContent(
                     colors = ButtonDefaults.buttonColors(containerColor = Honey, contentColor = Ink),
                 ) { Text(buyText(), fontWeight = FontWeight.Bold) }
             },
-            // 手里有现在就能用的流量重置卡：这个弹窗每换一页都会弹，得留一条路过去用
-            dismissButton = if (giftCards && (giftState as? FatbeeGifts.State.On)?.card?.usable == true) {
-                {
-                    TextButton(onClick = {
-                        noService = false
-                        GiftsActivity.open(context)
-                    }) { Text(giftsTitle(context, featureConfig, giftCards)) }
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { noService = false }) { Text(stringResource(R.string.fatbee_close), color = MaterialTheme.colorScheme.onSurface) }
+                    // 手里有现在就能用的流量重置卡：留一条路过去用
+                    if (giftCards && (giftState as? FatbeeGifts.State.On)?.card?.usable == true) {
+                        TextButton(onClick = {
+                            noService = false
+                            GiftsActivity.open(context)
+                        }) { Text(giftsTitle(context, featureConfig, giftCards)) }
+                    }
                 }
-            } else null,
+            },
         )
     }
     noticeDialog?.let { n -> NoticeDialog(n, onDismiss = { noticeDialog = null }) }
@@ -751,7 +747,7 @@ private fun AccountWarning(info: SubscribeInfo?, onRenew: () -> Unit) {
         expired -> stringResource(R.string.fatbee_warn_expired) to true
         // 不会重置的（流量包会员）：别叫人“等下次重置”
         noData -> stringResource(if (info.resetDay == null) R.string.fatbee_warn_no_traffic_pack else R.string.fatbee_warn_no_traffic) to true
-        daysLeft != null && daysLeft <= 3 -> stringResource(R.string.fatbee_warn_expiring, daysLeft.coerceAtLeast(0)) to false
+        daysLeft != null && daysLeft <= 7 -> stringResource(R.string.fatbee_warn_expiring, daysLeft.coerceAtLeast(0)) to false
         info.total > 0 && info.remaining < info.total / 10 -> stringResource(R.string.fatbee_warn_low_traffic, gb(info.remaining)) to false
         else -> return
     }
@@ -1025,7 +1021,7 @@ private fun PowerIcon(color: Color, modifier: Modifier = Modifier) {
 
 /** “前往官网购买”：后台改过用后台的 */
 @Composable
-private fun buyText(): String {
+internal fun buyText(): String {
     val config by FatbeeBuy.config.collectAsState()
     return FatbeeBuy.text(config, FatbeeLang.current()) ?: stringResource(R.string.fatbee_buy)
 }
@@ -1488,14 +1484,7 @@ private fun MeTab(
     var dialog by remember { mutableStateOf<String?>(null) }
 
     val modeName = stringResource(if (mode == FatbeeMode.Mode.SMART) R.string.fatbee_mode_smart else R.string.fatbee_mode_global)
-    val currentLang = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-    val langName = when {
-        currentLang.isBlank() -> stringResource(R.string.fatbee_lang_auto)
-        currentLang.startsWith("zh-TW") || currentLang.startsWith("zh-Hant") -> "繁體中文"
-        currentLang.startsWith("zh") -> "简体中文"
-        currentLang.startsWith("en") -> "English"
-        else -> Locale.forLanguageTag(currentLang).getDisplayName(Locale.forLanguageTag(currentLang))
-    }
+    val langName = languageName()
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
         Text(
@@ -1522,6 +1511,8 @@ private fun MeTab(
             }
         }
         Card(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+            MeLine(buyText(), "↗") { FatbeeBuy.open(context) }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             // 今日促销/公告（站长 12-14 要的）：站长在后台“APP端公告”里发给安卓的消息；有没看过或改过的就出红点
             MeLine(
                 "🎁 " + stringResource(R.string.fatbee_app_notices), "›",
@@ -1538,7 +1529,8 @@ private fun MeTab(
                 ) { GiftsActivity.open(context) }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
-            MeLine(buyText(), "↗") { FatbeeBuy.open(context) }
+            // 网页上的订单页（跟 Mac 版一样）；App 里没有订单列表，也不能付款
+            MeLine(stringResource(R.string.fatbee_my_orders), "↗") { FatbeeWeb.openMemberPage(context, scope, "order") }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             MeLine(stringResource(R.string.fatbee_recovery_code), "↗") { FatbeeWeb.openPanelPath(context, "/fatbee/recovery") }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -1684,30 +1676,50 @@ private fun MeTab(
             },
         )
 
-        "lang" -> ChoiceDialog(
-            title = stringResource(R.string.fatbee_language),
-            options = listOf(
-                Triple(Language.AUTO, stringResource(R.string.fatbee_lang_auto), null),
-                Triple(Language.CHINA, "简体中文", null),
-                Triple(Language.TRADITIONAL_CHINESE, "繁體中文", null),
-                Triple(Language.ENGLISH, "English", null),
-            ),
-            selected = when {
-                currentLang.isBlank() -> Language.AUTO
-                currentLang.startsWith("zh-TW") || currentLang.startsWith("zh-Hant") -> Language.TRADITIONAL_CHINESE
-                currentLang.startsWith("zh") -> Language.CHINA
-                currentLang.startsWith("en") -> Language.ENGLISH
-                else -> null
-            },
-            onDismiss = { dialog = null },
-            onPick = { picked ->
-                dialog = null
-                AppLocaleManager.setApplicationLanguage(picked.code)
-            },
-        )
+        "lang" -> LanguageDialog { dialog = null }
 
         "about" -> AboutDialog(onDismiss = { dialog = null })
     }
+}
+
+/** 现在选的语言叫什么 */
+@Composable
+internal fun languageName(): String {
+    val currentLang = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+    return when {
+        currentLang.isBlank() -> stringResource(R.string.fatbee_lang_auto)
+        currentLang.startsWith("zh-TW") || currentLang.startsWith("zh-Hant") -> "繁體中文"
+        currentLang.startsWith("zh") -> "简体中文"
+        currentLang.startsWith("en") -> "English"
+        else -> Locale.forLanguageTag(currentLang).getDisplayName(Locale.forLanguageTag(currentLang))
+    }
+}
+
+/** 选语言：“我的 → 语言”和登录页最下面 */
+@Composable
+internal fun LanguageDialog(onDismiss: () -> Unit) {
+    val currentLang = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+    ChoiceDialog(
+        title = stringResource(R.string.fatbee_language),
+        options = listOf(
+            Triple(Language.AUTO, stringResource(R.string.fatbee_lang_auto), null),
+            Triple(Language.CHINA, "简体中文", null),
+            Triple(Language.TRADITIONAL_CHINESE, "繁體中文", null),
+            Triple(Language.ENGLISH, "English", null),
+        ),
+        selected = when {
+            currentLang.isBlank() -> Language.AUTO
+            currentLang.startsWith("zh-TW") || currentLang.startsWith("zh-Hant") -> Language.TRADITIONAL_CHINESE
+            currentLang.startsWith("zh") -> Language.CHINA
+            currentLang.startsWith("en") -> Language.ENGLISH
+            else -> null
+        },
+        onDismiss = onDismiss,
+        onPick = { picked ->
+            onDismiss()
+            AppLocaleManager.setApplicationLanguage(picked.code)
+        },
+    )
 }
 
 @Composable

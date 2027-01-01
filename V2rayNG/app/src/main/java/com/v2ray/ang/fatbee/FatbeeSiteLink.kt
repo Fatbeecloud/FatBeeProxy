@@ -43,12 +43,11 @@ data class FatbeeSiteLink(
             val base = builtIn(websiteUrl) ?: return null
             val o = data?.get("app_signup")?.takeIf { it.isJsonObject }?.asJsonObject ?: return base
             if (FatbeeFeatures.bool(o.get("show")) == false) return null
-            // 面板只有中文、英文两份：繁体界面写了就用中文那份，没写用内置的繁体
             return FatbeeSiteLink(
-                text = plain(o.str(if (lang == FatbeeLang.Lang.EN) "text_en" else "text_zh")),
+                text = FatbeeLang.pick(lang, plain(o.str("text_zh")), plain(o.str("text_en"))),
                 label = plain(o.str("label")) ?: base.label,
                 url = safeUrl(o.str("url"), websiteUrl) ?: base.url,
-                note = plain(o.str(if (lang == FatbeeLang.Lang.EN) "note_en" else "note_zh"), MAX_NOTE),
+                note = FatbeeLang.pick(lang, plain(o.str("note_zh"), MAX_NOTE), plain(o.str("note_en"), MAX_NOTE)),
             )
         }
 

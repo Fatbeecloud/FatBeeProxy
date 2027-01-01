@@ -74,6 +74,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
 import com.v2ray.ang.extension.toast
+import com.v2ray.ang.fatbee.ui.LanguageDialog
+import com.v2ray.ang.fatbee.ui.languageName
 import com.v2ray.ang.ui.base.BaseComponentActivity
 import com.v2ray.ang.ui.main.MainActivity
 import com.v2ray.ang.util.Utils
@@ -83,7 +85,7 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /**
- * 登录页（第 3 步的简化版；第 5 步按草图再美化）。
+ * 登录页。从上到下的顺序和文字照 Mac 版（站长 2026-12-31：三个软件以 Mac 版为标准）。
  * 账号框里只显示会员自己输入的内容，点“登录”那一刻才偷偷补后缀。
  */
 class LoginActivity : BaseComponentActivity() {
@@ -199,7 +201,8 @@ private fun LoginScreen(
     var site by remember { mutableStateOf(FatbeeSiteLink.builtIn()) }
     val relayOn by FatbeeRelay.enabled.collectAsState()
     LaunchedEffect(relayOn) {
-        val data = withContext(Dispatchers.IO) { runCatching { XboardApi.guestConfig() }.getOrNull() }
+        // 读不到：保持现在显示的，不提示
+        val data = withContext(Dispatchers.IO) { runCatching { XboardApi.siteConfig() }.getOrNull() } ?: return@LaunchedEffect
         site = FatbeeSiteLink.of(data, FatbeeLang.current())
     }
     var account by rememberSaveable { mutableStateOf(initialAccount) }
@@ -207,6 +210,8 @@ private fun LoginScreen(
     var showPassword by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf(initialError) }
     var busy by rememberSaveable { mutableStateOf(false) }
+    var pickLanguage by rememberSaveable { mutableStateOf(false) }
+    val features by FatbeeFeatures.config.collectAsState()
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
 
@@ -221,6 +226,8 @@ private fun LoginScreen(
             }
         }
     }
+
+    if (pickLanguage) LanguageDialog { pickLanguage = false }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         BoxWithConstraints(
@@ -252,13 +259,16 @@ private fun LoginScreen(
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.ExtraBold,
                     )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(R.string.fatbee_login_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
+                    // 一句介绍，后台能改、能关（login.line / login.show，登录过才读得到，以前读到的存在手机里）
+                    if (features.show(Feature.LOGIN)) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = FatbeeFeatures.text(features, Feature.LOGIN, "line") ?: stringResource(R.string.fatbee_login_line),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                     Spacer(Modifier.height(32.dp))
                 }
 
@@ -279,7 +289,7 @@ private fun LoginScreen(
                         // 让手机的密码管理器把这里当“用户名”，存下来的是不带后缀的账号
                         .semantics { contentType = ContentType.Username },
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(if (tight) 4.dp else 12.dp))
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
@@ -318,14 +328,14 @@ private fun LoginScreen(
                     )
                 }
 
-                Spacer(Modifier.height(if (tight) 12.dp else 20.dp))
+                Spacer(Modifier.height(if (tight) 8.dp else 20.dp))
                 Button(
                     onClick = submit,
                     enabled = !busy,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp),
+                        .height(if (tight) 46.dp else 52.dp),
                 ) {
                     if (busy) {
                         CircularProgressIndicator(
@@ -340,7 +350,13 @@ private fun LoginScreen(
                     }
                 }
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(if (tight) 2.dp else 8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = onForgot, colors = inkTextButtonColors()) { Text(stringResource(R.string.fatbee_forgot)) }
+                }
                 site?.let {
                     SiteLines(it, onSite)
                     Text(
@@ -350,13 +366,10 @@ private fun LoginScreen(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
                     )
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    TextButton(onClick = onForgot, colors = inkTextButtonColors()) { Text(stringResource(R.string.fatbee_forgot)) }
-                }
                 RelaySwitch(Modifier.padding(top = 20.dp))
+                TextButton(onClick = { pickLanguage = true }, colors = inkTextButtonColors(), modifier = Modifier.padding(top = 12.dp)) {
+                    Text("🌐 " + languageName() + " ▾", fontSize = 13.sp)
+                }
             }
         }
     }
