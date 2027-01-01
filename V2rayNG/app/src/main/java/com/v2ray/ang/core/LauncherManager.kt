@@ -106,7 +106,7 @@ object LauncherManager {
     }
 
     /**
-     * fatbee: 不管从哪里连（快捷开关、小组件、开机、重连），手上的信息说不能用就先问面板，明确说到期、用完、被封才不连，
+     * fatbee: 不管从哪里连（快捷开关、小组件、重连；开机和系统自己拉起来的更早就拦下了），手上的信息说不能用就先问面板，明确说到期、用完、被封才不连，
      * 问不到的放行；能用的直接连。会员在首页点的“连接”已经问过了（见 MainActivity.whenUsable），到这里直接过。
      */
     private fun startIfUsable(context: Context, sayWhy: Boolean) {

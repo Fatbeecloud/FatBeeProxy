@@ -24,14 +24,14 @@ object FatbeeAutoStart {
     /** 为什么没有替会员连（写进日志，排查用） */
     enum class Verdict { START, OFF, NOT_LOGGED_IN, NO_LINE, NO_PERMISSION, ALREADY_RUNNING, NO_SERVICE }
 
-    /** 开机时：手机里存的套餐信息可能是旧的（在网站上续了费、已经重置了流量），这里不拿它拦，连之前会再问一次面板（见 LauncherManager） */
+    /** 开机时：手上的信息说到期、用完、被封就不连，也不弹窗，等会员自己点（那时会先问面板）。连上一个不能用的，整部手机都会没网 */
     fun onBoot(context: Context): Verdict = decide(
         on = FatbeeFeatures.isOn(Feature.AUTO_START),
         loggedIn = FatbeeSession.isLoggedIn(),
         hasLine = FatbeeSelection.repair().let { !MmkvManager.getSelectServer().isNullOrEmpty() },
         hasPermission = hasPermission(context),
         running = false,
-        usable = true,
+        usable = usable(FatbeeSession.lastInfo(), System.currentTimeMillis() / 1000),
     )
 
     /** 打开 App 时：刚跟面板同步过，套餐到期或流量用完就不连（App 会弹窗提醒续费） */

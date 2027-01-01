@@ -154,6 +154,14 @@ class FatbeeFeaturesTest {
             expiredAt = expiredAt, resetDay = null, trial = false, planId = 1, addons = null,
         )
         assertTrue(FatbeeAutoStart.usable(null, now))
+        // 开机、打开 App、系统自己拉起来：三处都先看手上的信息，不能用就不连（连上了整部手机会没网）
+        val source = java.io.File("src/main/java/com/v2ray/ang/fatbee/FatbeeAutoStart.kt").readText()
+        assertEquals(2, Regex("usable = usable\\(FatbeeSession.lastInfo\\(\\)").findAll(source).count())
+        assertFalse("usable = true" in source)
+        assertEquals(
+            FatbeeAutoStart.Verdict.NO_SERVICE,
+            FatbeeAutoStart.decide(on = true, loggedIn = true, hasLine = true, hasPermission = true, running = false, usable = false),
+        )
         assertTrue(FatbeeAutoStart.usable(info(now + 60, 5, 10), now))
         assertFalse(FatbeeAutoStart.usable(info(now, 5, 10), now), "到期")
         assertFalse(FatbeeAutoStart.usable(info(now + 60, 10, 10), now), "流量用完")

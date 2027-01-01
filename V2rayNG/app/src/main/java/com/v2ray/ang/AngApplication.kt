@@ -39,6 +39,7 @@ class AngApplication : Application() {
 
         // fatbee: 去过浏览器、别的软件再回来，要跟面板同步一次
         com.v2ray.ang.fatbee.FatbeeForeground.watch(this)
+        runCatching { com.v2ray.ang.fatbee.FatbeeLineGroups.dropOldFollow() }
 
         AppLocaleManager.initialize(this)
 

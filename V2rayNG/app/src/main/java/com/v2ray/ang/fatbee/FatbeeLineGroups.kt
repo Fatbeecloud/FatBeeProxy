@@ -43,8 +43,8 @@ data class DailyLines(val title: PanelText, val items: List<DailyLine>)
  * 节点页的“推荐节点”（站长 2026-12-31）：电信、联通、移动、三网、AI 各一组，每组有哪些线路、叫什么、先后都由站长在后台定。
  * 读面板 GET /api/v1/fatbee/line-groups（要登录），不从线路名字里猜。点一格只是换列表，不改当前线路（见 [tabs]）。
  *
- * 以前的版本点一家运营商就是“跟着这一家走”（[picked]、[following]）：那时选过的会员升级后照旧，每次重新连接用这一组最新的第一条，
- * 连不上就用下一条（见 [FailoverRunner.afterConnect]），直到自己点了别的线路。
+ * 以前的测试包点一家运营商就是“跟着这一家走”（[picked]、[following]），每次重新连接用这一组最新的第一条。这一版没有这个入口了，
+ * 留下的记号启动时清掉（见 [dropOldFollow]）。
  */
 object FatbeeLineGroups {
     private const val KEY_GROUPS = "line_groups"
@@ -115,6 +115,13 @@ object FatbeeLineGroups {
     fun unfollow() {
         kv.removeValueForKey(KEY_FOLLOW_AT)
         _following.value = false
+    }
+
+    /**
+     * 每次启动叫一次。这一版已经没有“跟着某一家走”的入口，以前的测试包留下的记号要清掉，不然每次重新连接线路会自己变
+     */
+    fun dropOldFollow() {
+        if (kv.containsKey(KEY_FOLLOW_AT)) unfollow()
     }
 
     /**

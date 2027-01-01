@@ -108,4 +108,14 @@ class FatbeeGateTest {
         assertTrue(info(banned = true).hasWarning(now))
         assertTrue(SubscribeInfo(subscribeUrl = "", email = "", planName = null, upload = 0, download = 95, total = 100, expiredAt = null, resetDay = null).hasWarning(now))
     }
+
+    /** 内置的封号原话，三种语言照标准；繁体统一写“帳號” */
+    @Test
+    fun builtInBannedWords() {
+        mapOf("values-zh-rCN" to "因账号涉嫌违规，已被巡察AI停用", "values-zh-rTW" to "因帳號涉嫌違規，已被巡察AI停用").forEach { (dir, words) ->
+            val text = java.io.File("src/main/res/$dir/strings_fatbee.xml").readText()
+            assertTrue("<string name=\"fatbee_banned_text\">$words</string>" in text, dir)
+            assertFalse("賬" in text, dir)
+        }
+    }
 }
