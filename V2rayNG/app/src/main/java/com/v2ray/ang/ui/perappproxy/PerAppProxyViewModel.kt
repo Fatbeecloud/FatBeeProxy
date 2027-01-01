@@ -59,15 +59,7 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
 
     // Blacklist operations
     fun toggle(packageName: String) {
-        val currentSelection = _blacklist.value
-        val newSelection = if (packageName in currentSelection) {
-            currentSelection - packageName
-        } else {
-            currentSelection + packageName
-        }
-        replaceBlacklist(newSelection)
-        // fatbee: 勾了软件就是想用，开关一起打开（跟全选、反选一样），免得勾完了却没有生效
-        enablePerAppProxyAndRestart()
+        select(AppSelection.toggle(_blacklist.value, packageName))
     }
 
     private fun loadBlacklist(): Set<String> {
@@ -165,14 +157,12 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
                 if (allSelected) remove(app.packageName) else add(app.packageName)
             }
         }
-        replaceBlacklist(newSelection)
-        enablePerAppProxyAndRestart()
+        select(newSelection)
     }
 
     fun invertSelection() {
         val packageNames = _displayedApps.value.map { it.packageName }
-        replaceBlacklist(AppSelection.invert(_blacklist.value, packageNames))
-        enablePerAppProxyAndRestart()
+        select(AppSelection.invert(_blacklist.value, packageNames))
     }
 
     fun selectProxyAppAuto(context: Context) {
@@ -203,14 +193,11 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
                     )
                 } ?: ""
             }
-            val success = applyProxyAppList(
+            applyProxyAppList(
                 content = content,
                 context = applicationContext,
                 forceGoogleApps = true
             )
-            if (success) {
-                enablePerAppProxyAndRestart()
-            }
         }
     }
 
@@ -219,14 +206,11 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
 
         val applicationContext = context.applicationContext
         launchLoading {
-            val success = applyProxyAppList(
+            applyProxyAppList(
                 content = content,
                 context = applicationContext,
                 forceGoogleApps = false
             )
-            if (success) {
-                enablePerAppProxyAndRestart()
-            }
         }
     }
 
@@ -240,8 +224,8 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
         }
     }
 
-    private suspend fun applyProxyAppList(content: String, context: Context, forceGoogleApps: Boolean): Boolean {
-        val installedApps = appsAll ?: return false
+    private suspend fun applyProxyAppList(content: String, context: Context, forceGoogleApps: Boolean) {
+        val installedApps = appsAll ?: return
 
         try {
             val proxyAppList = if (content.isEmpty()) {
@@ -249,7 +233,9 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
                     Utils.readTextFromAssets(context, "proxy_package_name")
                 }
             } else content
-            if (proxyAppList.isNullOrEmpty()) return false
+            if (proxyAppList.isNullOrEmpty()) return
+            // fatbee: 剪贴板里不是软件名单（一个都对不上）就不动。不然“勾选的不走线路”下会当成全都不用走，所有软件一起直接上网
+            if (!forceGoogleApps && installedApps.none { it.packageName in proxyAppList }) return
 
             val bypassApps = _bypassApps.value
             val newBlacklist = withContext(Dispatchers.Default) {
@@ -260,18 +246,21 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
                     forceGoogleApps = forceGoogleApps
                 )
             }
-            replaceBlacklist(newBlacklist)
+            select(newBlacklist)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Error selecting proxy app", e)
-            return false
         }
-        return true
     }
 
-    private fun enablePerAppProxyAndRestart() {
-        setPerAppProxyEnabled(true)
-        SettingsChangeManager.makeRestartService()
+    /** fatbee: 勾选、全选、反选、自动选、导入都从这里走：什么时候顺手打开功能，只有 [AppSelection.turnsOnByItself] 一条规矩 */
+    private fun select(newSelection: Set<String>) {
+        val before = _blacklist.value
+        if (newSelection == before) return
+        replaceBlacklist(newSelection)
+        if (AppSelection.turnsOnByItself(_perAppProxyEnabled.value, _bypassApps.value, before, newSelection)) setPerAppProxyEnabled(true)
+        // 没启用时勾选不起作用，不用重连
+        if (_perAppProxyEnabled.value) SettingsChangeManager.makeRestartService()
     }
 }

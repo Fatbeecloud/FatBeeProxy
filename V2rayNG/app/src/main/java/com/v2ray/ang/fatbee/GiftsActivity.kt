@@ -189,6 +189,8 @@ private fun GiftsScreen(onBack: () -> Unit) {
         busy = true
         scope.launch {
             val result = withContext(Dispatchers.IO) { FatbeeGifts.redeem(target) }
+            // 说不准用没用成：提示里请会员看剩余张数，所以张数一定要是刚读到的；读不到就显示“没有读到，重试”，不留旧张数
+            if ((result as? FatbeeGifts.Redeemed.Refused)?.why == FatbeeGifts.Refusal.ERROR) load()
             busy = false
             asking = null
             changed = (result as? FatbeeGifts.Redeemed.Refused)?.why == FatbeeGifts.Refusal.CHANGED

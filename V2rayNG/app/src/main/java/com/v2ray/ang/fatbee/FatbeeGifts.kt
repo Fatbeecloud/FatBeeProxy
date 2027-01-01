@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import okhttp3.FormBody
 import okhttp3.Request
+import okhttp3.RequestBody
+import okio.BufferedSink
 import java.io.IOException
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -171,7 +173,7 @@ object FatbeeGifts {
         val body = FormBody.Builder().add("id", card.id.toString()).add("left", card.left.toString()).build()
         var failure: IOException? = null
         try {
-            XboardApi.execute(request(token, "fatbee/gift-offer/redeem").post(body).build()) { }
+            XboardApi.execute(request(token, "fatbee/gift-offer/redeem").post(SendOnce(body)).build()) { }
         } catch (e: IOException) {
             failure = e
         }
@@ -188,6 +190,17 @@ object FatbeeGifts {
             }
         }
         return result
+    }
+
+    /**
+     * 只发一次的请求：发出去之后断了，网络库不会自己再发一遍（它默认会），免得一次点击用掉两张。
+     * 还没发出去就没连上的照常换地址再连，不受影响。
+     */
+    internal class SendOnce(private val body: RequestBody) : RequestBody() {
+        override fun contentType() = body.contentType()
+        override fun contentLength() = body.contentLength()
+        override fun writeTo(sink: BufferedSink) = body.writeTo(sink)
+        override fun isOneShot() = true
     }
 
     /** 退出登录、换账号 */

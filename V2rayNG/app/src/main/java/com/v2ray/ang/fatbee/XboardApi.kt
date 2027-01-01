@@ -161,16 +161,22 @@ object XboardApi {
         return execute(request, ::parseLogin)
     }
 
-    /** 面板通不通：读一次不用登录的公开设置，读得到就是通（一键反馈用），内容不看 */
+    /** 面板通不通：读一次公开设置，读得到就是通（一键反馈用），内容不看 */
     @Throws(IOException::class)
     fun reachPanel() {
+        guestConfig(FatbeeConfig.PANEL_URL)
+    }
+
+    /** 不用登录就能读的公开设置（登录页“前往官网注册”那两行写什么，见 [FatbeeSiteLink]） */
+    @Throws(IOException::class)
+    fun guestConfig(panel: String = syncPanel): JsonObject {
         val request = Request.Builder()
-            .url("${FatbeeConfig.PANEL_URL}/api/v1/guest/comm/config")
+            .url("$panel/api/v1/guest/comm/config")
             .get()
             .header("Accept", "application/json")
             .header("Content-Language", language())
             .build()
-        execute(request) { dataObject(it) }
+        return execute(request, ::dataObject)
     }
 
     /** 登录和同步线路用的那几个接口。调试版可以改连电脑上的假面板（见 DemoMainActivity 的 --es mock）；正式版永远是真面板 */

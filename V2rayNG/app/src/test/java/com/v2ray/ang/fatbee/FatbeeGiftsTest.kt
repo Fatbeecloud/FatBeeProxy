@@ -14,6 +14,9 @@ import com.v2ray.ang.fatbee.FatbeeGifts.Redeemed
 import com.v2ray.ang.fatbee.FatbeeGifts.Refusal
 import com.v2ray.ang.fatbee.FatbeeGifts.State
 import com.v2ray.ang.fatbee.FatbeeGifts.Step
+import okhttp3.FormBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -23,7 +26,13 @@ import org.junit.jupiter.api.Test
 import org.w3c.dom.Element
 import java.io.File
 import java.io.IOException
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.concurrent.thread
 
 /** “我的背包/返佣”：读面板、入口显示、用重置卡的每一步、推荐码和返佣概况 */
 class FatbeeGiftsTest {
@@ -147,6 +156,56 @@ class FatbeeGiftsTest {
         assertEquals(Redeemed.Refused(Refusal.ERROR, null), FatbeeGifts.outcome(timeout, card, State.On(card)))
         assertEquals(Redeemed.Refused(Refusal.ERROR, null), FatbeeGifts.outcome(timeout, card, null), "重新读也没读到")
         assertEquals(Redeemed.Refused(Refusal.ERROR, null), FatbeeGifts.outcome(timeout, card, State.On(null)), "两张一起没了：是站长关了，不是用掉")
+    }
+
+    /** 同一条连接上先读后用，用卡那次服务器收到了却没回话就断开：不能自己再发一遍 */
+    @Test
+    fun usingIsSentOnlyOnce() {
+        assertEquals(1, redeemHits(once = true))
+        assertEquals(2, redeemHits(once = false), "不包这一层，网络库会自己重发（证明这个测试测得出来）")
+    }
+
+    private fun redeemHits(once: Boolean): Int {
+        val hits = AtomicInteger()
+        ServerSocket(0, 50, InetAddress.getByName("127.0.0.1")).use { server ->
+            thread(isDaemon = true) {
+                while (!server.isClosed) {
+                    val c = runCatching { server.accept() }.getOrNull() ?: break
+                    thread(isDaemon = true) { runCatching { c.use { serve(it, hits) } } }
+                }
+            }
+            val client = OkHttpClient.Builder().readTimeout(5, TimeUnit.SECONDS).build()
+            val base = "http://127.0.0.1:${server.localPort}"
+            client.newCall(Request.Builder().url("$base/read").build()).execute().use { it.body?.string() }
+            val form = FormBody.Builder().add("id", "9").add("left", "2").build()
+            val body = if (once) FatbeeGifts.SendOnce(form) else form
+            assertThrows(IOException::class.java) {
+                client.newCall(Request.Builder().url("$base/redeem").post(body).build()).execute().close()
+            }
+        }
+        return hits.get()
+    }
+
+    private fun serve(c: Socket, hits: AtomicInteger) {
+        val reader = c.getInputStream().bufferedReader(Charsets.ISO_8859_1)
+        while (true) {
+            val line = reader.readLine() ?: return
+            var length = 0
+            while (true) {
+                val h = reader.readLine() ?: return
+                if (h.isEmpty()) break
+                if (h.startsWith("Content-Length:", true)) length = h.substringAfter(':').trim().toInt()
+            }
+            repeat(length) { reader.read() }
+            if (line.startsWith("POST")) {
+                hits.incrementAndGet()
+                return   // 收到了，不回话就断开
+            }
+            c.getOutputStream().apply {
+                write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}".toByteArray())
+                flush()
+            }
+        }
     }
 
     @Test

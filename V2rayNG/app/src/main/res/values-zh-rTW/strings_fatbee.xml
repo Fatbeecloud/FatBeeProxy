@@ -8,6 +8,8 @@
     <string name="fatbee_password_hide">隱藏</string>
     <string name="fatbee_login_button">登入</string>
     <string name="fatbee_logging_in">正在登入…</string>
+    <string name="fatbee_site_signup">前往官網註冊</string>
+    <string name="fatbee_site_signup_acc">%1$s，%2$s，用瀏覽器開啟</string>
     <string name="fatbee_forgot">找回帳號 ↗</string>
     <string name="fatbee_error_empty">請輸入帳號和密碼。</string>
     <string name="fatbee_error_network">連不上伺服器，請檢查網路後再試。</string>
@@ -184,7 +186,7 @@
     <string name="fatbee_support_ticket">詢問客服</string>
     <string name="fatbee_support_ticket_sub">客服將會在24小時內回覆</string>
     <string name="fatbee_support_email">寄信到 %1$s</string>
-    <string name="fatbee_support_hint">請用您註冊時的信箱寄信，或寄信時填上您註冊信箱，方便我們查到您的帳號。</string>
+    <string name="fatbee_support_hint">請用你註冊時的信箱寄信，或寄信時填上你註冊信箱，方便我們查到你的帳號。</string>
     <string name="fatbee_support_no_mail">這台手機沒有設定郵件，信箱地址已複製，請在你常用的信箱裡寄信。</string>
     <string name="fatbee_ticket_title">我的工單</string>
     <string name="fatbee_ticket_new">提交新工單</string>
@@ -360,7 +362,7 @@
     <!-- 1.4.0：分应用 -->
     <string name="fatbee_split_enable">啟用分應用</string>
     <string name="fatbee_split_bypass">勾選的不走線路</string>
-    <string name="fatbee_split_state_off">現在沒啟用：所有軟體都走線路。勾選軟體就會自動啟用。</string>
+    <string name="fatbee_split_state_off">現在沒啟用：所有軟體都走線路。要用，請打開上面的「啟用分應用」。</string>
     <string name="fatbee_split_state_none">還沒勾選軟體：所有軟體都走線路。</string>
     <string name="fatbee_split_state_bypass">勾選的軟體不走線路、直接上網，其他軟體照常走線路。</string>
     <string name="fatbee_split_state_only">只有勾選的軟體走線路，其他軟體都直接上網。</string>
@@ -403,21 +405,21 @@
 
     <!-- 1.4.0：我的背包/返佣，上面流量重置卡。跟会员中心 myGift.* 同一套话；{ } 里是代号，面板 app-config 的 gifts.* 能改每一句 -->
     <string name="fatbee_gifts_title">我的背包/返佣</string>
-    <string name="fatbee_gifts_desc">您的流量重置卡，還有邀請返利</string>
+    <string name="fatbee_gifts_desc">你的流量重置卡，還有邀請返利</string>
     <string name="fatbee_gifts_empty">目前沒有可用的流量重置卡</string>
     <string name="fatbee_gifts_unseen">{n} 張卡還沒看過</string>
     <string name="fatbee_gifts_effect">使用後，本期已用流量馬上清零。</string>
-    <string name="fatbee_gifts_effect_other">使用後，禮物馬上發到您的帳戶。</string>
-    <string name="fatbee_gifts_extend">您的方案已到期。使用後流量馬上清零，方案從今天起延長 {days} 天。</string>
+    <string name="fatbee_gifts_effect_other">使用後，禮物馬上發到你的帳戶。</string>
+    <string name="fatbee_gifts_extend">你的方案已到期。使用後流量馬上清零，方案從今天起延長 {days} 天。</string>
     <string name="fatbee_gifts_once">每人一次</string>
     <string name="fatbee_gifts_many">共 {total} 張，還剩 {left} 張</string>
     <string name="fatbee_gifts_terms">{times}，{date}前有效，請在方案到期前使用。</string>
     <string name="fatbee_gifts_terms_no_date">{times}，請在方案到期前使用。</string>
-    <string name="fatbee_gifts_expired">您的方案已到期，續費後才能使用這份禮物。</string>
+    <string name="fatbee_gifts_expired">你的方案已到期，續費後才能使用這份禮物。</string>
     <string name="fatbee_gifts_renew">先續費再使用</string>
     <string name="fatbee_gifts_use">立即使用</string>
     <string name="fatbee_gifts_low_title">現在用有點早</string>
-    <string name="fatbee_gifts_low_body">您現在只用了 {used}，建議等快用完時再用。</string>
+    <string name="fatbee_gifts_low_body">你現在只用了 {used}，建議等快用完時再用。</string>
     <string name="fatbee_gifts_low_wait">先不用</string>
     <string name="fatbee_gifts_low_continue">繼續使用</string>
     <string name="fatbee_gifts_confirm_title">確定現在使用嗎？</string>
@@ -432,9 +434,9 @@
     <string name="fatbee_gifts_done_extend">使用成功，流量已清零，方案已延長 {days} 天</string>
     <string name="fatbee_gifts_failed">這份禮物現在不能使用</string>
     <string name="fatbee_gifts_changed">禮物的剩餘張數剛剛變了（可能在別的裝置上用過），這次沒有使用。請看清後再點。</string>
-    <string name="fatbee_gifts_no_gain">現在使用不會多出可用流量，這次沒有使用，禮物給您留著。</string>
+    <string name="fatbee_gifts_no_gain">現在使用不會多出可用流量，這次沒有使用，禮物給你留著。</string>
     <string name="fatbee_gifts_cycle">剛好到了流量的正常重置時間，已經按正常週期重置，禮物沒有用掉。</string>
-    <string name="fatbee_gifts_error">沒有使用成功，請稍後再試</string>
+    <string name="fatbee_gifts_error">沒能確認有沒有用成。請先看還剩幾張，再決定要不要重試。</string>
     <string name="fatbee_gifts_load_failed">沒有讀到，請檢查網路後再試</string>
     <string name="fatbee_gifts_retry">重試</string>
 

@@ -13,6 +13,7 @@ package com.v2ray.ang.fatbee
 import android.content.Context
 import com.v2ray.ang.AngApplication
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
@@ -161,6 +162,8 @@ object FatbeeSync {
             enabled = true
             userAgent = FatbeeConfig.SUBSCRIPTION_USER_AGENT
             autoUpdate = true
+            // 只有调试版连电脑上的假面板时才收 http 的订阅；正式版永远不收
+            if (BuildConfig.DEBUG && FatbeeAppNotices.debugPanel != null) allowInsecureUrl = true
             updateInterval = FatbeeConfig.SUBSCRIPTION_UPDATE_MINUTES
         }
         MmkvManager.encodeSubscription(subId, item)

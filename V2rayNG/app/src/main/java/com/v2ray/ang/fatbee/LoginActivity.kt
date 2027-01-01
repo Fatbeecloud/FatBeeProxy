@@ -12,14 +12,16 @@ package com.v2ray.ang.fatbee
 
 import android.content.Intent
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,19 +41,27 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -59,12 +69,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.ui.base.BaseComponentActivity
 import com.v2ray.ang.ui.main.MainActivity
+import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -87,6 +99,7 @@ class LoginActivity : BaseComponentActivity() {
             initialAccount = FatbeeSession.account,
             initialError = notice,
             onLogin = ::doLogin,
+            onSite = { url -> Utils.openUri(this, url) },
             onForgot = { FatbeeWeb.openUrl(this, FatbeeConfig.webUrl("forgetpassword")) },
         )
     }
@@ -143,6 +156,34 @@ internal fun RelaySwitch(modifier: Modifier = Modifier) {
     }
 }
 
+/** “前往官网注册 / www.…”：两行是一个按钮，点哪一行都一样；读屏念成一句话 */
+@Composable
+private fun SiteLines(site: FatbeeSiteLink, onOpen: (String) -> Unit) {
+    val text = site.text ?: stringResource(R.string.fatbee_site_signup)
+    val spoken = stringResource(R.string.fatbee_site_signup_acc, text, site.label)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(role = Role.Button) { onOpen(site.url) }
+            .clearAndSetSemantics {
+                contentDescription = spoken
+                role = Role.Button
+                onClick { onOpen(site.url); true }
+            }
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(text, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
+        Text(
+            site.label, fontSize = 13.sp, lineHeight = 19.sp, textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, textDecoration = TextDecoration.Underline,
+        )
+    }
+}
+
 @Composable
 private fun inkTextButtonColors() = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
 
@@ -151,8 +192,16 @@ private fun LoginScreen(
     initialAccount: String,
     initialError: String?,
     onLogin: suspend (String, String) -> String?,
+    onSite: (String) -> Unit,
     onForgot: () -> Unit,
 ) {
+    // 先照内置的显示；读到后台写的再换。“仅通官网备用节点”拨动后再读一次（原来可能就是因为连不上）
+    var site by remember { mutableStateOf(FatbeeSiteLink.builtIn()) }
+    val relayOn by FatbeeRelay.enabled.collectAsState()
+    LaunchedEffect(relayOn) {
+        val data = withContext(Dispatchers.IO) { runCatching { XboardApi.guestConfig() }.getOrNull() }
+        site = FatbeeSiteLink.of(data, FatbeeLang.current())
+    }
     var account by rememberSaveable { mutableStateOf(initialAccount) }
     var password by rememberSaveable { mutableStateOf("") }
     var showPassword by rememberSaveable { mutableStateOf(false) }
@@ -174,40 +223,44 @@ private fun LoginScreen(
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .systemBarsPadding()
                 .imePadding(),
             contentAlignment = Alignment.TopCenter,
         ) {
+            // 键盘弹出、小屏、横屏时地方不够：先收起上面的标志和标题，让登录按钮和下面几行留在屏幕里
+            val tight = maxHeight < 560.dp
             Column(
                 modifier = Modifier
                     .widthIn(max = 440.dp)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 28.dp, vertical = 48.dp),
+                    .padding(horizontal = 28.dp, vertical = if (tight) 12.dp else 48.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Image(
-                    painter = painterResource(R.drawable.ic_fatbee_logo),
-                    contentDescription = null,
-                    modifier = Modifier.size(88.dp),
-                )
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.fatbee_login_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(32.dp))
+                if (!tight) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_fatbee_logo),
+                        contentDescription = null,
+                        modifier = Modifier.size(88.dp),
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.fatbee_login_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(32.dp))
+                }
 
                 OutlinedTextField(
                     value = account,
@@ -265,7 +318,7 @@ private fun LoginScreen(
                     )
                 }
 
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(if (tight) 12.dp else 20.dp))
                 Button(
                     onClick = submit,
                     enabled = !busy,
@@ -288,6 +341,7 @@ private fun LoginScreen(
                 }
 
                 Spacer(Modifier.height(8.dp))
+                site?.let { SiteLines(it, onSite) }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,

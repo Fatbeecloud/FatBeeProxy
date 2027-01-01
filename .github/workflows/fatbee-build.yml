@@ -91,12 +91,12 @@ jobs:
           -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
           -dname "CN=FatBeeCloud Test,O=FatBeeCloud,C=CA"
 
-    - name: Run FatBee unit tests
+    - name: Run all unit tests
       run: |
         cd ${{ github.workspace }}/V2rayNG
         echo "sdk.dir=${ANDROID_HOME}" > local.properties
         chmod 755 gradlew
-        ./gradlew testPlaystoreDebugUnitTest --tests 'com.v2ray.ang.fatbee.*'
+        ./gradlew testPlaystoreDebugUnitTest
 
     - name: Build test APK
       env:
