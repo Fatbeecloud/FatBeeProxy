@@ -209,6 +209,12 @@ class MainActivity : HelperBaseComponentActivity() {
                         syncFatbee(quiet = true)
                         syncJob?.join()
                         mainViewModel.refreshSelectedGuid()
+                        // 问不到面板放行的，手里又一条线路都没有（到期时登录的）：没东西可连，说一声，别一直“正在连接”
+                        if (MmkvManager.getSelectServer().isNullOrEmpty()) {
+                            FatbeeGate.notStarted.value++
+                            if (!FatbeeGate.alert.value) toast(R.string.fatbee_error_network, long = true)
+                            return@launch
+                        }
                     }
                     if (FatbeePrefs.connectingCancelled()) return@launch
                     go()

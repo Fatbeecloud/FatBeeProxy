@@ -316,6 +316,8 @@ internal fun FatbeeMainContent(
     // “正在连接…”：点了连接、服务还没起来的这段时间。首页和线路页都有连接按钮，共用这一个
     var pending by remember { mutableStateOf(false) }
     LaunchedEffect(blockedAlert) { if (blockedAlert) pending = false }
+    val notStarted by FatbeeGate.notStarted.collectAsState()
+    LaunchedEffect(notStarted) { pending = false }
     LaunchedEffect(uiState.isRunning) {
         pending = false
         if (uiState.isRunning && FatbeePrefs.connectedAt == 0L) FatbeePrefs.connectedAt = System.currentTimeMillis()

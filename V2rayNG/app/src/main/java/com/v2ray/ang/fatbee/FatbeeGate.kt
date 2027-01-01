@@ -69,6 +69,9 @@ object FatbeeGate {
     /** 首页要不要弹“套餐已到期 / 流量已用完 / 账号已停用” */
     val alert = MutableStateFlow(false)
 
+    /** 放行了、但没有线路可连：加一，首页把“正在连接”收起来 */
+    val notStarted = MutableStateFlow(0)
+
     /** 手上的信息怎么说（界面和 VPN 服务两个进程都从存储里读） */
     fun blocked(): Blocked? = FatbeeSession.lastInfo()?.blocked()
 
