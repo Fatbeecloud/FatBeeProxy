@@ -61,10 +61,10 @@ class FatbeeGateTest {
         assertNull(Gson().fromJson("""{"subscribeUrl":"x","email":"e","upload":0,"download":0,"total":10}""", SubscribeInfo::class.java).blocked(now))
     }
 
-    private fun check(before: Blocked?, after: Blocked? = before, letThrough: () -> Unit = { fail("面板回答了，不该记放行") }, answer: () -> Boolean? = { true }): Pair<Verdict, Int> {
+    private fun check(before: Blocked?, after: Blocked? = before, letThrough: () -> Unit = { fail<Unit>("面板回答了，不该记放行") }, answer: () -> Boolean? = { true }): Pair<Verdict, Int> {
         var state = before
         var asked = 0
-        val verdict = runBlocking { FatbeeGate.check(2_000, { state }) { asked++; answer().also { state = after } }, letThrough) }
+        val verdict = runBlocking { FatbeeGate.check(2_000, { state }) { asked++; answer().also { state = after } }, letThrough)
         return verdict to asked
     }
 
