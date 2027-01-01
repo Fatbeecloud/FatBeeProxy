@@ -10,6 +10,7 @@
     <string name="fatbee_login_button">Sign in</string>
     <string name="fatbee_logging_in">Signing in…</string>
     <string name="fatbee_site_signup">Sign up on our website</string>
+    <string name="fatbee_site_signup_note">Public sign-up is closed. Join with a friend\'s referral or an invite code.</string>
     <string name="fatbee_site_signup_acc">%1$s, %2$s, opens in your browser</string>
     <string name="fatbee_forgot">Forgot password ↗</string>
     <string name="fatbee_error_empty">Please enter your account and password.</string>

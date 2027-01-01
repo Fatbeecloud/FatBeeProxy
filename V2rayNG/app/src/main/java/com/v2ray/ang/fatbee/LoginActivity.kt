@@ -341,7 +341,15 @@ private fun LoginScreen(
                 }
 
                 Spacer(Modifier.height(8.dp))
-                site?.let { SiteLines(it, onSite) }
+                site?.let {
+                    SiteLines(it, onSite)
+                    Text(
+                        it.note ?: stringResource(R.string.fatbee_site_signup_note),
+                        fontSize = 12.sp, lineHeight = 17.sp, textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,

@@ -50,6 +50,15 @@ class FatbeeSiteLinkTest {
     }
 
     @Test
+    fun noteBelow() {
+        val s = """{"note_zh":"说明","note_en":""}"""
+        assertEquals("说明", of(s)!!.note)
+        assertEquals("说明", of(s, Lang.ZH_TW)!!.note)
+        assertNull(of(s, Lang.EN)!!.note)
+        assertEquals(80, of("""{"note_zh":"${"长".repeat(90)}"}""")!!.note!!.length)
+    }
+
+    @Test
     fun plainShortText() {
         assertEquals("a b <b>c</b>", FatbeeSiteLink.plain(" a\n\tb <b>c</b>\u202E "))
         assertEquals("字".repeat(40), FatbeeSiteLink.plain("字".repeat(60)))

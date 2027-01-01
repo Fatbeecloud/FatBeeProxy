@@ -17,6 +17,7 @@ import com.v2ray.ang.fatbee.FatbeeGifts.Step
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -161,11 +162,15 @@ class FatbeeGiftsTest {
     /** 同一条连接上先读后用，用卡那次服务器收到了却没回话就断开：不能自己再发一遍 */
     @Test
     fun usingIsSentOnlyOnce() {
-        assertEquals(1, redeemHits(once = true))
-        assertEquals(2, redeemHits(once = false), "不包这一层，网络库会自己重发（证明这个测试测得出来）")
+        val form = FormBody.Builder().add("id", "9").add("left", "2").build()
+        val once = FatbeeGifts.SendOnce(form)
+        assertTrue(once.isOneShot(), "网络库看这个决定发出去以后还能不能重发")
+        assertEquals(form.contentType(), once.contentType())
+        assertEquals(form.contentLength(), once.contentLength())
+        assertEquals(1, redeemHits(once))
     }
 
-    private fun redeemHits(once: Boolean): Int {
+    private fun redeemHits(body: RequestBody): Int {
         val hits = AtomicInteger()
         ServerSocket(0, 50, InetAddress.getByName("127.0.0.1")).use { server ->
             thread(isDaemon = true) {
@@ -177,8 +182,6 @@ class FatbeeGiftsTest {
             val client = OkHttpClient.Builder().readTimeout(5, TimeUnit.SECONDS).build()
             val base = "http://127.0.0.1:${server.localPort}"
             client.newCall(Request.Builder().url("$base/read").build()).execute().use { it.body?.string() }
-            val form = FormBody.Builder().add("id", "9").add("left", "2").build()
-            val body = if (once) FatbeeGifts.SendOnce(form) else form
             assertThrows(IOException::class.java) {
                 client.newCall(Request.Builder().url("$base/redeem").post(body).build()).execute().close()
             }

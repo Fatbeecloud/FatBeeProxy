@@ -46,7 +46,7 @@ STATE = {"notices": "ok", "sha": "ok", "slow": "0", "rev12": 1,
          "gifts": "ok", "redeem": "ok", "left": "2", "seen": "0", "show": "auto", "invite": "auto", "backpack": "auto", "codes": "0", "single": "0", "signup": "none", "buy": "none", "plan": "ok"}
 
 SIGNUP = {
-    "on": {"show": True, "text_zh": "去官网开通账号（测试）", "text_en": "Get an account (test)", "label": "fatbeecloud.com/test", "url": "https://fatbeecloud.com/zh/"},
+    "on": {"show": True, "text_zh": "去官网开通账号（测试）", "text_en": "Get an account (test)", "label": "fatbeecloud.com/test", "url": "https://fatbeecloud.com/zh/", "note_zh": "后台写的说明（测试）", "note_en": "Note from the panel (test)"},
     "off": {"show": False, "text_zh": "", "text_en": "", "label": "", "url": ""},
     "bad": {"show": True, "text_zh": "", "text_en": "", "label": "", "url": "https://fatbeecloud.com.example.com/"},
 }

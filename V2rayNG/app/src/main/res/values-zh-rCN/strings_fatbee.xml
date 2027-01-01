@@ -9,6 +9,7 @@
     <string name="fatbee_login_button">登录</string>
     <string name="fatbee_logging_in">正在登录…</string>
     <string name="fatbee_site_signup">前往官网注册</string>
+    <string name="fatbee_site_signup_note">公开注册已关停，凭借好友推荐或邀请码注册</string>
     <string name="fatbee_site_signup_acc">%1$s，%2$s，用浏览器打开</string>
     <string name="fatbee_forgot">找回账号 ↗</string>
     <string name="fatbee_error_empty">请输入账号和密码。</string>

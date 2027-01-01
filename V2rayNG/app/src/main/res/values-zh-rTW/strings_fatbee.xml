@@ -9,6 +9,7 @@
     <string name="fatbee_login_button">登入</string>
     <string name="fatbee_logging_in">正在登入…</string>
     <string name="fatbee_site_signup">前往官網註冊</string>
+    <string name="fatbee_site_signup_note">公開註冊已關停，憑藉好友推薦或邀請碼註冊</string>
     <string name="fatbee_site_signup_acc">%1$s，%2$s，用瀏覽器開啟</string>
     <string name="fatbee_forgot">找回帳號 ↗</string>
     <string name="fatbee_error_empty">請輸入帳號和密碼。</string>
