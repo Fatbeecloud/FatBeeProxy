@@ -206,8 +206,8 @@
     <string name="fatbee_group_mobile">移动优化节点</string>
     <string name="fatbee_group_general">三网优化节点</string>
     <string name="fatbee_group_ai">AI推荐节点</string>
-    <string name="fatbee_line_in_use">正在用：%1$s</string>
-    <string name="fatbee_line_current">当前线路：%1$s</string>
+    <string name="fatbee_line_in_use">正在用</string>
+    <string name="fatbee_line_chosen">已选中</string>
 
     <!-- 1.4.0：线路断了自动换 -->
     <string name="fatbee_failover">线路断了自动换</string>

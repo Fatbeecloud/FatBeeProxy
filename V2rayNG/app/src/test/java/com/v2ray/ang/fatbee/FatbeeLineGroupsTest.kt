@@ -159,6 +159,13 @@ class FatbeeLineGroupsTest {
     }
 
     @Test
+    fun tabsPerRow() {
+        fun c(n: Int, wide: Boolean = false) = com.v2ray.ang.fatbee.ui.tabColumns(n, wide)
+        assertEquals(listOf(1, 2, 3, 2, 3, 3), (1..6).map { c(it) })
+        assertEquals((1..6).toList(), (1..6).map { c(it, wide = true) })
+    }
+
+    @Test
     fun remembersTheChosenTab() {
         val t = tabs(dailyJson, "香港 01", "东京 01")
         assertEquals("telecom", FatbeeLineGroups.openTab(t, null).code, "第一次：第一个有线路的组")

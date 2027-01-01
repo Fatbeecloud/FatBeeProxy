@@ -66,6 +66,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
@@ -1131,7 +1132,6 @@ private fun NodesTab(
     val starred = remember(liked) { liked.map { it.guid }.toSet() }
     val star: (ServerRowUiModel) -> Boolean? = { if (starsOn) it.guid in starred else null }
     val onStar: (ServerRowUiModel) -> Unit = { row -> FatbeeLines.toggleFavorite(row.profile, rows.map { it.profile }) }
-    val browsing = !searching && inAll && filter.isEmpty()   // 收藏和最近用过只在“所有节点”里；搜索、按类型筛选时先收起，直接看结果
     val current = rows.firstOrNull { it.guid == selectedGuid }
 
     LazyColumn(
@@ -1160,7 +1160,14 @@ private fun NodesTab(
                 }
             }
         }
+        // 正在用（或选中）的是哪条：不管下面列的是哪一组，都看得到
+        if (current != null) item { LineInUse(current, isRunning) }
         item { UsageStrip(info) }
+        // 收藏、最近用过：各一行，左右滑。两个小标题后台都能改（favorites.title、favorites.recent），空着用内置的
+        if (!searching) {
+            listOf(featureTitle(features, Feature.FAVORITES) to liked, featureWords(features, Feature.FAVORITES, "recent", stringResource(R.string.fatbee_recent_lines)) to used)
+                .filter { it.second.isNotEmpty() }.let { quick -> if (quick.isNotEmpty()) item { Column { quick.forEach { (title, lines) -> QuickLines(title, lines, selectedGuid, onSelect) } } } }
+        }
         item {
             Text(stringResource(R.string.fatbee_recommended), fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 6.dp))
             NodeTabs(tabs, selected = tab.code.takeIf { !searching }) { code ->
@@ -1168,32 +1175,6 @@ private fun NodesTab(
                 filter = ""
                 focus.clearFocus()
                 FatbeeLineGroups.chooseTab(code)
-            }
-        }
-        // 正在用的那条不在下面的列表里：说一声正在用哪条
-        if (current != null && shown.none { it.guid == current.guid } && !searching) {
-            item {
-                Text(
-                    stringResource(if (isRunning) R.string.fatbee_line_in_use else R.string.fatbee_line_current, current.remarks),
-                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-                )
-            }
-        }
-        if (browsing && (liked.isNotEmpty() || used.isNotEmpty())) {
-            item {
-                Card(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
-                    // 两个小标题后台都能改（favorites.title、favorites.recent），空着用内置的
-                    listOf(featureTitle(features, Feature.FAVORITES) to liked, featureWords(features, Feature.FAVORITES, "recent", stringResource(R.string.fatbee_recent_lines)) to used).filter { it.second.isNotEmpty() }.forEach { (title, lines) ->
-                        Text(title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        lines.forEach { row ->
-                            NodeLine(
-                                selected = row.guid == selectedGuid, title = row.remarks, subtitle = protocolLabel(row), delay = row.testDelayMillis,
-                                star = star(row), onStar = { onStar(row) }, onClick = { onSelect(row.guid) },
-                            )
-                        }
-                    }
-                }
             }
         }
         item {
@@ -1302,12 +1283,55 @@ private fun NodesTab(
 private fun bySpeed(rows: List<ServerRowUiModel>, tested: Boolean): List<ServerRowUiModel> =
     if (!tested) rows else rows.sortedBy { if (it.testDelayMillis > 0) it.testDelayMillis else Long.MAX_VALUE }
 
+/** 顶上一行：正在用哪条（没在连的时候是选中了哪条） */
+@Composable
+private fun LineInUse(line: ServerRowUiModel, isRunning: Boolean) {
+    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 24.dp, top = 2.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(if (isRunning) R.string.fatbee_line_in_use else R.string.fatbee_line_chosen),
+            fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Ink, maxLines = 1,
+            modifier = Modifier.clip(CircleShape).background(Honey).padding(horizontal = 8.dp, vertical = 3.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(line.remarks, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        DelayText(line.testDelayMillis, Modifier.padding(start = 8.dp))
+    }
+}
+
+/** 收藏 / 最近用过的一行：小标题 + 能左右滑的线路名，正选中的是蜂蜜黄 */
+@Composable
+private fun QuickLines(title: String, lines: List<ServerRowUiModel>, selectedGuid: String?, onSelect: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 20.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = 10.dp, end = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            lines.forEach { row ->
+                val on = row.guid == selectedGuid
+                Text(
+                    row.remarks, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, color = if (on) Ink else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.clip(CircleShape)
+                        .background(if (on) Honey else MaterialTheme.colorScheme.surfaceContainerLow)
+                        .border(1.dp, if (on) Honey else MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                        .selectable(selected = on, role = Role.Button) { onSelect(row.guid) }
+                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                )
+            }
+        }
+    }
+}
+
+/** 一行放几格：宽窗口全放一行；手机三格一行，正好四格时两格一行 */
+internal fun tabColumns(count: Int, wide: Boolean): Int = when {
+    wide || count <= 3 -> count
+    count == 4 -> 2
+    else -> 3
+}
+
 /** “推荐节点”下面的格子：手机两行三格，宽窗口一行六格；字长了换行，不截断。[selected] 是 null 就一格都不亮（正在搜索） */
 @Composable
 private fun NodeTabs(tabs: List<NodeTab<ServerRowUiModel>>, selected: String?, onPick: (String) -> Unit) {
     val lang = FatbeeLang.current()
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
-        val columns = if (maxWidth >= 600.dp) 6 else 3
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 6.dp)) {
+        val columns = tabColumns(tabs.size, wide = maxWidth >= 600.dp)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             tabs.chunked(columns).forEach { line ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

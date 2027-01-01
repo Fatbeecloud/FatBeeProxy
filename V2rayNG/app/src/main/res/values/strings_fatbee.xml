@@ -207,8 +207,8 @@
     <string name="fatbee_group_mobile">China Mobile</string>
     <string name="fatbee_group_general">All three carriers</string>
     <string name="fatbee_group_ai">Best for AI</string>
-    <string name="fatbee_line_in_use">In use: %1$s</string>
-    <string name="fatbee_line_current">Current line: %1$s</string>
+    <string name="fatbee_line_in_use">In use</string>
+    <string name="fatbee_line_chosen">Selected</string>
 
     <!-- 1.4.0：线路断了自动换 -->
     <string name="fatbee_failover">Switch lines if one drops</string>
