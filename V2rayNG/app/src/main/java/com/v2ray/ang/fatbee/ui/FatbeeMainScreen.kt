@@ -697,13 +697,13 @@ private fun HomeTab(
         }
 
         // 快捷按钮
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            QuickButton(buyText(), "🛒", highlight = true, modifier = Modifier.weight(1f)) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            QuickButton(buyText(), "🛒", highlight = true, modifier = Modifier.weight(1f).fillMaxHeight()) {
                 FatbeeBuy.open(context)
             }
             // 推荐码、邀请链接都在“我的背包/返佣”那一页；后台把返佣关掉，按钮也收起
             if (features.show(Feature.INVITE)) {
-                QuickButton(referralText(context, features, ReferralText.TITLE), "🎟️", modifier = Modifier.weight(1f)) {
+                QuickButton(referralText(context, features, ReferralText.TITLE), "🎟️", modifier = Modifier.weight(1f).fillMaxHeight()) {
                     GiftsActivity.open(context)
                 }
             }
@@ -745,8 +745,8 @@ private fun LineSwitchedCard(from: String, to: String, onBack: () -> Unit, onOk:
     }
 }
 
-/** 按钮的字超过这么多就不跟提示挤在一行（内置的英文“Buy on our website”18 个，不受影响） */
-private const val LONG_BUTTON = 20
+/** 按钮的字这么宽就自己占一行，不把旁边的提示挤成一窄条（小屏、大字时最明显）。汉字算两格，内置的三种语言都超过 */
+internal fun isLongButton(text: String): Boolean = text.sumOf { if (it.code >= 0x2E80) 2 else 1 } > 16
 
 /** 封号的原话：面板给了就用面板的 */
 @Composable
@@ -781,7 +781,7 @@ private fun AccountWarning(info: SubscribeInfo?, onRenew: () -> Unit) {
             if (blocked != Blocked.BANNED) TextButton(onClick = onRenew) { Text(buy, color = Ink, fontWeight = FontWeight.Bold) }
         }
         // 后台的按钮字能写到 40 个：长的自己占一行，不把提示挤成一列
-        if (buy.length > LONG_BUTTON && blocked != Blocked.BANNED) {
+        if (isLongButton(buy) && blocked != Blocked.BANNED) {
             Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
                 Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = color)
                 Box(Modifier.align(Alignment.End)) { button() }
@@ -1063,11 +1063,12 @@ private fun QuickButton(text: String, emoji: String, highlight: Boolean = false,
         color = if (highlight) hiBg else MaterialTheme.colorScheme.surfaceContainerLow,
         border = if (highlight) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column(Modifier.padding(vertical = 12.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.padding(vertical = 12.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Text(emoji, fontSize = 20.sp)
             Spacer(Modifier.height(4.dp))
             Text(
-                text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                // 一行放不下就换行（英文、小屏、大字、后台写得长），两个按钮一样高
+                text, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 4, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                 color = if (highlight) hiFg else MaterialTheme.colorScheme.onSurface,
             )
         }

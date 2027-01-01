@@ -46,6 +46,16 @@ class FatbeeBuyTest {
         assertEquals("https://fatbeecloud.com/zh/#buy", FatbeeBuy.url(data("""{"url_zh":"https://fatbeecloud.com.evil.com/"}"""), Lang.ZH_CN, site))
     }
 
+    /** 内置的字照站长 2027-01-01 定的，一字不改；都算“长按钮”，到期提示里自己占一行 */
+    @Test
+    fun builtInWords() {
+        mapOf("values-zh-rCN" to "套餐请前往官网购买", "values-zh-rTW" to "套餐請前往官網購買", "values" to "Buy plans on our website").forEach { (dir, words) ->
+            assertTrue("<string name=\"fatbee_buy\">$words</string>" in File("src/main/res/$dir/strings_fatbee.xml").readText(), dir)
+            assertTrue(com.v2ray.ang.fatbee.ui.isLongButton(words), words)
+        }
+        assertTrue(!com.v2ray.ang.fatbee.ui.isLongButton("去官网"))
+    }
+
     /** 源代码里不许再出现下单、结账、注册的接口 */
     @Test
     fun noPurchaseOrSignupCalls() {

@@ -37,7 +37,7 @@
     <string name="fatbee_login_line">在公共 Wi-Fi 和陌生的网络里，给你的连接加一层保护。</string>
     <string name="fatbee_no_data_title_pack">流量已用完</string>
     <string name="fatbee_my_orders">我的订单</string>
-    <string name="fatbee_buy">前往官网购买</string>
+    <string name="fatbee_buy">套餐请前往官网购买</string>
     <string name="fatbee_support">联系客服</string>
     <string name="fatbee_nodes_title">选择节点</string>
     <string name="fatbee_refresh">刷新</string>
